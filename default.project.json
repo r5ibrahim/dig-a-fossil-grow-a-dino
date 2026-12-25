@@ -7,7 +7,9 @@
 				"$path": "src/shared"
 			},
 			"Assets": {
-				"$className": "Folder",
+				"$path": {
+					"optional": "assets/imported/Assets.rbxm"
+				},
 				"$ignoreUnknownInstances": true
 			}
 		},

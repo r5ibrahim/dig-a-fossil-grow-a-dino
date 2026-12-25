@@ -177,6 +177,7 @@ local function addRing(aura: Aura, radius: number, height: number, width: number
 		beam.CurveSize0, beam.CurveSize1 = radius * 4 / 3, radius * 4 / 3
 		beam.Segments = 16
 		beam.Transparency = NumberSequence.new(0.25)
+		beam.LightEmission = 0.3 -- full glow washes the colours out to white
 	end
 end
 
