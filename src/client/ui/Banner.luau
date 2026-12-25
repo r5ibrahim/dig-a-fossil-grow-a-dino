@@ -19,6 +19,7 @@ type Popup = {
 	button: string,
 	seconds: number?, -- closes by itself after this long
 	model: (() -> Model?)?,
+	low: boolean?, -- sits at the bottom, clear of what is happening in the world
 	lines: { Line },
 }
 
@@ -274,8 +275,8 @@ local function showNext()
 	local card = UIKit.frame({
 		Name = "Popup",
 		Active = true,
-		AnchorPoint = CENTER,
-		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = if popup.low then Vector2.new(0.5, 1) else CENTER,
+		Position = if popup.low then UDim2.new(0.5, 0, 1, -24) else UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(460, height),
 		Parent = UIKit.screen("Popups", 15),
 		corner = 24,
@@ -318,7 +319,7 @@ local function showNext()
 
 	local camera = workspace.CurrentCamera
 	local room = if camera then camera.ViewportSize.Y - 80 else 720
-	local fit = math.clamp(room / height, 0.4, 1)
+	local fit = math.clamp(room * (if popup.low then 0.45 else 1) / height, 0.4, 1)
 	local scale = addScale(card)
 	scale.Scale = fit * 0.5
 	UIKit.tween(scale, 0.3, { Scale = fit })
@@ -361,10 +362,12 @@ local function dinoModel(def: Types.DinoDef): Model?
 	if not module then
 		return nil
 	end
-	return (require :: any)(module).dino(def.archetype, def.color, def.accent)
+	return (require :: any)(module).dino(def.archetype, def.color, def.accent, def.id)
 end
 
-local function onHatched(record: Types.DinoRecord)
+-- Called by HatchScene when the dino is revealed. onStage: the dino is already standing in the world, so the card
+-- stays small and low.
+function Banner.showHatch(record: Types.DinoRecord, onStage: boolean)
 	local def = GameConfig.DinoById[record.id]
 	if not def then
 		return
@@ -394,9 +397,12 @@ local function onHatched(record: Types.DinoRecord)
 		titleColor = rarityText,
 		button = "AWESOME!",
 		seconds = 6,
-		model = function()
-			return dinoModel(def)
-		end,
+		low = onStage,
+		model = if onStage
+			then nil
+			else function()
+				return dinoModel(def)
+			end,
 		lines = lines,
 	})
 end
@@ -422,7 +428,6 @@ function Banner.start()
 	local screen = UIKit.screen("Banner", 5)
 	buildCarry(screen)
 	buildTrapped(screen)
-	Remotes.event("Hatched").OnClientEvent:Connect(onHatched)
 	Remotes.event("OfflineEarnings").OnClientEvent:Connect(onOfflineEarnings)
 end
 

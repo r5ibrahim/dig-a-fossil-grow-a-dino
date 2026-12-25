@@ -217,6 +217,21 @@ local function buildStash(model: Model, base: CFrame)
 	)
 end
 
+-- Adds the Blender border, if imported. Its posts cover the corner blocks, which stay as invisible collision;
+-- the plot-coloured rim and corner caps still show between its stones.
+local function applyMapPiece(model: Model, base: CFrame)
+	if not AssetLibrary.hasImported("Map_Plot") then
+		return
+	end
+	for _, child in model:GetChildren() do
+		if child.Name == "RimPost" and child:IsA("BasePart") then
+			child.Transparency = 1
+			child.CastShadow = false
+		end
+	end
+	BuildKit.asset(model, "Map_Plot", base, 1, false)
+end
+
 function PlotBuilder.build(parent: Instance)
 	for index = 1, WORLD.plotCount do
 		local base = PlotBuilder.slot(index)
@@ -254,6 +269,7 @@ function PlotBuilder.build(parent: Instance)
 		)
 		buildSign(model, base, index, BuildKit.shade(color, -0.25))
 		buildStash(model, base)
+		applyMapPiece(model, base)
 		-- Faces the pen, so players arrive looking at their dinos
 		BuildKit.anchor(
 			model,

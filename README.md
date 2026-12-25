@@ -78,7 +78,11 @@ The game works without them, because every model has a version built from parts.
 
 The names the game looks for:
 
-- `Dino_Raptor`, `Dino_Trike`, `Dino_Stego`, `Dino_Spino`, `Dino_TRex`, `Dino_Ptero`, `Dino_Titan`
+- One for each species: `Dino_` followed by its id in `GameConfig.Dinos`, such as `Dino_FrostRex`
+- Mounts: `Dino_Mount_Raptor`, `Dino_Mount_Triceratops`, `Dino_Mount_Pterodactyl`, `Dino_Mount_InfernalRex`
+- Shared dinos, recoloured for any species without its own model: `Dino_Raptor`, `Dino_Trike`, `Dino_Stego`, `Dino_Spino`, `Dino_TRex`, `Dino_Ptero`, `Dino_Titan`
+- Map scenery: `Map_Zone_1` to `Map_Zone_17`, `Map_Hub`, `Map_Plot`
+- Mutated fossils and amber: `Node_` or `Loot_`, then `Fossil_` or `Amber_`, then the mutation, such as `Node_Fossil_Galaxy`
 - `Egg_1` to `Egg_17`
 - `Node_Fossil_A`, `Node_Fossil_B`, `Node_Amber_A`, `Node_Amber_B`, `Loot_Fossil`, `Loot_Amber`
 - `Tool_WoodenShovel`, `Tool_StonePick`, `Tool_IronPick`, `Tool_BoneDrill`, `Tool_LaserExcavator`, `Tool_CosmicJackhammer`
@@ -88,10 +92,22 @@ The names the game looks for:
 
 Before you start:
 
-- **Dino colours:** each dino file is split into pieces such as `Body`, `Body_dark`, `Body_accent` and `Body_detail`. Keep those names: the game uses them to give all 18 species (and the mounts) their own colours.
-- **`rojo build` does not include your imports.** It makes a new file without them. Save the place in Studio, and use `rojo serve` for code changes from then on.
+- **Shared dino colours:** the seven shared dinos are split into pieces such as `Body`, `Body_dark` and `Body_accent`. Keep those names, because the game uses them to recolour the dino.
+- **Keep your imports when rebuilding.** Save the place in Studio, then run `lune run tools/extract_assets.luau build/game.rbxlx`. This saves the models in `assets/imported/`, and `rojo build` includes them from then on.
 - If a model faces backwards, turn it 180 degrees before moving it into `Assets`.
 - If a tool sits badly in the hand, add an Attachment named `Grip` where the hand should hold it.
+
+## Rarity effects
+
+`src/shared/RarityLook.luau` sets how strong the effects are, from rank 1 (Common) to 8 (Celestial), for dinos, eggs, tools, mounts, loot, training and rebirths. To make something flashier, raise its rank there.
+
+| What you see | File in `src/client/controllers/` |
+| --- | --- |
+| Auras: sparkles, rings, orbiting lights, sky beams | `RarityVfx` |
+| Effects for each species, such as frost breath and lava drips | `SpeciesVfx`, `SpeciesThemes` |
+| Dino and mount animation | `DinoAnimator`, `DinoMoves` |
+| Egg animation and hatch scenes | `EggAnimator`, `HatchScene` |
+| Celebrations for rare finds and purchases | `RareMoments` |
 
 ## Add sounds and music
 
@@ -115,7 +131,6 @@ On Windows, run the first one in Git Bash.
 
 - Real saving has not been tested in play, because it needs a published place. The phone layout was checked on one simulated iPhone (main screen and carrying loot only), not on a real phone.
 - The Blender models have not been tested in the game.
-- Mounts slide along: their legs do not animate.
 - Old R6 avatars do not get the digging, carrying or riding poses.
 - The map has around 7,900 parts, so test on a low-end phone. Low Graphics in Settings helps.
 - Many dinos walking at once use a lot of network traffic. Test with a full server.

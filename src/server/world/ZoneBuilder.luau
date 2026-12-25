@@ -15,6 +15,8 @@ local WORLD = GameConfig.World
 local HALF_WIDTH, HALF_DEPTH = WORLD.width / 2, WORLD.zoneDepth / 2
 local ENTRY_Z = 47
 local ARCH_Z = HALF_DEPTH - 3
+local CLIFF_INSET = 5 -- the Blender cliffs start a little closer in than the part-built ones
+local LANDMARK_X, LANDMARK_Z = 172, -4 -- where every Map_Zone piece has its two landmarks
 local WHITE = rgb(255, 255, 255)
 
 local SUFFIXES = { "", "K", "M", "B", "T" }
@@ -138,11 +140,28 @@ local function applyMapPiece(ctx: ZoneAccents.Context)
 	for _, child in ctx.folder:GetChildren() do
 		if child.Name == "Cliff" and child:IsA("BasePart") then
 			child.Transparency = 1
+			local inward = if child.Position.X < 0 then CLIFF_INSET else -CLIFF_INSET
+			child.CFrame += Vector3.new(inward, 0, 0) -- out to the foot of the visible cliff
 		elseif child.Name ~= "Floor" and child.Name ~= "Bridge" then
 			child:Destroy()
 		end
 	end
 	BuildKit.asset(ctx.folder, name, ctx.center, 1, false)
+
+	-- The scenery has no collision of its own. Block the two landmarks and keep props off them.
+	table.clear(ctx.sites)
+	for _, side in { -1, 1 } do
+		table.insert(ctx.sites, { x = side * LANDMARK_X, z = LANDMARK_Z, radius = 30 })
+		local wall = CFrame.new(side * LANDMARK_X, 15, LANDMARK_Z)
+		BuildKit.part(
+			ctx.folder,
+			"LandmarkWall",
+			Vector3.new(26, 30, 26),
+			ctx.center * wall,
+			WHITE,
+			{ transparency = 1 }
+		)
+	end
 end
 
 local function buildZone(parent: Instance, def: Types.ZoneDef)

@@ -27,6 +27,7 @@ type Orbiter = { attachment: Attachment, angle: number, radius: number, height: 
 type Aura = {
 	host: BasePart,
 	low: boolean,
+	held: boolean,
 	origin: CFrame,
 	extras: { Instance },
 	orbiters: { Orbiter },
@@ -177,16 +178,25 @@ local function addRing(aura: Aura, radius: number, height: number, width: number
 		beam.CurveSize0, beam.CurveSize1 = radius * 4 / 3, radius * 4 / 3
 		beam.Segments = 16
 		beam.Transparency = NumberSequence.new(0.25)
+		beam.LightEmission = 0.3 -- full glow washes the colours out to white
 	end
 end
 
 local function step(aura: Aura, now: number)
+	local origin = aura.origin
+	if not aura.held then -- stay level while the body rears up or leans
+		local base = aura.host.CFrame * origin
+		local look = base.LookVector * Vector3.new(1, 0, 1)
+		if look.Magnitude > 0.05 then
+			origin = aura.host.CFrame:ToObjectSpace(CFrame.lookAlong(base.Position, look))
+		end
+	end
 	for _, orbiter in aura.orbiters do
 		local angle = orbiter.angle + now * orbiter.speed
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle)) -- beams leave along an attachment's X axis
 		local height = orbiter.height + math.sin(now * 1.7 + orbiter.angle) * orbiter.bob
-		orbiter.attachment.CFrame = aura.origin
+		orbiter.attachment.CFrame = origin
 			* CFrame.fromMatrix(out * orbiter.radius + Vector3.new(0, height, 0), tangent, Vector3.yAxis)
 	end
 end
@@ -212,6 +222,7 @@ local function build(entry: Entry, low: boolean): Aura?
 	local aura: Aura = {
 		host = host,
 		low = low,
+		held = held,
 		origin = origin,
 		extras = {},
 		orbiters = {},

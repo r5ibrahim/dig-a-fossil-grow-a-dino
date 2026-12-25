@@ -1,6 +1,7 @@
 --!strict
 -- Turns server events into effects and sounds. Purely cosmetic.
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,10 +9,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioController = require(script.Parent:WaitForChild("AudioController"))
+local EggAnimator = require(script.Parent:WaitForChild("EggAnimator"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MomentFx = require(script.Parent:WaitForChild("MomentFx"))
+local RareMoments = require(script.Parent:WaitForChild("RareMoments"))
 local RarityLook = require(Shared:WaitForChild("RarityLook"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
-local Types = require(Shared:WaitForChild("Types"))
+local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 local VfxController = require(script.Parent:WaitForChild("VfxController"))
 
 local rgb = Color3.fromRGB
@@ -112,20 +116,6 @@ local function punchNode(nodeId: string)
 	end
 end
 
--- Rarer things get bigger bursts, more shockwaves and a harder shake.
-local function celebrate(position: Vector3, look: RarityLook.Look)
-	local rank = look.rank
-	VfxController.burst(position, look.color, 24 + rank * 7)
-	VfxController.burst(above(position, 2), look.accent, 12 + rank * 5)
-	for index = 0, math.ceil(rank / 3) - 1 do
-		task.delay(index * 0.18, function()
-			local color = if index % 2 == 0 then look.color else look.accent
-			VfxController.shockwave(above(position, 0.3 + index * 0.5), color, 4 + rank * 2.5)
-		end)
-	end
-	shakeNear(position, 0.2 + rank * 0.12)
-end
-
 -- The item in someone's hand, so hits can match their tool.
 local function heldLook(userId: number): RarityLook.Look?
 	local player = Players:GetPlayerByUserId(userId)
@@ -174,10 +164,7 @@ local function onNodeBroken(nodeId: string, position: Vector3, mutation: string)
 	VfxController.burst(position, DUST, 30)
 	VfxController.burst(above(position, 2), color, if special then 45 else 25)
 	if special then
-		celebrate(
-			position,
-			{ rank = math.min(GameConfig.mutation(mutation).rank - 1, 8), color = color, accent = EXCAVATED }
-		)
+		RareMoments.broke(position, mutation)
 	end
 	excavated("EXCAVATED!", color, position)
 	AudioController.play("Break", position)
@@ -243,20 +230,12 @@ local function onEggFed(result: { xp: number, tier: number, mutation: string, ev
 		VfxController.burst(position, color, 10)
 		return
 	end
-	celebrate(position, RarityLook.egg(result.tier) or { rank = 1, color = color, accent = color })
+	-- Wait for EggAnimator's spin, so the burst lands with its flash. The scene of a hatch is HatchScene's.
+	task.wait(if GuiService.ReducedMotionEnabled then 0 else EggAnimator.EVOLVE_POP)
+	local look = RarityLook.egg(result.tier) or { rank = 1, color = color, accent = color }
+	MomentFx.celebrate(position, look)
+	ScreenFx.flash(look.color:Lerp(Color3.new(1, 1, 1), 0.6), 0.1 + look.rank * 0.05)
 	VfxController.popup(if egg then `{egg.name}!` else "EVOLVED!", color, above(position, 5))
-end
-
-local function onHatched(record: Types.DinoRecord)
-	local def = GameConfig.DinoById[record.id]
-	local position = eggPosition()
-	AudioController.play("Hatch", position)
-	if not position then
-		return
-	end
-	local color = if def then GameConfig.RarityColors[def.rarity] else EXCAVATED
-	celebrate(position, RarityLook.dino(record.id) or { rank = 1, color = color, accent = color })
-	VfxController.popup(if def then `{def.name}!` else "HATCHED!", color, above(position, 5))
 end
 
 local bossActive: boolean? = nil -- nil until the first update, which may be a late join
@@ -282,7 +261,6 @@ function FeedbackController.start()
 	Remotes.event("Bonked").OnClientEvent:Connect(onBonked)
 	Remotes.event("Trapped").OnClientEvent:Connect(onTrapped)
 	Remotes.event("EggFed").OnClientEvent:Connect(onEggFed)
-	Remotes.event("Hatched").OnClientEvent:Connect(onHatched)
 	Remotes.event("BossState").OnClientEvent:Connect(onBossState)
 end
 

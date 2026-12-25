@@ -19,6 +19,25 @@ local MONUMENT_Z = PlotBuilder.FarRowFrontZ + 38
 local BARRIER_HEIGHT = 160
 local BARRIER_LENGTH = 1000 -- a part cannot be longer than 2048 studs
 
+-- The Map_Hub piece also covers the hills behind the walls (z 0 to 336), so its centre is not the hub's centre
+local MAP_CENTER_Z = 168
+local FOUNTAIN_Z = 257
+local MAP_REPLACES: { [string]: boolean } = {
+	PlazaRim = true,
+	PlazaFloor = true,
+	PlazaRing = true,
+	PlazaCore = true,
+	Flower = true,
+}
+local MAP_COVERS: { [string]: boolean } = { -- turned invisible, still solid
+	LampPost = true,
+	MonumentStep = true,
+	MonumentBase = true,
+	MonumentPillar = true,
+	Wall = true,
+	WallPost = true,
+}
+
 local GRASS = rgb(110, 205, 85)
 local PATH = rgb(245, 215, 150)
 local STONE = rgb(235, 225, 205)
@@ -226,6 +245,31 @@ local function buildDecor(hub: Instance)
 	end
 end
 
+-- Dresses the hub with the Blender scenery, if imported. Anything with collision or text under it stays.
+local function applyMapPiece(hub: Instance)
+	if not AssetLibrary.hasImported("Map_Hub") then
+		return
+	end
+	for _, child in hub:GetChildren() do
+		if MAP_REPLACES[child.Name] then
+			child:Destroy()
+		elseif MAP_COVERS[child.Name] and child:IsA("BasePart") then
+			child.Transparency = 1
+			child.CastShadow = false
+		end
+	end
+	BuildKit.asset(hub, "Map_Hub", CFrame.new(0, 0, MAP_CENTER_Z), 1, false)
+	-- The scenery itself has no collision, so give its fountain some
+	BuildKit.part(
+		hub,
+		"FountainWall",
+		Vector3.new(17, 9, 17),
+		CFrame.new(0, 4.5, FOUNTAIN_Z),
+		WHITE,
+		{ transparency = 1 }
+	)
+end
+
 function HubBuilder.build(parent: Instance)
 	local hub = Instance.new("Folder")
 	hub.Name = "Hub"
@@ -236,6 +280,7 @@ function HubBuilder.build(parent: Instance)
 	buildWalls(hub)
 	buildBarriers(hub)
 	buildDecor(hub)
+	applyMapPiece(hub)
 	hub.Parent = parent
 end
 
