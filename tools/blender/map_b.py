@@ -26,9 +26,7 @@ from mathutils import Matrix, Vector
 import plot_props as P
 
 V, TAU, polar = Vector, math.tau, P.polar
-TMP = "C:/Users/Ibrah/AppData/Local/Temp/claude/s/592978864723/scratchpad/map_b"
-if not os.path.isdir(TMP):
-    TMP = tempfile.mkdtemp(prefix="map_b_")
+TMP = tempfile.mkdtemp(prefix="map_b_")
 tempfile.tempdir = TMP  # keeps the palette file apart from the other generators
 
 P.COLORS.update({
