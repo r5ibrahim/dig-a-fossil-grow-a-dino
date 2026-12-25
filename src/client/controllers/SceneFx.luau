@@ -180,7 +180,7 @@ function SceneFx.beam(stage: Stage, from: Vector3, to: Vector3, color: Color3, w
 	beam.Color = ColorSequence.new(color)
 	beam.Width0, beam.Width1 = width0, width1
 	beam.FaceCamera = true
-	beam.LightEmission = 1
+	beam.LightEmission = 0.4
 	beam.LightInfluence = 0
 	beam.Transparency = NumberSequence.new(0.35, 1)
 	beam.Parent = stage.anchor
@@ -209,7 +209,7 @@ function SceneFx.ring(stage: Stage, frame: CFrame, radius: number, color: Color3
 		beam.Color = if index == 1 then ColorSequence.new(color, accent) else ColorSequence.new(accent, color)
 		beam.Width0, beam.Width1 = width, width
 		beam.FaceCamera = true
-		beam.LightEmission = 1
+		beam.LightEmission = 0.4
 		beam.LightInfluence = 0
 		beam.Segments = 24
 		beam.Transparency = NumberSequence.new(0.15)

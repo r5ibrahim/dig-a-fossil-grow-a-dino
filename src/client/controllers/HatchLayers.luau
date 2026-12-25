@@ -129,7 +129,7 @@ layers[3] = function(show)
 	SceneFx.every(stage, function(_, now)
 		local p = math.min(now / show.burstAt, 1)
 		local after = math.clamp((now - show.burstAt) * 2.5, 0, 1)
-		light.Brightness = p * p * (2 + show.rank * 0.4)
+		light.Brightness = p * p * (1.2 + show.rank * 0.15) * (1 - after * 0.6) -- the dino must stay readable
 		local climb = show.ground + 0.3 + (now * 4) % 7
 		local height = climb + (show.base.Y + 0.2 - climb) * after
 		ring.frame = CFrame.new(show.base.X, height, show.base.Z)
@@ -146,7 +146,7 @@ layers[4] = function(show)
 		local top = v(show.base.X, show.base.Y + 90, show.base.Z)
 		local outer = SceneFx.beam(stage, floor(show), top, show.color, 0, 0)
 		local core = SceneFx.beam(stage, floor(show), top, show.color:Lerp(WHITE, 0.7), 0, 0)
-		outer.Transparency, core.Transparency = NumberSequence.new(0.55, 0.9), NumberSequence.new(0.2, 0.8)
+		outer.Transparency, core.Transparency = NumberSequence.new(0.7, 0.95), NumberSequence.new(0.45, 0.9)
 		local width = 4 + show.rank * 0.5
 		SceneFx.tween(outer, 0.5, { Width0 = width, Width1 = width * 1.4 })
 		SceneFx.tween(core, 0.5, { Width0 = width * 0.3, Width1 = width * 0.4 })
@@ -241,20 +241,27 @@ layers[7] = function(show)
 		return true
 	end)
 	show.cue(show.burstAt + 0.15, function()
-		local camera = workspace.CurrentCamera
-		local away = if camera then (show.base - camera.CFrame.Position) * v(1, 0, 1) else Vector3.zAxis
-		local behind = show.base + v(0, 6, 0) + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * 8
-		local facing = CFrame.lookAlong(behind, away)
+		-- Stays straight behind the dino while the camera circles.
+		local function facing(): CFrame
+			local camera = workspace.CurrentCamera
+			local away = if camera then (show.base - camera.CFrame.Position) * v(1, 0, 1) else Vector3.zAxis
+			local out = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+			return CFrame.lookAlong(show.base + v(0, 6, 0) + out * 8, out)
+		end
+		local upright, flat = CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(math.pi / 2, 0, 0)
 		local sun = SceneFx.part(stage, {
 			shape = "Cylinder",
 			size = v(0.2, 0.5, 0.5),
-			cframe = facing * CFrame.Angles(0, math.pi / 2, 0),
+			cframe = facing() * upright,
 			color = Color3.fromRGB(8, 5, 15),
 			material = Enum.Material.SmoothPlastic,
 		})
 		SceneFx.tween(sun, 0.7, { Size = v(0.2, 15, 15) }, Enum.EasingStyle.Back)
-		local rim = SceneFx.ring(stage, facing * CFrame.Angles(math.pi / 2, 0, 0), 0.5, show.color, show.accent, 1.1)
+		local rim = SceneFx.ring(stage, facing() * flat, 0.5, show.color, show.accent, 1.1)
 		SceneFx.every(stage, function(dt)
+			local frame = facing()
+			sun.CFrame = frame * upright
+			rim.frame = frame * flat
 			rim.radius += (7.8 - rim.radius) * math.min(dt * 6, 1)
 			return true
 		end)
@@ -275,7 +282,7 @@ layers[8] = function(show)
 			for order = 1, 4 do
 				local tint = if order % 2 == 0 then WHITE else show.accent
 				local beam = SceneFx.beam(stage, show.base, show.base, tint, 1.4, 0.2)
-				beam.Transparency = NumberSequence.new(0.2, 0.9)
+				beam.Transparency = NumberSequence.new(0.45, 0.95)
 				table.insert(wings, { beam = beam, side = side, order = order })
 			end
 		end
@@ -310,7 +317,7 @@ layers[8] = function(show)
 		return true
 	end)
 	show.cue(show.arriveAt, function()
-		ScreenFx.flash(show.accent, 0.35)
+		ScreenFx.flash(show.accent, 0.2)
 		VfxController.shockwave(show.base, show.accent, 26)
 		SceneFx.debris(stage, {
 			count = 30,

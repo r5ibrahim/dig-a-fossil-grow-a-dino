@@ -45,7 +45,7 @@ function HatchCamera.pose(shot: Shot, show: HatchLayers.Show, now: number)
 	local p = math.min(now / show.burstAt, 1)
 	local after = math.max(now - show.burstAt, 0)
 	local radius = 19 + rank * 0.6 - p * p * 5 + math.min(after * 5, 3.5)
-	local height = 3.5 + (rank - HatchCamera.MIN_RANK) * 0.8 + math.sin(travel * math.pi) * (rank - 3) * 1.4
+	local height = 7.5 + (rank - HatchCamera.MIN_RANK) * 0.8 + math.sin(travel * math.pi) * (rank - 3) * 1.4
 	local eye = show.base + Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
 	-- Aims a little low, so the dino stands above the banner.
 	local rest = show.base + Vector3.new(0, if rank == 8 then 3.5 else 2, 0)

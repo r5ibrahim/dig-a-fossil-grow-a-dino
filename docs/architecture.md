@@ -70,3 +70,12 @@ Dino parts: Body, Head, Jaw, Tail, LegFL/FR/BL/BR or LegL/LegR + ArmL/ArmR, Wing
 Modal ids: Shop, Codes, Tools, Mounts, Index, Rebirth, Settings, Incubator, Daily. Opened from the HUD sidebar; Incubator and Daily also from world prompts.
 `controllers/VfxController.luau`: `burst(position, color, count?)`, `shake(strength)`, `popup(text, color, position)`. `controllers/AudioController.luau`: `play(name, position?)`.
 Low graphics: `ClientState.get("settings").lowGraphics`.
+
+### Rarity effects and scenes
+The server calls `RarityLook.mark(instance, kind, look)` on dinos, eggs, tools, mounts, loot and players. Clients draw everything from those marks, so effects cost no network traffic beyond the attributes.
+
+- `RarityVfx`: auras by rank. `SpeciesVfx` and `SpeciesThemes`: effects for one species. `MutationVfx`: mutation glow.
+- `DinoAnimator` and `DinoMoves`: walking, idles and emotes. Mounts are shown as a local animated copy (`Workspace.MountVisual`) and the server's model is hidden on the client.
+- `EggAnimator` and `EggMotion`: eggs on pedestals. `HatchScene` runs a hatch, using `HatchCast` (egg and dino copies), `HatchMoves` (motion), `HatchLayers` (effects, rank n plays layers 1 to n), `HatchThemes` and `HatchCamera` (rank 5 and up).
+- `RareMoments`, `MomentFx`, `RewardFx`: celebrations for finds, purchases and rebirths.
+- `SceneFx` (props that clean themselves up) and `ScreenFx` (flash, cinema bars, skip) are shared by both. Low Graphics and reduced motion turn flashes, shaking and camera moves off.

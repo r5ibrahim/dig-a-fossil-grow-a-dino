@@ -29,6 +29,27 @@ local flashTween: Tween? = nil
 local lastFlash = -math.huge
 local darkness: ColorCorrectionEffect? = nil
 local onSkip: (() -> ())? = nil
+local hiddenMenus: { ScreenGui } = {}
+local MENUS = { "HUD", "Hotbar", "DailyHint", "WorldHud" }
+
+-- Menus would sit half under the cinema bars. Only the ones hidden here are shown again.
+local function hideMenus(hide: boolean)
+	if not hide then
+		for _, menu in hiddenMenus do
+			menu.Enabled = true
+		end
+		table.clear(hiddenMenus)
+		return
+	end
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	for _, name in MENUS do
+		local menu = playerGui:FindFirstChild(name)
+		if menu and menu:IsA("ScreenGui") and menu.Enabled then
+			menu.Enabled = false
+			table.insert(hiddenMenus, menu)
+		end
+	end
+end
 
 -- True when effects should be short, still and free of flashes.
 function ScreenFx.isCalm(): boolean
@@ -138,6 +159,7 @@ function ScreenFx.flash(color: Color3, strength: number)
 end
 
 function ScreenFx.bars(shown: boolean)
+	hideMenus(shown)
 	local parts = get()
 	local goal = { Size = UDim2.fromScale(1, if shown then BAR_HEIGHT else 0) }
 	for _, bar in { parts.top, parts.bottom } do
