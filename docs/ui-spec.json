@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "name": "Dig a Fossil and Grow a Dino - UI Kit",
+  "conventions": {
+    "reference": [1920, 1080],
+    "udim2": "[xScale, xOffset, yScale, yOffset]",
+    "anchor": "[x, y]",
+    "origin": "Positions are relative to the parent. Top-level components sit in a ScreenGui with ScreenInsets=CoreUISafeInsets, so y=0 is 58px below the screen top and Roblox's top-left buttons are never covered.",
+    "scaling": "Put one UIScale in each top-level component root. desktop/console: clamp(min(viewportX/1920, viewportY/1080), 0.6, 1.25). touch: use the 'mobile' block; its sizes are final pixels, with UIScale 1 unless it gives uiScale.",
+    "mobileWhen": "UserInputService.PreferredInput == Enum.PreferredInput.Touch (phones and tablets)",
+    "zIndex": { "hud": 1, "banner": 5, "backdrop": 10, "modal": 11, "toast": 20 },
+    "minTouchTarget": 44
+  },
+  "keepClear": {
+    "robloxTopLeft": "Whole top 58px strip, handled by CoreUISafeInsets",
+    "joystick": "Touch: bottom-left 40% width x bottom 120px (phone) / 220px (tablet)",
+    "jump": "Touch: bottom-right 120x120px (phone) / 200x220px (tablet)"
+  },
+  "colors": {
+    "outline": "#1B1430",
+    "text": "#FFFFFF",
+    "textDark": "#1B1430",
+    "textMuted": "#C9C2E6",
+    "panel": "#3B2E6E",
+    "panelInner": "#2A2052",
+    "panelLight": "#5A48A0",
+    "slotEmpty": "#4A3D80",
+    "backdrop": "#0E0A1C",
+    "backdropTransparency": 0.45,
+    "cash": "#3DDC5B",
+    "cashDark": "#1E9C3A",
+    "strength": "#FF6B3D",
+    "strengthDark": "#C93F16",
+    "base": "#2FA8FF",
+    "baseDark": "#1473C4",
+    "dig": "#FFB52E",
+    "digDark": "#D17F00",
+    "success": "#3DDC5B",
+    "danger": "#FF3B4E",
+    "dangerDark": "#B5162A",
+    "warning": "#FFD23F",
+    "info": "#2FA8FF",
+    "disabled": "#8A84A3",
+    "disabledDark": "#5F5A78",
+    "xpTrack": "#1F173F",
+    "xpFill": "#35E0D0"
+  },
+  "rarityColors": {
+    "Common": "#B8C0CC",
+    "Uncommon": "#4CD964",
+    "Rare": "#2F9BFF",
+    "Epic": "#A64DFF",
+    "Legendary": "#FFB300",
+    "Mythic": "#FF3D7F",
+    "Secret": "#2B2B38",
+    "Celestial": "#7DF9FF"
+  },
+  "rarityTextColors": { "default": "#FFFFFF", "Common": "#1B1430", "Uncommon": "#1B1430", "Legendary": "#1B1430", "Celestial": "#1B1430" },
+  "mutationColors": {
+    "Normal": "#D9D4EC",
+    "Gold": "#FFD700",
+    "Diamond": "#8CEBFF",
+    "Magma": "#FF5A1F",
+    "Frozen": "#5CB8FF",
+    "Void": "#5B1FA6",
+    "Astral": "#FF7BEA",
+    "Divine": "#FFF3B0",
+    "Galaxy": "#4B3BFF"
+  },
+  "mutationTextColors": { "default": "#1B1430", "Magma": "#FFFFFF", "Void": "#FFFFFF", "Galaxy": "#FFFFFF" },
+  "mutationRules": "Hide the badge for Normal.",
+  "fonts": {
+    "heading": "FredokaOne",
+    "body": "GothamBold",
+    "sizes": { "display": 48, "h1": 36, "h2": 28, "button": 24, "body": 20, "label": 16, "badge": 16 },
+    "mobileMinSize": 12,
+    "rule": "White text on coloured fills always gets a UIStroke text outline (Contextual) in colors.outline. Dark text gets none."
+  },
+  "radii": { "panel": 24, "card": 18, "button": 16, "slot": 16, "badge": 10, "bar": 12, "pill": 999 },
+  "strokes": { "panel": 6, "button": 4, "card": 5, "slot": 5, "badge": 3, "textLarge": 4, "text": 3, "textSmall": 2, "mode": "Border", "color": "outline" },
+  "spacing": { "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "screenMargin": 16 },
+  "buttonStyle": {
+    "fill": "UIGradient rotation 90, from the named color to its Dark pair",
+    "lip": "Child frame along the bottom, 6px tall, Dark pair color, for a chunky 3D edge",
+    "hover": { "scale": 1.06, "time": 0.12 },
+    "press": { "scale": 0.94, "time": 0.08 },
+    "easing": "Back Out",
+    "disabled": "disabled -> disabledDark"
+  },
+  "components": {
+    "TopBar": {
+      "anchor": [0.5, 0], "position": [0.5, 0, 0, 8], "size": [0, 980, 0, 72],
+      "background": "none", "layout": { "type": "UIListLayout", "direction": "Horizontal", "padding": 16, "align": "Center" },
+      "children": [
+        { "name": "BaseButton", "size": [0, 190, 1, 0], "color": "base", "text": "BASE", "icon": "house", "font": "heading", "textSize": 28, "radius": 16, "stroke": 4 },
+        { "name": "Cash", "size": [0, 276, 1, 0], "color": "panel", "icon": "cash", "iconSize": 52, "textColor": "cash", "sample": "$12.5M", "font": "heading", "textSize": 36, "radius": 999, "stroke": 5 },
+        { "name": "Strength", "size": [0, 276, 1, 0], "color": "panel", "icon": "dumbbell", "iconSize": 52, "textColor": "strength", "sample": "8.4K", "font": "heading", "textSize": 36, "radius": 999, "stroke": 5 },
+        { "name": "DigSiteButton", "size": [0, 190, 1, 0], "color": "dig", "text": "DIG SITE", "icon": "pickaxe", "font": "heading", "textSize": 28, "radius": 16, "stroke": 4 }
+      ],
+      "mobile": { "position": [0.5, 0, 0, 4], "uiScale": 0.62, "note": "608x45px. Fits a 667px-wide phone." }
+    },
+    "Sidebar": {
+      "anchor": [0, 0.5], "position": [0, 16, 0.5, 0], "size": [0, 92, 0, 660],
+      "background": "none", "layout": { "type": "UIGridLayout", "cell": [92, 84], "padding": 12, "columns": 1 },
+      "button": { "radius": 16, "stroke": 4, "iconSize": 48, "icon": { "anchor": [0.5, 0], "position": [0.5, 0, 0, 6] }, "label": { "anchor": [0.5, 1], "position": [0.5, 0, 1, -4], "size": [1, -4, 0, 22], "font": "heading", "textSize": 18 } },
+      "notifyDot": { "anchor": [0.5, 0.5], "position": [1, -6, 0, 6], "size": [0, 26, 0, 26], "color": "danger", "stroke": 3 },
+      "children": [
+        { "name": "Shop", "color": "#3DDC5B", "dark": "#1E9C3A", "icon": "cart" },
+        { "name": "Codes", "color": "#FF5FA8", "dark": "#C92C74", "icon": "ticket" },
+        { "name": "Tools", "color": "#FFB52E", "dark": "#D17F00", "icon": "pickaxe" },
+        { "name": "Mounts", "color": "#35E0D0", "dark": "#149C90", "icon": "dino footprint" },
+        { "name": "Index", "color": "#2FA8FF", "dark": "#1473C4", "icon": "book" },
+        { "name": "Rebirth", "color": "#A64DFF", "dark": "#6F1FC2", "icon": "circular arrows" },
+        { "name": "Settings", "color": "#9AA3B5", "dark": "#667085", "icon": "gear" }
+      ],
+      "mobile": { "anchor": [0, 0], "position": [0, 8, 0, 56], "size": [0, 156, 0, 156], "cell": [48, 48], "padding": 6, "columns": 3, "iconSize": 28, "labelTextSize": 12, "note": "3x3 grid in the upper left. Ends above the joystick area." }
+    },
+    "Hotbar": {
+      "anchor": [0.5, 1], "position": [0.5, 0, 1, -16], "size": [0, 340, 0, 104],
+      "background": "none", "layout": { "type": "UIListLayout", "direction": "Horizontal", "padding": 14 },
+      "slot": {
+        "size": [0, 104, 0, 104], "color": "panel", "radius": 16, "stroke": 5, "iconSize": 68,
+        "selected": { "strokeColor": "warning", "strokeWidth": 7, "scale": 1.08 },
+        "keyBadge": { "anchor": [0, 0], "position": [0, 6, 0, 6], "size": [0, 26, 0, 26], "color": "outline", "textSize": 16, "hideOnTouch": true },
+        "label": { "anchor": [0.5, 1], "position": [0.5, 0, 1, -4], "size": [1, -8, 0, 20], "font": "heading", "textSize": 16 },
+        "count": { "anchor": [1, 0], "position": [1, -6, 0, 6], "size": [0, 40, 0, 24], "font": "heading", "textSize": 18, "format": "x3" },
+        "cooldown": "backdrop-coloured overlay at 0.35 transparency, height drains to 0"
+      },
+      "children": [
+        { "name": "Tool", "key": "1", "icon": "equipped tool", "label": "Tool" },
+        { "name": "BoneClub", "key": "2", "icon": "bone club", "label": "Bone Club" },
+        { "name": "Trap", "key": "3", "icon": "bear trap", "label": "Trap", "showCount": true }
+      ],
+      "mobile": { "position": [0.5, 0, 1, -8], "size": [0, 208, 0, 64], "slot": [64, 64], "padding": 8, "iconSize": 42, "labelTextSize": 12, "note": "Centred, between joystick and jump." }
+    },
+    "DinoIndexCard": {
+      "size": [0, 220, 0, 280], "color": "panelInner", "radius": 18, "stroke": 5, "strokeColor": "rarityColors[rarity]",
+      "grid": { "parent": "ModalShell.Content (ScrollingFrame)", "columns": 4, "padding": 16 },
+      "children": {
+        "Portrait": { "class": "ViewportFrame", "anchor": [0.5, 0], "position": [0.5, 0, 0, 12], "size": [1, -24, 0, 150], "color": "panelLight", "radius": 14 },
+        "RarityBadge": { "anchor": [0, 0], "position": [0, 8, 0, 8], "size": [0, 112, 0, 28], "color": "rarityColors[rarity]", "radius": 10, "stroke": 3, "font": "heading", "textSize": 16 },
+        "MutationBadge": { "anchor": [1, 0], "position": [1, -8, 0, 128], "size": [0, 96, 0, 28], "color": "mutationColors[mutation]", "radius": 10, "stroke": 3, "font": "heading", "textSize": 16 },
+        "Name": { "anchor": [0.5, 0], "position": [0.5, 0, 0, 170], "size": [1, -20, 0, 34], "font": "heading", "textSize": 26, "textScaledMax": 26 },
+        "Income": { "anchor": [0.5, 0], "position": [0.5, 0, 0, 204], "size": [1, -20, 0, 26], "font": "body", "textSize": 20, "textColor": "cash", "format": "$1.2K/s" },
+        "Count": { "anchor": [0.5, 1], "position": [0.5, 0, 1, -12], "size": [1, -40, 0, 26], "font": "body", "textSize": 16, "textColor": "textMuted", "format": "Owned: 3" }
+      },
+      "locked": { "strokeColor": "disabled", "portraitTint": "#000000", "name": "???", "income": "", "count": "Not found", "hideMutation": true },
+      "mobile": { "uiScale": 0.62, "columns": "floor(contentWidth / 146)", "padding": 10 }
+    },
+    "IncubatorPopup": {
+      "anchor": [0.5, 0.5], "position": [0.5, 0, 0.5, 0], "size": [0, 560, 0, 500],
+      "uses": "ModalShell with title INCUBATOR", "children": {
+        "TierBadge": { "anchor": [0.5, 0], "position": [0.5, 0, 0, 92], "size": [0, 200, 0, 44], "color": "warning", "textColor": "textDark", "radius": 999, "stroke": 4, "font": "heading", "textSize": 26, "format": "TIER 3" },
+        "Egg": { "class": "ViewportFrame", "anchor": [0.5, 0], "position": [0.5, 0, 0, 144], "size": [0, 180, 0, 170], "color": "none" },
+        "XpBar": { "anchor": [0.5, 0], "position": [0.5, 0, 0, 328], "size": [1, -64, 0, 44], "track": "xpTrack", "fill": "xpFill", "radius": 12, "stroke": 4, "font": "heading", "textSize": 22, "format": "650 / 1,000 XP" },
+        "FeedAll": { "anchor": [0, 1], "position": [0, 32, 1, -28], "size": [0.5, -40, 0, 76], "color": "dig", "text": "FEED ALL", "radius": 16, "stroke": 4, "font": "heading", "textSize": 30 },
+        "Hatch": { "anchor": [1, 1], "position": [1, -32, 1, -28], "size": [0.5, -40, 0, 76], "color": "success", "text": "HATCH!", "radius": 16, "stroke": 4, "font": "heading", "textSize": 30, "disabledUntil": "xp >= required", "ready": "Pulse scale 1 to 1.06, 0.5s, repeating" }
+      },
+      "mobile": { "uiScale": "clamp(safeHeight / 540, 0.6, 1)", "note": "Hide the HUD while open." }
+    },
+    "StealBanner": {
+      "anchor": [0.5, 0], "position": [0.5, 0, 0, 100], "size": [0, 760, 0, 96],
+      "color": "danger", "dark": "dangerDark", "radius": 24, "stroke": 6,
+      "text": "RUN BACK TO BASE!", "font": "heading", "textSize": 48, "textStroke": 4,
+      "sub": { "anchor": [0.5, 0], "position": [0.5, 0, 1, 8], "size": [0, 420, 0, 36], "color": "outline", "radius": 999, "font": "body", "textSize": 20, "format": "Carrying: T-Rex" },
+      "animation": "Drop in from y=-120 over 0.35s Back Out, then pulse scale 1 to 1.04 and rotate +/-1 degree while carrying",
+      "mobile": { "position": [0.5, 60, 0, 56], "uiScale": 0.5, "note": "380x48px, nudged right to clear the sidebar grid." }
+    },
+    "ModalShell": {
+      "anchor": [0.5, 0.5], "position": [0.5, 0, 0.5, 0], "size": [0, 1040, 0, 700],
+      "color": "panel", "radius": 24, "stroke": 6,
+      "children": {
+        "Backdrop": { "parent": "ScreenGui with ScreenInsets=None", "size": [1, 0, 1, 0], "color": "backdrop", "transparency": 0.45, "closesOnClick": true },
+        "Header": { "anchor": [0, 0], "position": [0, 0, 0, 0], "size": [1, 0, 0, 76], "color": "panelLight", "radius": 24 },
+        "Title": { "anchor": [0.5, 0], "position": [0.5, 0, 0, 0], "size": [1, -180, 0, 76], "font": "heading", "textSize": 40, "textStroke": 4 },
+        "Close": { "anchor": [0.5, 0.5], "position": [1, -42, 0, 38], "size": [0, 60, 0, 60], "color": "danger", "text": "X", "font": "heading", "textSize": 34, "radius": 16, "stroke": 4 },
+        "Content": { "class": "ScrollingFrame", "anchor": [0.5, 0], "position": [0.5, 0, 0, 92], "size": [1, -48, 1, -116], "color": "panelInner", "radius": 18, "padding": 16, "scrollBar": 12, "automaticCanvas": "Y" }
+      },
+      "animation": { "open": "UIScale 0.7 to 1, 0.25s Back Out", "close": "UIScale 1 to 0.7, 0.15s Quad In" },
+      "mobile": { "size": [0.9, 0, 0.94, 0], "headerHeight": 48, "titleTextSize": 26, "close": [44, 44], "contentTop": 54, "note": "Hide sidebar, hotbar and top bar while open." }
+    },
+    "Toast": {
+      "anchor": [0.5, 1], "position": [0.5, 0, 1, -144], "size": [0, 460, 0, 64],
+      "color": "panel", "radius": 16, "stroke": 4,
+      "accent": { "anchor": [0, 0.5], "position": [0, 10, 0.5, 0], "size": [0, 44, 0, 44], "radius": 12, "colorBy": { "success": "success", "error": "danger", "warning": "warning", "info": "info" } },
+      "label": { "anchor": [0, 0.5], "position": [0, 68, 0.5, 0], "size": [1, -84, 1, -12], "font": "body", "textSize": 20, "wrapped": true, "alignX": "Left" },
+      "stack": { "max": 3, "padding": 8, "direction": "newest at bottom" },
+      "lifetime": 3, "animation": "Slide up 40px and fade in 0.2s; fade out 0.25s",
+      "mobile": { "position": [0.5, 0, 1, -80], "uiScale": 0.62 }
+    }
+  }
+}
