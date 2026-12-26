@@ -1,8 +1,6 @@
 # Map rebuild: what's left
 
-Work started again on 26 December 2026. All work is on the `map-rebuild` branch. `main` still has the old map.
-
-**Nothing from the rebuild is in Roblox yet.** No model has been uploaded, and nothing has been tested in Studio. Everything so far was checked in Blender pictures and in simulated tests on the PC.
+The rebuilt map is finished, uploaded, played in Studio and published (26 December 2026) as version 8 of the existing private experience, with a server size of 8. The code is on the `map-rebuild` branch. `main` still has the old map until the owner merges the pull request.
 
 ## Done
 
@@ -26,33 +24,34 @@ After any model change:
 2. Run the checks and look at the joined pictures (see the end of this file).
 3. `python tools/blender/style/pack.py`
 
-## 2. Upload to Roblox
+## 2. Upload to Roblox (done)
 
-- **Needs the owner:** Studio only allows uploads from approved folders. In Studio: Assistant Settings, MCP Permissions, Local file access, then add `assets/rebuild` of this project.
-- About 18 uploads: 9 model files and 9 texture sheets. Uploads are permanent, and the same file must never be uploaded twice while one is waiting for moderation.
-- Upload `Bases` and its sheet first as the trial. Build `tools/import/import.project.json`, insert the model, run `Assemble.luau`, and check the textures, the facing (-Z), the size and the glow. Upload the rest only when that is right.
-- `Assemble.luau` has never run on a real import. It stops by itself if the parts do not line up.
-- Then save `ReplicatedStorage.Assets` into `assets/imported/Assets.rbxm`, so that `rojo build` includes the new models. That file still holds the old ones.
+All 9 model files and 9 texture sheets are uploaded and approved. Their ids are in `assets/rebuild/uploads.json`. **Do not upload them again.** The finished models are in `assets/imported/Assets.rbxm`, so `rojo build` includes them.
 
-## 3. Test in Studio
+To change a model later: upload only the changed pack, build `tools/import/import.project.json`, insert the models, run `tools/import/Assemble.luau`, and save the result with `tools/extract_assets.luau`.
 
-- Dig, carry loot home, feed, hatch, train, traps, beat the boss, leave and rejoin. No errors, nothing blocking the way.
-- Never run in Roblox so far: the changed `ActionController` and `PromptController`, and all of the new effects code.
-- Look at:
-  - glow strength in stages 1, 4, 8, 10, 12 and 15
-  - flicker on thin floor details, and on see-through colour layers on meteors
-  - missing back faces on stage walls, seen from the hub or from behind
-  - whether big Giant and Colossal dinos fit in the smaller pens (32 x 28)
-  - whether the hatch camera cuts through fences in the smaller bases
-  - text on banners and signs, and whether loot is easy to see
-- Check speed on a phone. The map places about 1,345 models plus 272 meteors.
-- Take screenshots inside the game.
+## 3. Tested in Studio
 
-## 4. Finish
+Played from start to finish without script errors:
 
-- Compare with the six reference pictures. They never arrived, so the look is based on the written brief and the approved `test-piece.jpg`.
-- Publish to the existing place. The experience stays private, with 8 players.
-- Open a pull request from `map-rebuild`. Do not merge it into `main` without the owner.
+- Dig, break, carry home (also all the way from stage 13), feed, hatch (common and Secret), pen income
+- Training and its upgrade, bear trap, every hub stall and frame, buying tools, riding a mount
+- Boss: fight, break and rewards (twice)
+- A path was found through all 17 stages, and through the narrow gap in stage 9
+- The largest dino (Colossal Celestial Titan) fits in the pen, and the hatch camera stays clear of the fences
+- 60 frames per second on the PC in the hub and stages 1, 5, 9, 13 and 17
+
+Fixed while playing: lights and rarity glows that bleached colours, a break flash that swallowed the camera, and old dino pictures in the Index, Mounts and Shop menus.
+
+## 4. Still to check
+
+- **Saving.** Leave and rejoin the published game once. Studio cannot test it, because Studio access to API services is off for this experience.
+- **Models in the live game.** They belong to the owner's account and the game belongs to the group. They load in Studio, but nobody has joined a live server yet. If meteors or walls are invisible there, give the experience permission to use the assets in the Creator Dashboard.
+- **A real phone**, for speed and for the buttons.
+- **More than one player**: stealing with the bone club, trapping another player, and sharing the boss.
+- The six reference pictures never arrived, so the look follows the written brief and the approved `test-piece.jpg`.
+
+Small things that could be nicer: name plates of meteors can overlap a stage banner, the INDEX and REBIRTH frames show their name twice, and the next meteor is still outlined while you carry loot.
 
 ## Checks
 
