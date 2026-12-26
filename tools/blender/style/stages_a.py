@@ -92,6 +92,11 @@ class Stage:
             self.put(name)
         return name
 
+    def block(self, s, y, deep, long, high):
+        """Collision for a prop standing against the wall on side s: deep from the wall, long along it."""
+        assert deep <= 6, "solids stay in the edge strip"
+        self.a.solid((s * (60 - deep / 2), y, high / 2), (deep, long, high))
+
     def put(self, name, pos=(0, 0, 0), rot=0.0, scale=1.0):
         name = name if name in self.roots else f"{self.tag}_{name}"
         self.a.place(name, pos, rot, scale)
@@ -207,7 +212,7 @@ def cracks(m, rnd, field, n, mat, width=0.7, segs=(4, 8), z=0.06, under=None, un
             w = width * (1 - 0.5 * k / count)
             mid, length = (p + q) / 2, (q - p).length + w * 0.6
             if under:
-                flat(m, mid.x, mid.y, length, w * under_w / width, under, z - 0.02, a)
+                flat(m, mid.x, mid.y, length, w * under_w / width, under, z - 0.04, a)
             flat(m, mid.x, mid.y, length, w, mat, z, a)
             p = q
 
@@ -238,7 +243,7 @@ class Cull:
         self.m.quad(pts, mat, shade, rect)
 
 
-def columns(m, s, height, colour, seed=0, vary=0.2):
+def columns(m, s, height, colour, seed=0, vary=0.2, shell=True):
     """Stepped wall of 4-stud blocks on side s. height(out, j) in blocks, out 0 at the lane; colour(out, j, k, h).
     Returns {(out, j): blocks}."""
     hs = {(o, j): max(1, int(height(o, j))) for o in range(6) for j in range(32)}
@@ -247,7 +252,7 @@ def columns(m, s, height, colour, seed=0, vary=0.2):
         i = o if s > 0 else 5 - o
         for k in range(h):
             v.cells[i, j, k] = colour(o, j, k, h)
-    v.emit(Cull(m, s), 4, (62 if s > 0 else -82, -66, 2), floor=0, vary=vary)
+    v.emit(Cull(m, s) if shell else m, 4, (62 if s > 0 else -82, -66, 2), floor=0, vary=vary)
     return hs
 
 
@@ -398,7 +403,7 @@ def stage1(st):
     for s, letter in ((-1, "L"), (1, "R")):
         m = st.mesh("Wall" + letter)
         hs[s] = columns(m, s, lambda o, j, s=s: 4 + o // 2 * 2 + (o > 0) + round(wobble((o // 2, j // 3, 11 + s), 0.9) * 3.2),
-                        lambda o, j, k, h, s=s: "honeyA" if k == h - 1 else ("ambA", "ambB")[(o + j + k + (s > 0)) % 2], 3)
+                        lambda o, j, k, h, s=s: "honeyA" if k == h - 1 else ("ambA", "ambB")[(o + j + k + (s > 0)) % 2], 3, shell=False)
         fringe(m, s, hs[s], rnd, "honeyDrip")
         r = random.Random(17 + s)
         for n in range(9):  # amber lumps breaking out of the rock
@@ -451,23 +456,26 @@ def stage1(st):
     for s in (-1, 1):
         for n, y in enumerate((-58, -24, 6, 34)):
             st.put(cluster, (s * 57.5, y + s * 4, 0), face_lane(s), 0.85 + (n % 2) * 0.35)
+            st.block(s, y + s * 4, 4.5, 6, 5)
 
     m = st.mesh("Ammonite")  # a giant spiral shell fossil leaning on the wall
     m.box((12, 2.6, 2.2), (0, 0, 1.1), "ambB", 3)
     v = Vox(7)
-    disc(v, 7.6, "ambB", 0)
+    disc(v, 7.8, "woodD", 0)
     for k in range(260):  # one coil, growing wider as it turns, with a dark gap between the turns
         t = k / 259
-        a, r = t * TAU * 2.2, 1.2 + t * 5.6
-        cx, cz, q = math.cos(a) * r, math.sin(a) * r, 0.45 + t * 0.75
+        a, r = t * TAU * 2.0, 1.0 + t * 6.2
+        cx, cz, q = math.cos(a) * r, math.sin(a) * r, 0.4 + t * 0.65
         for i in range(math.floor(cx - q), math.ceil(cx + q) + 1):
             for kk in range(math.floor(cz - q), math.ceil(cz + q) + 1):
                 if math.hypot(i - cx, kk - cz) <= q and math.hypot(i, kk) <= 7.8:
-                    v.cells[i, 1, kk] = "bone" if (k // 14) % 2 else "cream"
+                    v.cells[i, 1, kk] = "bone" if (k // 14) % 2 else "boneD"
     v.emit(m, 0.9, (0, -0.4, 8.6), tile=1.8, vary=0.05)
     shell = st.model(m)
     st.put(shell, (-59, 20, 0), -90)
     st.put(shell, (59, -34, 0), 90)
+    st.block(-1, 20, 2.6, 12, 14)
+    st.block(1, -34, 2.6, 12, 14)
 
     a = trees(st, "AmberTree", ("autA", "autB", "autC"), "woodD", 30, 14, 2.6, 7)
     b = trees(st, "AmberTreeSmall", ("autC", "autA", "autB"), "woodD", 22, 10, 2.4, 9, 2)
@@ -483,11 +491,11 @@ def tar_puddle(m, x, y, r, rnd):
     """A glossy pool made of overlapping slabs, with a violet lip and fat bubbles."""
     parts = ((0, 0, 1.5, 1.1), (0.55, 0.45, 0.9, 0.8), (-0.6, -0.35, 0.8, 0.9), (0.2, -0.6, 0.7, 0.6))
     for k, (dx, dy, w, d) in enumerate(parts):
-        flat(m, x + dx * r, y + dy * r, w * r + 1.8, d * r + 1.8, "tarShine", 0.07 + k * 0.008, shade=0)
+        flat(m, x + dx * r, y + dy * r, w * r + 1.8, d * r + 1.8, "tarShine", 0.06 + k * 0.03, shade=0)
     for k, (dx, dy, w, d) in enumerate(parts):
-        flat(m, x + dx * r, y + dy * r, w * r + 0.5, d * r + 0.5, "tar", 0.13 + k * 0.008, shade=0)
-    flat(m, x - r * 0.25, y + r * 0.18, r * 0.6, r * 0.14, "tarShine", 0.2, 20, 2)
-    flat(m, x + r * 0.3, y - r * 0.22, r * 0.25, r * 0.1, "tarShine", 0.2, 20, 2)
+        flat(m, x + dx * r, y + dy * r, w * r + 0.5, d * r + 0.5, "tar", 0.19 + k * 0.03, shade=0)
+    flat(m, x - r * 0.25, y + r * 0.18, r * 0.6, r * 0.14, "tarShine", 0.34, 20, 2)
+    flat(m, x + r * 0.3, y - r * 0.22, r * 0.25, r * 0.1, "tarShine", 0.34, 20, 2)
     for n in range(max(3, int(r / 1.5))):
         q = rnd.uniform(0.8, 2.1)
         p = V((x + rnd.uniform(-0.6, 0.6) * r, y + rnd.uniform(-0.45, 0.45) * r, q * 0.2))
@@ -579,9 +587,9 @@ def stage2(st):
         for n, y in enumerate((-40, -8, 22, 50)):  # mammoth tusks bursting out of the wall
             y += s * 5
             z = 3 + (n % 2) * 7
-            tusk(m, (s * 63.6, y - 3, z), (-s * 1.0, -0.3, -0.05), 14, 3.2, 0.75)
+            tusk(m, (s * 65, y - 3, z), (-s * 1.0, -0.3, -0.05), 14, 3.2, 0.75)
             if n % 2 == 0:
-                tusk(m, (s * 63.6, y + 3, z), (-s * 1.0, 0.3, -0.05), 14, 3.2, 0.75)
+                tusk(m, (s * 65, y + 3, z), (-s * 1.0, 0.3, -0.05), 14, 3.2, 0.75)
             m.box((2.4, 9, 5), (s * 60.6, y, z), "tar", 4)
         for n in range(8):  # dino bones laid into the rock
             y, z = -58 + n * 15 + r.uniform(-3, 3), r.uniform(7, 13)
@@ -664,6 +672,7 @@ def stage2(st):
     for s in (-1, 1):
         for y in ((-46, 16) if s < 0 else (-12, 44)):
             st.put(skull, (s * 57.4, y, 0), face_lane(s), 0.92)
+            st.block(s, y, 5, 8, 7)
 
     for s in (-1, 1):
         for n, y in enumerate((-52, -18, 16, 46)):
@@ -838,7 +847,7 @@ def stage3(st):
             y += s * 5
             if any(abs(y - (-66 + 4 * f)) < 9 for f in falls[s]):
                 continue
-            st.put(fern, (s * 58.8, y, 0), face_lane(s) + (n % 3 - 1) * 10, 1.12 + (n % 3) * 0.16)
+            st.put(fern, (s * 60.6, y, 0), face_lane(s) + (n % 3 - 1) * 10, 1.12 + (n % 3) * 0.16)
 
     m = st.mesh("JungleBloom")  # a huge red flower on a stalk
     m.beam((0, 0, 0), (0, 0.6, 6), 1.1, "fernA", 3)
@@ -896,8 +905,8 @@ def stage4(st):
     cracks(m, rnd, field, 22, "lava", 0.5, (4, 9), 0.08, "crust", 1.6)
     for x, y in scatter(rnd, field, 9, 6):  # small lava pools ringed with black rock
         r = rnd.uniform(1.8, 3.2)
-        flat(m, x, y, r * 1.6, r * 1.3, "crust", 0.09, 15)
-        flat(m, x, y, r * 0.95, r * 0.75, "lava", 0.12, 15)
+        flat(m, x, y, r * 1.6, r * 1.3, "crust", 0.11, 15)
+        flat(m, x, y, r * 0.95, r * 0.75, "lava", 0.18, 15)
         for k in range(8):
             a = TAU * k / 8
             m.box((1.4, 1.4, 0.8), (x + math.cos(a) * r, y + math.sin(a) * r * 0.85, 0.35), "basB", 2, rz(k * 31), skip="b")
@@ -1055,6 +1064,7 @@ def stage4(st):
             if any(abs(y - (-66 + 4 * f)) < 8 for f in falls[s]):
                 continue
             st.put(shards, (s * 57, y, 0), face_lane(s), 0.8 + (n % 3) * 0.2)
+            st.block(s, y, 5, 6, 6)
 
 
 def prism(m, base, size, side, top):
@@ -1278,6 +1288,7 @@ def stage5(st):
                 st.put(spikes, (s * 78, y, top + 0.6), n * 40, 1.6)
         for n, y in enumerate((-58, -6, 10, 52)):
             st.put(spikes, (s * 57.6, y + s * 2, 0), face_lane(s), 0.55 + (n % 2) * 0.15)
+            st.block(s, y + s * 2, 4.5, 6, 6)
 
 
 # ================================================================== 6: Meteor Crater
@@ -1490,6 +1501,7 @@ def stage6(st):
             st.put(flag, (s * 55.5, y + s * 4, 0), 90 + 14 * s, 1.0 + (n % 2) * 0.15)
         for n, y in enumerate((-36, 30)):
             st.put(supplies, (s * 57, y + s * 6, 0), face_lane(s), 1.0)
+            st.block(s, y + s * 6, 5, 8, 4)
 
 
 STAGES = {1: stage1, 2: stage2, 3: stage3, 4: stage4, 5: stage5, 6: stage6}
@@ -1547,10 +1559,25 @@ def preview(stages, out, views):
     for ob in bpy.data.objects:
         if ob.parent and ob.parent.name.startswith("Stand"):
             ob.hide_render = False
+    if "props" in views:  # every prop of every built stage, one row per stage, on a plain floor far away
+        base = V((0, -1500, 0))
+        floor_m = Mesh(kit, "PropFloor")
+        floor_mesh(floor_m, None, checker("stoneA", "stoneB"), lift=0)
+        ob = floor_m.build()
+        ob.location, ob.scale = base, (2.2, 2.2, 1)
+        frame = ("Floor", "Boardwalk", "WallL", "WallR", "Banner", "Poles")
+        for row, st in enumerate(stages):
+            own = [k for k in st.roots if k.split("_", 1)[1] not in frame]
+            for n, k in enumerate(own):
+                copy(st.roots[k], base + V(((n - (len(own) - 1) / 2) * 30, (row - (len(stages) - 1) / 2) * -42, 0)), 0.35)
+        shot(os.path.join(out, "props.png"), base + V((0, 205, 175)), base + V((0, -8, 0)), 62, 1600, 1200)
     if "row" in views:
         label = "".join(str(st.n) for st in stages)
         shot(os.path.join(out, f"row{label}_high.png"), (0, -150, 150), (0, far * 0.55, 0), 68, 1280, 900)
         shot(os.path.join(out, f"row{label}_lane.png"), (4, -100, 22), (0, far + 40, 10), 74)
+        for ob in bpy.data.objects:
+            if ob.name.startswith("Cloud"):
+                ob.hide_render = True
         shot(os.path.join(out, f"row{label}_side.png"), (-330, far / 2 - 20, 230), (10, far / 2, 0), 56, 1600, 800)
 
 
@@ -1568,7 +1595,7 @@ def check_lane(stages):
         for child in ob.children:
             for v in child.data.vertices:
                 p = ob.matrix_world @ v.co
-                if abs(p.x) < 51.9 and 3.3 < p.z < 14:
+                if abs(p.x) < 51.9 and 3.3 < p.z < 24:
                     worst[ob["asset"]] = min(worst.get(ob["asset"], 99), abs(p.x))
     for name, x in worst.items():
         print(f"IN LANE: {name} reaches |x| {x:.1f}")

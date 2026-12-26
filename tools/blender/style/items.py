@@ -123,7 +123,7 @@ def pixels(m, rows, key, cell, depth, origin, tile=None, bumps=None):
 
 # ------------------------------------------------------------------ tools
 def wooden_shovel(m):
-    box(m, (0.24, 0.24, 2.7), (0, 0, 0.75), "woodL", 1.0)  # shaft
+    box(m, (0.24, 0.24, 2.3), (0, 0, 0.55), "woodL", 1.0)  # shaft
     # D handle: a yoke, two uprights and the bar, with a real hole between them
     box(m, (0.82, 0.24, 0.18), (0, 0, -0.57), "woodD", 0.6)
     for x in (-0.32, 0.32):
@@ -131,21 +131,33 @@ def wooden_shovel(m):
     box(m, (0.82, 0.28, 0.18), (0, 0, -1.08), "wood", 0.6)
     band(m, -0.42, 0.17, 0.14, "rope")
     # one collar where the blade meets the shaft
-    for z in (1.55, 1.7, 1.85):
-        band(m, z, 0.2 if z != 1.7 else 0.22, 0.14, "rope")
-    box(m, (0.34, 0.16, 0.7), (0, -0.15, 2.25), "woodD", 0.5)  # tongue of the shaft up the back
-    # the blade: rough planks, flat shoulders, stepping in to a point; the middle sits back, the sides come forward
-    for col, top, y in ((0, 3.55, -0.02), (1, 3.36, 0.03), (2, 3.08, 0.11), (3, 2.7, 0.22)):
-        for s in ((1,) if col == 0 else (-1, 1)):
-            x = s * col * 0.235
-            box(m, (0.245, 0.14, top - 2.02), (x, y, (top + 2.02) / 2), "woodL" if col % 2 == 0 else "wood", 0.9)
-            box(m, (0.245, 0.22, 0.12), (x, y + 0.05, top - 0.03), "woodD", 0.5)  # raised lip round the point
+    for z, half in ((1.3, 0.19), (1.44, 0.22), (1.58, 0.2)):
+        band(m, z, half, 0.14, "rope")
+    # one wide scooped blade, longer than it is broad: flat shoulders, straight sides, a rounded point
+    z0, z1, z2, full = 1.72, 2.72, 3.52, 1.22
+
+    def course(z, h, w):  # the middle plank sits back, the two outer ones come forward
+        mid = min(w, 0.44)
+        box(m, (mid, 0.12, h), (0, -0.04, z), "woodL", 0.9)
+        if w > mid:
+            side = (w - mid) / 2
+            for s in (-1, 1):
+                box(m, (side + 0.01, 0.12, h), (s * (mid + side) / 2, 0.05, z), "wood", 0.9)
+
+    course((z0 + z1) / 2, z1 - z0, full)
+    rows = 6
+    for n in range(rows):
+        course(z1 + (n + 0.5) * (z2 - z1) / rows, (z2 - z1) / rows + 0.008, full * (1 - ((n + 0.5) / rows) ** 1.7) + 0.12)
     for s in (-1, 1):
-        box(m, (0.13, 0.28, 0.66), (s * 0.77, 0.27, 2.36), "woodD", 0.5)  # raised side walls
-        box(m, (0.7, 0.42, 0.17), (s * 0.5, 0.1, 2.02), "woodD", 0.5)  # flat shoulder to stand on
-        for x, z in ((0.235, 2.22), (0.47, 2.62)):
-            box(m, (0.1, 0.08, 0.1), (s * x, 0.11 if x < 0.3 else 0.21, z), "ironD", 0.1, skip="k")
-    box(m, (0.1, 0.08, 0.1), (0, 0.07, 2.45), "ironD", 0.1, skip="k")
+        box(m, (0.13, 0.26, z1 - z0 + 0.1), (s * 0.64, 0.14, (z0 + z1) / 2 + 0.05), "woodD", 1.2)  # raised edges
+        a, c = V((s * 0.62, 0.12, z1)), V((s * 0.45, 0.1, 3.14))
+        box(m, (0.12, 0.2, (c - a).length + 0.08), (a + c) / 2, "woodD", 1.0, (c - a).to_track_quat("Z", "Y").to_matrix())
+        box(m, (0.48, 0.36, 0.14), (s * 0.45, 0.04, z0), "woodD", 0.5)  # flat tread for the foot
+        for x, z in ((0.42, 1.98), (0.42, 2.55)):
+            box(m, (0.11, 0.08, 0.11), (s * x, 0.13, z), "ironD", 0.11, skip="k")
+    box(m, (0.3, 0.2, 0.75), (0, 0.05, 2.04), "woodD", 0.8)  # the shaft's socket running into the blade
+    box(m, (0.18, 0.15, 0.36), (0, 0.04, 2.58), "woodD", 0.5)
+    box(m, (0.11, 0.08, 0.11), (0, 0.17, 2.0), "ironD", 0.11, skip="k")
 
 
 def pick_head(m, z, half, cell, mats, droop, thick, tall, chip=0.0, seed=0):
