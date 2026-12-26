@@ -31,7 +31,7 @@ function MountsModal.start()
 			return { UIKit.Theme.colors.slotEmpty }
 		end,
 		build = function(library, def)
-			return library.dino(def.archetype, def.color, def.accent)
+			return library.dino(def.archetype, def.color, def.accent, "Mount_" .. def.id)
 		end,
 	})
 	ToolsModal.heading(content, 3, "Trails")

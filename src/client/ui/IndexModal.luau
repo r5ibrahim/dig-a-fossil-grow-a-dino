@@ -77,7 +77,7 @@ local function startIndex(content: ScrollingFrame): ({ GuiObject }, () -> ())
 			entry.details.Text = `{count}/{mutationCount} mutations\n{source}{income}`
 			entry.preview.view.ImageColor3 = if count > 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
 			entry.preview.show(def.id, function(library)
-				return library.dino(def.archetype, def.color, def.accent)
+				return library.dino(def.archetype, def.color, def.accent, def.id)
 			end)
 		end
 		local dinoCount = #GameConfig.Dinos
@@ -112,7 +112,7 @@ local function startPen(content: ScrollingFrame): ({ GuiObject }, () -> ())
 		card.set(`Sell {Format.cash(GameConfig.dinoSellValue(record) * multiplier)}`, colors.dig, true)
 		if def then
 			card.preview.show(def.id, function(library)
-				return library.dino(def.archetype, def.color, def.accent)
+				return library.dino(def.archetype, def.color, def.accent, def.id)
 			end)
 		end
 		return card.root

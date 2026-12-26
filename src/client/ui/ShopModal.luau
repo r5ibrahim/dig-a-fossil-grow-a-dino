@@ -83,7 +83,7 @@ local function startShop()
 		mounts.title.Text = if mount then mount.name else "Mounts"
 		mounts.details.Text = MountsModal.summary(GameConfig.Mounts, ClientState.get("ownedMounts") or {})
 		mounts.preview.show(shownMount.id, function(library)
-			return library.dino(shownMount.archetype, shownMount.color, shownMount.accent)
+			return library.dino(shownMount.archetype, shownMount.color, shownMount.accent, "Mount_" .. shownMount.id)
 		end)
 
 		local trail = GameConfig.trail(ClientState.get("equippedTrail") or "")

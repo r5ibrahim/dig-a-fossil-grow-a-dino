@@ -229,7 +229,8 @@ local function build(entry: Entry, low: boolean): Aura?
 			local bottom = addOrbiter(aura, { angle = 0, radius = 0, height = 0, bob = 0, speed = 0 })
 			local top = addOrbiter(aura, { angle = 0, radius = 0, height = height + rank * 3, bob = 0, speed = 0 })
 			local pillar = addBeam(aura, bottom, top, ColorSequence.new(look.color), radius * 1.3)
-			pillar.Transparency = NumberSequence.new(0.8, 1)
+			pillar.Transparency = NumberSequence.new(0.72, 1)
+			pillar.LightEmission = 0.35
 		end
 	end
 	step(aura, os.clock())
@@ -240,7 +241,7 @@ local function setLight(aura: Aura, wanted: boolean)
 	if wanted and not aura.light and aura.look.rank >= 3 then
 		local light = Instance.new("PointLight")
 		light.Color = aura.look.color
-		light.Brightness = aura.look.rank * 0.25
+		light.Brightness = 0.2 + aura.look.rank * 0.08
 		light.Range = 6 + aura.look.rank * 1.5
 		light.Parent = aura.host
 		aura.light = light

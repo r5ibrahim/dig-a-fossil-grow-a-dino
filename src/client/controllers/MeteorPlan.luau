@@ -212,7 +212,7 @@ function MeteorPlan.features(rank: number, zone: number, level: number, low: boo
 		return result
 	end
 
-	result.light = { brightness = (0.6 + rank * 0.2) * (0.8 + 0.5 * stage), range = 12 + rank * 2 + stage * 10 }
+	result.light = { brightness = (0.3 + rank * 0.09) * (0.8 + 0.5 * stage), range = 12 + rank * 2 + stage * 10 }
 	result.ground = rank >= 5
 	if level == MID or low then
 		table.insert(list, copy(elements[1], rate * 0.6, size))

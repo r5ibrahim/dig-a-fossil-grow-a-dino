@@ -31,13 +31,13 @@ end
 local function setupLighting()
 	Lighting.ClockTime = 13.2
 	Lighting.GeographicLatitude = 25
-	Lighting.Brightness = 2.2
-	Lighting.Ambient = rgb(128, 132, 156)
-	Lighting.OutdoorAmbient = rgb(150, 160, 188)
+	Lighting.Brightness = 1.7
+	Lighting.Ambient = rgb(105, 108, 125)
+	Lighting.OutdoorAmbient = rgb(120, 125, 145)
 	Lighting.ExposureCompensation = 0
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.35
-	Lighting.EnvironmentDiffuseScale = 0.45
+	Lighting.EnvironmentDiffuseScale = 0.3
 	Lighting.EnvironmentSpecularScale = 0.2
 	Lighting.ColorShift_Top = rgb(16, 10, 0)
 
@@ -57,9 +57,9 @@ local function setupLighting()
 	bloom.Parent = Lighting
 
 	local grading = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
-	grading.Brightness = 0.01
-	grading.Contrast = 0.06
-	grading.Saturation = 0.25
+	grading.Brightness = 0
+	grading.Contrast = 0.04
+	grading.Saturation = 0.12
 	grading.TintColor = rgb(255, 255, 255)
 	grading.Parent = Lighting
 end

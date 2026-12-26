@@ -11,6 +11,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 
 local TAG = "MutationVfx"
 local HIGH = { effects = 36, highlights = 18, lights = 12, range = 220 }
+local LIGHT_SHARE = 0.4 -- several lit things often stand together, and full lights bleach the ground
 local LOW = { effects = 12, highlights = 0, lights = 0, range = 100 }
 local SCAN_SECONDS = 0.4
 local PULSE_SECONDS = 0.1
@@ -196,7 +197,7 @@ local function applyLight(effect: Effect, wantsLight: boolean)
 	if wantsLight and not effect.light then
 		local light = Instance.new("PointLight")
 		light.Color = effect.color
-		light.Brightness = effect.look.light
+		light.Brightness = effect.look.light * LIGHT_SHARE
 		light.Range = math.clamp(effect.host.Size.Magnitude * 2, 8, 24)
 		light.Parent = effect.host
 		effect.light = light

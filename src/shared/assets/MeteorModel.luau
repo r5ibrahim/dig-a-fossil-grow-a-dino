@@ -10,9 +10,11 @@ export type Source = {
 }
 
 local VARIANTS = { "A", "B", "C", "D" }
--- The glow says what is inside: warm honey for amber, pale bone for a fossil.
+-- The glow says what is inside: warm honey for amber, the stage's own colour aged like bone for a fossil.
+-- Neon turns pale colours white, so the glow keeps a minimum saturation.
 local AMBER = Color3.fromRGB(255, 150, 20)
-local BONE = Color3.fromRGB(245, 240, 220)
+local BONE = Color3.fromRGB(222, 190, 130)
+local MIN_SATURATION, MAX_VALUE = 0.62, 0.92
 
 local MeteorModel = {}
 
@@ -26,6 +28,11 @@ local function shapeOf(zoneId: number, variant: string): MeteorShapes.Shape
 	return shapes[1]
 end
 
+local function vivid(color: Color3): Color3
+	local hue, saturation, value = color:ToHSV()
+	return Color3.fromHSV(hue, math.max(saturation, MIN_SATURATION), math.min(value, MAX_VALUE))
+end
+
 local function colourGlow(model: Model, kind: string)
 	for _, item in model:GetDescendants() do
 		if not item:IsA("BasePart") then
@@ -33,7 +40,7 @@ local function colourGlow(model: Model, kind: string)
 		end
 		if string.find(item.Name, "Glow", 1, true) or item.Material == Enum.Material.Neon then
 			item.Material = Enum.Material.Neon
-			item.Color = if kind == "Amber" then AMBER else item.Color:Lerp(BONE, 0.75)
+			item.Color = if kind == "Amber" then AMBER else vivid(item.Color:Lerp(BONE, 0.2))
 		end
 	end
 end

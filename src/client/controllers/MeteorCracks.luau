@@ -16,7 +16,7 @@ local LOOK = {
 	shakeSeconds = 0.22,
 	shake = 0.45, -- studs
 	depth = 0.9, -- how thick a crack block is
-	leak = { brightness = 2.5, pulse = 1.2, length = 5 }, -- pulses well under three a second
+	leak = { brightness = 1.1, pulse = 1.2, length = 5 }, -- pulses well under three a second
 	chips = { 0, 6, 10, 16 }, -- pieces thrown when each crack step appears
 }
 local LIMIT = { high = { cracked = 8, range = 170 }, low = { cracked = 3, range = 100 } }
@@ -425,7 +425,7 @@ local function onBroken(nodeId: string, position: Vector3, mutation: string)
 	FxKit.spray(SPARKS, middle, ColorSequence.new(WHITE, look.glow), 16 + rank * 6)
 
 	-- Flash in the rarity colour: a ball of light on the spot, not over the whole screen
-	local reach = radius * (0.9 + rank * 0.16)
+	local reach = radius * (0.6 + rank * 0.05) -- never past the rock, or players digging it end up inside the ball
 	local ball = FxKit.part(FxKit.folder(), Vector3.one, CFrame.new(middle), look.glow:Lerp(WHITE, 0.3), nil, 0.3)
 	ball.Shape = Enum.PartType.Ball
 	local light = Instance.new("PointLight")
@@ -435,7 +435,7 @@ local function onBroken(nodeId: string, position: Vector3, mutation: string)
 	FxKit.animate(0.3 + rank * 0.03, function(alpha)
 		ball.Size = Vector3.one * (reach * 0.4 + reach * 1.6 * (1 - (1 - alpha) ^ 2))
 		ball.Transparency = 0.3 + 0.7 * alpha
-		light.Brightness = (2 + rank * 0.5) * (1 - alpha)
+		light.Brightness = (1 + rank * 0.25) * (1 - alpha)
 	end, function()
 		ball:Destroy()
 	end)
