@@ -1,7 +1,9 @@
 --!strict
--- Themes a part-built fossil or amber for its mutation. Used until the Blender version is imported.
+-- Dresses a model for its mutation. Meteors (wide rocks, textured or part-built) get recoloured glow, a
+-- tinted coat and blocks sized from Radius and Height. Loot and the small old nodes get themed props.
 -- Static decoration only: the client adds glow and motion on top.
 local PartKit = require(script.Parent.PartKit)
+local RarityLook = require(script.Parent.Parent.RarityLook)
 
 type Kit = PartKit.Kit
 
@@ -307,6 +309,278 @@ local DECORATORS: { [string]: (k: Kit, site: Site) -> () } = {
 	Galaxy = galaxy,
 }
 
+-- Meteors -------------------------------------------------------------------
+local METEOR_WIDTH = 9 -- studs: anything this wide is a meteor, not loot or a small node
+
+type Rock = {
+	radius: number,
+	height: number,
+	unit: number, -- 1 on a meteor of radius 9
+	look: RarityLook.Meteor,
+}
+
+-- A point on the rock and the way out of it. azimuth goes round, elevation runs from -1.5 (foot) to 1.5 (top).
+local function skin(rock: Rock, azimuth: number, elevation: number, factor: number): (Vector3, Vector3)
+	local d = v(math.cos(elevation) * math.cos(azimuth), math.sin(elevation), math.cos(elevation) * math.sin(azimuth))
+	local half = rock.height / 2
+	local offset = v(d.X * rock.radius, d.Y * half, d.Z * rock.radius)
+	local normal = v(offset.X / rock.radius ^ 2, offset.Y / half ^ 2, offset.Z / rock.radius ^ 2).Unit
+	return v(0, half, 0) + offset * factor, normal
+end
+
+-- Evenly spread spots, golden-angle style, between two elevations.
+local function spots(rock: Rock, count: number, from: number, to: number, factor: number, shift: number)
+	local list: { { at: Vector3, out: Vector3 } } = {}
+	for index = 1, count do
+		local elevation = from + (to - from) * ((index - 0.5) / count)
+		local at, out = skin(rock, index * 2.39996 + shift, elevation, factor)
+		list[index] = { at = at, out = out }
+	end
+	return list
+end
+
+-- Voxel cubes stay square to the world, like the rock's own blocks.
+local function cube(k: Kit, rock: Rock, at: Vector3, size: number, color: Color3, material: Enum.Material?): BasePart
+	local part = k:block(Vector3.one * size * rock.unit, at, color)
+	part.Material = material or part.Material
+	return part
+end
+
+-- Two stepped blocks pointing along `out`.
+local function crystal(k: Kit, at: Vector3, out: Vector3, length: number, width: number, color: Color3): { BasePart }
+	local side = out:Cross(if math.abs(out.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis).Unit
+	local frame = CFrame.fromMatrix(at, side, out) * CFrame.Angles(0, math.pi / 4, 0)
+	local parts = {
+		k:shape("Block", v(width, length * 0.7, width), frame * CFrame.new(0, length * 0.3, 0), color),
+		k:shape("Block", v(width * 0.55, length * 0.45, width * 0.55), frame * CFrame.new(0, length * 0.8, 0), color),
+	}
+	return parts
+end
+
+-- A three-armed block star.
+local function blockStar(k: Kit, at: Vector3, size: number, color: Color3)
+	for _, shape in
+		{ v(size, size * 0.3, size * 0.3), v(size * 0.3, size, size * 0.3), v(size * 0.3, size * 0.3, size) }
+	do
+		glow(k:block(shape, at, color))
+	end
+end
+
+local METEOR_DECOR: { [string]: (k: Kit, rock: Rock) -> () } = {
+	Gold = function(k, rock)
+		for i, spot in spots(rock, 9, -0.3, 1.1, 1, 1) do
+			cube(k, rock, spot.at, if i % 3 == 0 then 1.9 else 1.3, if i % 2 == 0 then GOLD else GOLD_LIGHT)
+		end
+		for i, spot in spots(rock, 4, 1.05, 1.4, 0.96, 0.4) do
+			crystal(k, spot.at, spot.out, rock.unit * (3 + i % 2), rock.unit * 1.3, GOLD)
+		end
+		for i = 1, 5 do -- coins spilled round the foot
+			local angle = i * 2.39996
+			local spot = v(math.cos(angle), 0, math.sin(angle)) * rock.radius * 1.12
+			k:cyl(rock.unit * 1.8, rock.unit * 0.45, spot + v(0, 0.3 * rock.unit, 0), GOLD_LIGHT)
+		end
+	end,
+	Diamond = function(k, rock)
+		for i, spot in spots(rock, 7, -0.1, 1.45, 0.94, 0) do
+			local lean = (spot.out + v(0, 0.25, 0)).Unit
+			local color = if i % 3 == 0 then GEM_LIGHT elseif i % 3 == 1 then GEM else GEM_DARK
+			for _, part in crystal(k, spot.at, lean, rock.unit * (3.6 + i % 3), rock.unit * 1.5, color) do
+				clear(part, 0.15).Material = Enum.Material.Glass
+			end
+		end
+	end,
+	Magma = function(k, rock)
+		for i, spot in spots(rock, 9, -0.4, 1.1, 1.01, 0.7) do
+			local frame = CFrame.lookAt(spot.at, spot.at + spot.out) * CFrame.Angles(0, 0, i * 1.3)
+			glow(k:shape("Block", v(0.55, 3.6, 0.7) * rock.unit, frame, if i % 2 == 0 then LAVA else LAVA_LIGHT))
+		end
+		for i, spot in spots(rock, 6, -0.15, 0.45, 1.02, 2.2) do -- lava running down
+			local length = rock.unit * (2 + i % 3)
+			glow(k:block(v(0.6 * rock.unit, length, 0.6 * rock.unit), spot.at - v(0, length / 2, 0), LAVA))
+			glow(k:block(Vector3.one * 0.9 * rock.unit, spot.at - v(0, length + 0.3, 0), LAVA_LIGHT))
+		end
+		local pool = k:cyl(rock.radius * 2.3, 0.2, v(0, 0.1, 0), LAVA)
+		pool.Material = Enum.Material.CrackedLava
+	end,
+	Frozen = function(k, rock)
+		for i = 0, 6 do -- snow cap
+			local angle = i * math.pi / 3
+			local out = if i == 6 then 0 else rock.radius * 0.38
+			local at = v(math.cos(angle) * out, rock.height - (if i == 6 then 0.1 else 0.9) * rock.unit, 0)
+			cube(k, rock, at + v(0, 0, math.sin(angle) * out), if i == 6 then 3.4 else 2.6, SNOW, Enum.Material.Snow)
+		end
+		for i, spot in spots(rock, 8, 0.15, 0.6, 1, 0.3) do -- icicles
+			local length = rock.unit * (1.6 + i % 3)
+			local color = if i % 2 == 0 then ICE else SNOW
+			local at = spot.at - v(0, length / 2, 0)
+			clear(k:block(v(0.7 * rock.unit, length, 0.7 * rock.unit), at, color), 0.15)
+		end
+		for i = 1, 5 do
+			local angle = i * 2.39996
+			local out = v(math.cos(angle), 0, math.sin(angle))
+			local lean = (out * 0.6 + Vector3.yAxis).Unit
+			for _, part in crystal(k, out * rock.radius * 1.02, lean, rock.unit * 4, rock.unit * 1.4, ICE_DARK) do
+				clear(part, 0.2).Material = Enum.Material.Ice
+			end
+		end
+	end,
+	Void = function(k, rock)
+		for i, spot in spots(rock, 8, -0.2, 1.4, 0.94, 0) do
+			crystal(
+				k,
+				spot.at,
+				spot.out,
+				rock.unit * (3.4 + i % 3),
+				rock.unit * 1.1,
+				if i % 2 == 0 then VOID else VOID_DARK
+			)
+		end
+		for i, spot in spots(rock, 8, -0.2, 0.9, 1.32, 1.5) do -- shards torn loose
+			local frame = CFrame.new(spot.at) * CFrame.Angles(i, i * 2, 0)
+			glow(k:shape("Block", v(0.6, 1.4, 0.6) * rock.unit, frame, if i % 2 == 0 then RIFT else VOID))
+		end
+	end,
+	Astral = function(k, rock)
+		for i, spot in spots(rock, 6, -0.1, 1.2, 1.1, 0.5) do
+			blockStar(k, spot.at, rock.unit * (2 + i % 2), if i % 2 == 0 then STAR else MOON)
+		end
+		for _, spot in spots(rock, 4, 0.6, 1.35, 0.94, 3) do
+			crystal(k, spot.at, spot.out, rock.unit * 3.5, rock.unit * 1.3, ASTRAL)
+		end
+	end,
+	Divine = function(k, rock)
+		local top = rock.height + rock.unit * 2.5
+		for i = 1, 14 do -- halo
+			local angle = i / 14 * math.pi * 2
+			local at = v(math.cos(angle) * rock.radius * 0.62, top, math.sin(angle) * rock.radius * 0.62)
+			glow(cube(k, rock, at, 1.1, HALO))
+		end
+		for _, side in SIDES do -- wings of blocks
+			for i = 1, 4 do
+				local length = rock.unit * (7 - i)
+				local root = v(side * rock.radius * 0.9, rock.height * 0.55 + i * rock.unit * 0.4, 0)
+				local frame = CFrame.new(root)
+					* CFrame.Angles(0, 0, -side * math.rad(25 + i * 18))
+					* CFrame.new(0, length / 2, i * 0.25)
+				local color = if i == 4 then GOLD_LIGHT else PEARL
+				k:shape("Block", v(1.3 * rock.unit, length, 0.5 * rock.unit), frame, color)
+			end
+		end
+		for _, spot in spots(rock, 4, 0.5, 1.2, 0.96, 0.8) do
+			glow(cube(k, rock, spot.at, 1.2, WHITE))
+		end
+	end,
+	Galaxy = function(k, rock)
+		local ring = CFrame.new(0, rock.height * 0.5, 0) * CFrame.Angles(math.rad(-18), 0, math.rad(14))
+		for i = 1, 18 do -- planet ring
+			local frame = ring * CFrame.Angles(0, i / 18 * math.pi * 2, 0) * CFrame.new(0, 0, -rock.radius * 1.28)
+			local color = if i % 3 == 0 then CYAN elseif i % 3 == 1 then PINK else NEBULA
+			glow(k:shape("Block", v(2.4, 0.5, 1.2) * rock.unit, frame, color))
+		end
+		for i, spot in spots(rock, 5, 0, 1.4, 1.12, 0.2) do
+			blockStar(k, spot.at, rock.unit * (1.8 + i % 2), if i % 2 == 0 then STAR else PINK)
+		end
+		for _, spot in spots(rock, 4, 0.7, 1.4, 0.95, 2.5) do
+			crystal(k, spot.at, spot.out, rock.unit * 3.6, rock.unit * 1.3, NEBULA)
+		end
+	end,
+}
+
+local function isTextured(part: BasePart): boolean
+	if part:IsA("MeshPart") and part.TextureID ~= "" then
+		return true
+	end
+	return part:FindFirstChildWhichIsA("SurfaceAppearance") ~= nil
+end
+
+local function stripTexture(part: BasePart)
+	if part:IsA("MeshPart") then
+		part.TextureID = ""
+	end
+	local surface = part:FindFirstChildWhichIsA("SurfaceAppearance")
+	if surface then
+		surface:Destroy()
+	end
+end
+
+-- A picture cannot be recoloured, so a see-through copy of the mesh in the mutation's colour goes over it.
+-- The stage's own rock stays recognisable underneath.
+local function coatMesh(part: BasePart, look: RarityLook.Meteor)
+	local coat = part:Clone()
+	coat:ClearAllChildren()
+	coat.Name = "MutationShell"
+	if coat:IsA("MeshPart") then
+		coat.TextureID = ""
+	end
+	coat.Color = look.body
+	-- Glass would hide the particles behind it.
+	coat.Material = if look.material == Enum.Material.Glass then Enum.Material.SmoothPlastic else look.material
+	coat.Transparency = look.shell
+	coat.Size = part.Size * 1.015
+	coat.CFrame = part.CFrame
+	PartKit.freeze(coat)
+	coat.CanTouch = false
+	coat.CastShadow = false
+	coat.Parent = part.Parent
+end
+
+local function coatMeteor(model: Model, look: RarityLook.Meteor)
+	for _, item in model:GetDescendants() do
+		if not item:IsA("BasePart") or item.Transparency >= 1 or item.CanCollide then
+			continue
+		end
+		if string.find(item.Name, "Glow", 1, true) or item.Material == Enum.Material.Neon then
+			stripTexture(item)
+			item.Color = look.glow
+			item.Material = Enum.Material.Neon
+		elseif isTextured(item) then
+			local surface = item:FindFirstChildWhichIsA("SurfaceAppearance")
+			local tinted = false
+			if surface then
+				tinted = pcall(function()
+					surface.Color = WHITE:Lerp(look.body, 0.7)
+				end)
+			end
+			if not tinted then
+				coatMesh(item, look)
+			end
+		else -- plain blocks keep their light and dark steps
+			local target = if brightness(item.Color) > 0.45 then look.body else look.bodyDark
+			item.Color = target:Lerp(item.Color, 0.2)
+		end
+	end
+end
+
+local function number(model: Model, name: string): number?
+	local value = model:GetAttribute(name)
+	return if type(value) == "number" and value > 0 then value else nil
+end
+
+local function meteor(model: Model, mutation: string, extents: Vector3): Model
+	local zone = number(model, "ZoneId") or tonumber(string.match(model.Name, "^Meteor_(%d+)") or "")
+	local look = RarityLook.meteor(mutation, zone)
+	local radius = number(model, "Radius") or math.min(extents.X, extents.Z) / 2 * 0.92
+	local rock: Rock = {
+		radius = radius,
+		height = number(model, "Height") or extents.Y * 0.95,
+		unit = radius / 9,
+		look = look,
+	}
+	coatMeteor(model, look)
+
+	local kit = PartKit.new("Decoration")
+	-- Crust blocks in the mutation's colours, sunk into the rock
+	for i, spot in spots(rock, 12, -0.35, 1.3, 0.9, 4) do
+		local color = if i % 2 == 0 then look.body else look.bodyDark
+		cube(kit, rock, spot.at, if i % 3 == 0 then 3 else 2.3, color, look.material)
+	end
+	local build = METEOR_DECOR[mutation]
+	if build then
+		build(kit, rock)
+	end
+	return kit.model
+end
+
 local MutationFallback = {}
 
 function MutationFallback.decorate(model: Model, _kind: string, mutation: string)
@@ -314,22 +588,27 @@ function MutationFallback.decorate(model: Model, _kind: string, mutation: string
 	if not (theme and build) then
 		return
 	end
-	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") then
-			recolour(item, theme)
-		end
-	end
-
 	local extents = model:GetExtentsSize()
-	local kit = PartKit.new("Decoration")
-	build(kit, {
-		unit = (extents.X + extents.Y + extents.Z) / 3,
-		at = function(x, y, z)
-			return v(x * extents.X / 2, y * extents.Y, z * extents.Z / 2)
-		end,
-	})
+	local decoration: Model
+	if number(model, "Radius") or math.max(extents.X, extents.Z) >= METEOR_WIDTH then
+		decoration = meteor(model, mutation, extents)
+	else
+		for _, item in model:GetDescendants() do
+			if item:IsA("BasePart") then
+				recolour(item, theme)
+			end
+		end
+		local kit = PartKit.new("Decoration")
+		build(kit, {
+			unit = (extents.X + extents.Y + extents.Z) / 3,
+			at = function(x, y, z)
+				return v(x * extents.X / 2, y * extents.Y, z * extents.Z / 2)
+			end,
+		})
+		decoration = kit.model
+	end
 	local pivot = model:GetPivot()
-	for _, part in kit.model:GetChildren() do
+	for _, part in decoration:GetChildren() do
 		if part:IsA("BasePart") then
 			part.Name = "MutationDetail"
 			part.CFrame = pivot * part.CFrame
@@ -338,7 +617,7 @@ function MutationFallback.decorate(model: Model, _kind: string, mutation: string
 			part.Parent = model
 		end
 	end
-	kit.model:Destroy()
+	decoration:Destroy()
 end
 
 return MutationFallback

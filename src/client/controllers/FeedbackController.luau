@@ -4,7 +4,6 @@ local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -20,10 +19,6 @@ local VfxController = require(script.Parent:WaitForChild("VfxController"))
 
 local rgb = Color3.fromRGB
 local NEARBY = 60 -- studs within which other players' events shake the camera
-local PUNCH_RANGE = 120
-local PUNCH_SECONDS = 0.16
-local PUNCH_SCALE = 0.12
-local DUST = rgb(214, 180, 130)
 local BONK = rgb(255, 225, 70)
 local EXCAVATED = rgb(255, 200, 60)
 local DANGER = rgb(255, 80, 70)
@@ -55,75 +50,6 @@ local function shakeNear(position: Vector3, strength: number, radius: number?)
 	VfxController.shake(strength * math.max(0, 1 - distanceTo(position) / (radius or NEARBY)))
 end
 
--- Node lookup and scale punch ----------------------------------------------
-type Punch = { base: number, last: number, startedAt: number }
-local nodes: { [string]: Model } = {}
-local punches: { [Model]: Punch } = {}
-local punchConnection: RBXScriptConnection? = nil
-
-local function findNode(nodeId: string): Model?
-	local known = nodes[nodeId]
-	if known and known:IsDescendantOf(Workspace) and known:GetAttribute("NodeId") == nodeId then
-		return known
-	end
-	nodes[nodeId] = nil
-	for _, instance in CollectionService:GetTagged("DigNode") do
-		if instance:IsA("Model") and instance:GetAttribute("NodeId") == nodeId then
-			nodes[nodeId] = instance
-			return instance
-		end
-	end
-	return nil
-end
-
-local function stepPunches()
-	local now = os.clock()
-	for model, punch in punches do
-		-- If the scale is not what we last set, the server rescaled the node: let it win.
-		if not model:IsDescendantOf(Workspace) or math.abs(model:GetScale() - punch.last) > 1e-3 then
-			punches[model] = nil
-			continue
-		end
-		local alpha = (now - punch.startedAt) / PUNCH_SECONDS
-		if alpha >= 1 then
-			punches[model] = nil
-			model:ScaleTo(punch.base)
-		else
-			model:ScaleTo(punch.base * (1 + PUNCH_SCALE * math.sin(alpha * math.pi)))
-			punch.last = model:GetScale()
-		end
-	end
-	if next(punches) == nil and punchConnection then
-		punchConnection:Disconnect()
-		punchConnection = nil
-	end
-end
-
-local function punchNode(nodeId: string)
-	local model = findNode(nodeId)
-	if not model then
-		return
-	end
-	local current = punches[model]
-	if current then
-		current.startedAt = os.clock()
-	else
-		local scale = model:GetScale()
-		punches[model] = { base = scale, last = scale, startedAt = os.clock() }
-	end
-	if not punchConnection then
-		punchConnection = RunService.Heartbeat:Connect(stepPunches)
-	end
-end
-
--- The item in someone's hand, so hits can match their tool.
-local function heldLook(userId: number): RarityLook.Look?
-	local player = Players:GetPlayerByUserId(userId)
-	local character = if player then player.Character else nil
-	local held = if character then character:FindFirstChild("HeldItem") else nil
-	return if held then RarityLook.read(held) else nil
-end
-
 -- Event handlers -----------------------------------------------------------
 local lastExcavatedAt, lastExcavatedPosition = 0, Vector3.zero
 
@@ -137,32 +63,14 @@ local function excavated(text: string, color: Color3, position: Vector3)
 	VfxController.popup(text, color, above(position, 4))
 end
 
-local function onNodeHit(nodeId: string, position: Vector3, _damage: number, userId: number)
-	local mine = userId == localPlayer.UserId
-	if distanceTo(position) <= PUNCH_RANGE then
-		punchNode(nodeId)
-	end
-	VfxController.burst(position, DUST, if mine then 12 else 6)
+-- What a hit and a break look like is ToolVfx's and MeteorCracks' job; here are the sounds and words.
+local function onNodeHit(_nodeId: string, position: Vector3)
 	AudioController.play("Dig", position)
-	local tool = heldLook(userId)
-	local rank = if tool then tool.rank else 1
-	if tool and rank >= 2 then
-		VfxController.burst(position, tool.color, if mine then 4 + rank * 3 else 2 + rank)
-		if rank >= 5 then
-			VfxController.shockwave(above(position, 0.3), tool.accent, rank * 0.8)
-		end
-	end
-	if mine then
-		VfxController.shake(0.09 + rank * 0.03)
-	end
 end
 
-local function onNodeBroken(nodeId: string, position: Vector3, mutation: string)
-	nodes[nodeId] = nil
+local function onNodeBroken(_nodeId: string, position: Vector3, mutation: string)
 	local special = mutation ~= "Normal"
 	local color = if special then GameConfig.mutation(mutation).color else EXCAVATED
-	VfxController.burst(position, DUST, 30)
-	VfxController.burst(above(position, 2), color, if special then 45 else 25)
 	if special then
 		RareMoments.broke(position, mutation)
 	end
@@ -184,7 +92,6 @@ local function onPopup(kind: string, text: string, position: Vector3)
 end
 
 local function onBonked(victimUserId: number, attackerUserId: number, position: Vector3)
-	VfxController.burst(position, BONK, 24)
 	VfxController.popup("BONK!", BONK, above(position, 3))
 	AudioController.play("Bonk", position)
 	if victimUserId == localPlayer.UserId then

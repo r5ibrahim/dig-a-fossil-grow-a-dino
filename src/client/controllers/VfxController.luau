@@ -1,5 +1,5 @@
 --!strict
--- Pooled one-shot effects: particle bursts, floating text and camera shake.
+-- Pooled one-shot effects: particle bursts, floating text, camera shake and camera kicks.
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -17,6 +17,8 @@ local POPUP_SECONDS = 1.1
 
 local SHAKE_MAX = 1.5
 local SHAKE_DECAY = 5 -- higher settles faster
+local KICK_MAX = 2.5 -- degrees
+local KICK_DECAY = 16
 local SHAKE_BIND = "FossilCameraShake"
 local SHAKE_RESTORE_BIND = "FossilCameraShakeRestore"
 
@@ -236,6 +238,7 @@ end
 
 -- Camera shake -------------------------------------------------------------
 local shakeAmount = 0
+local kickAmount = 0 -- degrees the view is nudged down, springing back
 local shaking = false
 local cleanFrame: CFrame? = nil
 local shakenFrame: CFrame? = nil
@@ -253,6 +256,7 @@ end
 local function stopShake()
 	restoreCamera()
 	shakeAmount = 0
+	kickAmount = 0
 	shaking = false
 	RunService:UnbindFromRenderStep(SHAKE_BIND)
 	RunService:UnbindFromRenderStep(SHAKE_RESTORE_BIND)
@@ -260,8 +264,9 @@ end
 
 local function stepShake(deltaTime: number)
 	shakeAmount *= math.exp(-SHAKE_DECAY * deltaTime)
+	kickAmount *= math.exp(-KICK_DECAY * deltaTime)
 	local camera = Workspace.CurrentCamera
-	if not camera or shakeAmount < 0.01 or isLowGraphics() then
+	if not camera or (shakeAmount < 0.01 and kickAmount < 0.02) or isLowGraphics() then
 		stopShake()
 		return
 	end
@@ -270,8 +275,16 @@ local function stepShake(deltaTime: number)
 	local y = math.noise(clock, 40.5) * shakeAmount
 	local roll = math.noise(clock, 80.5) * shakeAmount
 	cleanFrame = camera.CFrame
-	camera.CFrame *= CFrame.new(x, y, 0) * CFrame.Angles(y * 0.025, x * 0.025, roll * 0.035)
+	camera.CFrame *= CFrame.new(x, y, 0) * CFrame.Angles(y * 0.025 - math.rad(kickAmount), x * 0.025, roll * 0.035)
 	shakenFrame = camera.CFrame
+end
+
+local function bindShake()
+	if not shaking then
+		shaking = true
+		RunService:BindToRenderStep(SHAKE_RESTORE_BIND, Enum.RenderPriority.Camera.Value - 1, restoreCamera)
+		RunService:BindToRenderStep(SHAKE_BIND, Enum.RenderPriority.Camera.Value + 1, stepShake)
+	end
 end
 
 function VfxController.shake(strength: number)
@@ -279,11 +292,16 @@ function VfxController.shake(strength: number)
 		return
 	end
 	shakeAmount = math.min(shakeAmount + strength, SHAKE_MAX)
-	if not shaking then
-		shaking = true
-		RunService:BindToRenderStep(SHAKE_RESTORE_BIND, Enum.RenderPriority.Camera.Value - 1, restoreCamera)
-		RunService:BindToRenderStep(SHAKE_BIND, Enum.RenderPriority.Camera.Value + 1, stepShake)
+	bindShake()
+end
+
+-- One short, sharp nudge of the view, for a strike landing.
+function VfxController.kick(degrees: number)
+	if degrees <= 0 or isLowGraphics() or GuiService.ReducedMotionEnabled then
+		return
 	end
+	kickAmount = math.min(kickAmount + degrees, KICK_MAX)
+	bindShake()
 end
 
 return VfxController

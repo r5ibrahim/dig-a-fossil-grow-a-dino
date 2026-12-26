@@ -1,0 +1,912 @@
+{
+ "group": "MeteorsB",
+ "sheet": "MeteorsB_Sheet.png",
+ "assets": {
+  "Meteor_10_A": {
+   "tris": 4080,
+   "low": [
+    -12.651,
+    -12.798,
+    -1.015
+   ],
+   "high": [
+    13.255,
+    13.131,
+    20.989
+   ],
+   "glow": {
+    "m10glow": "5CFFD2"
+   },
+   "parts": [
+    "Mesh_Glow_m10glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 21.0
+  },
+  "Meteor_10_B": {
+   "tris": 4178,
+   "low": [
+    -10.579,
+    -9.679,
+    -0.992
+   ],
+   "high": [
+    10.022,
+    10.086,
+    19.242
+   ],
+   "glow": {
+    "m10glow": "5CFFD2"
+   },
+   "parts": [
+    "Mesh_Glow_m10glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 19.2
+  },
+  "Meteor_10_C": {
+   "tris": 2990,
+   "low": [
+    -11.422,
+    -11.915,
+    -1.046
+   ],
+   "high": [
+    11.799,
+    11.898,
+    21.928
+   ],
+   "glow": {
+    "m10glow": "5CFFD2"
+   },
+   "parts": [
+    "Mesh_Glow_m10glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 10.4,
+   "height": 21.9
+  },
+  "Meteor_10_Rubble": {
+   "tris": 834,
+   "low": [
+    -4.35,
+    -4.55,
+    -0.189
+   ],
+   "high": [
+    4.69,
+    3.95,
+    2.026
+   ],
+   "glow": {
+    "m10glow": "5CFFD2"
+   },
+   "parts": [
+    "Mesh_Glow_m10glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Meteor_11_A": {
+   "tris": 3038,
+   "low": [
+    -12.02,
+    -10.906,
+    -0.994
+   ],
+   "high": [
+    11.83,
+    11.47,
+    19.87
+   ],
+   "glow": {
+    "m11glow": "8CFFF2"
+   },
+   "parts": [
+    "Mesh_Glow_m11glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 19.9
+  },
+  "Meteor_11_B": {
+   "tris": 4908,
+   "low": [
+    -10.857,
+    -10.983,
+    -1.078
+   ],
+   "high": [
+    10.78,
+    10.87,
+    18.931
+   ],
+   "glow": {
+    "m11glow": "8CFFF2"
+   },
+   "parts": [
+    "Mesh_Glow_m11glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 18.9
+  },
+  "Meteor_11_C": {
+   "tris": 3748,
+   "low": [
+    -12.185,
+    -12.85,
+    -1.093
+   ],
+   "high": [
+    12.065,
+    11.804,
+    18.989
+   ],
+   "glow": {
+    "m11glow": "8CFFF2"
+   },
+   "parts": [
+    "Mesh_Glow_m11glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 19.0
+  },
+  "Meteor_11_D": {
+   "tris": 3826,
+   "low": [
+    -12.279,
+    -12.645,
+    -1.047
+   ],
+   "high": [
+    12.944,
+    13.169,
+    21.73
+   ],
+   "glow": {
+    "m11glow": "8CFFF2"
+   },
+   "parts": [
+    "Mesh_Glow_m11glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 21.7
+  },
+  "Meteor_11_Rubble": {
+   "tris": 764,
+   "low": [
+    -4.35,
+    -4.55,
+    -0.189
+   ],
+   "high": [
+    4.69,
+    4.577,
+    2.166
+   ],
+   "glow": {
+    "m11glow": "8CFFF2"
+   },
+   "parts": [
+    "Mesh_Glow_m11glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Meteor_12_A": {
+   "tris": 4188,
+   "low": [
+    -12.723,
+    -12.709,
+    -1.002
+   ],
+   "high": [
+    13.608,
+    13.062,
+    21.171
+   ],
+   "glow": {
+    "m12glow": "FFEC33",
+    "m12glowC": "58F0FF"
+   },
+   "parts": [
+    "Mesh_Glow_m12glow",
+    "Mesh_Glow_m12glowC",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 21.2
+  },
+  "Meteor_12_B": {
+   "tris": 3466,
+   "low": [
+    -11.734,
+    -11.51,
+    -0.932
+   ],
+   "high": [
+    11.87,
+    11.435,
+    21.358
+   ],
+   "glow": {
+    "m12glow": "FFEC33",
+    "m12glowC": "58F0FF"
+   },
+   "parts": [
+    "Mesh_Glow_m12glow",
+    "Mesh_Glow_m12glowC",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 21.4
+  },
+  "Meteor_12_C": {
+   "tris": 2842,
+   "low": [
+    -12.919,
+    -13.262,
+    -1.073
+   ],
+   "high": [
+    12.6,
+    13.051,
+    20.23
+   ],
+   "glow": {
+    "m12glow": "FFEC33",
+    "m12glowC": "58F0FF"
+   },
+   "parts": [
+    "Mesh_Glow_m12glow",
+    "Mesh_Glow_m12glowC",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 20.2
+  },
+  "Meteor_12_D": {
+   "tris": 2384,
+   "low": [
+    -10.83,
+    -10.95,
+    -0.84
+   ],
+   "high": [
+    11.328,
+    11.254,
+    21.928
+   ],
+   "glow": {
+    "m12glow": "FFEC33",
+    "m12glowC": "58F0FF"
+   },
+   "parts": [
+    "Mesh_Glow_m12glow",
+    "Mesh_Glow_m12glowC",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 9.3,
+   "height": 21.9
+  },
+  "Meteor_12_Rubble": {
+   "tris": 798,
+   "low": [
+    -4.35,
+    -4.55,
+    -0.168
+   ],
+   "high": [
+    4.613,
+    3.55,
+    2.081
+   ],
+   "glow": {
+    "m12glow": "FFEC33"
+   },
+   "parts": [
+    "Mesh_Glow_m12glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Meteor_13_A": {
+   "tris": 3520,
+   "low": [
+    -11.803,
+    -11.004,
+    -1.017
+   ],
+   "high": [
+    11.237,
+    11.63,
+    21.25
+   ],
+   "glow": {
+    "m13glow": "FFC11C"
+   },
+   "parts": [
+    "Mesh_Glow_m13glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 21.2
+  },
+  "Meteor_13_B": {
+   "tris": 2498,
+   "low": [
+    -12.772,
+    -12.254,
+    -0.9
+   ],
+   "high": [
+    12.881,
+    12.567,
+    21.928
+   ],
+   "glow": {
+    "m13glow": "FFC11C"
+   },
+   "parts": [
+    "Mesh_Glow_m13glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 10.6,
+   "height": 21.9
+  },
+  "Meteor_13_C": {
+   "tris": 4040,
+   "low": [
+    -10.805,
+    -10.805,
+    -0.954
+   ],
+   "high": [
+    10.805,
+    10.805,
+    18.531
+   ],
+   "glow": {
+    "m13glow": "FFC11C"
+   },
+   "parts": [
+    "Mesh_Glow_m13glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 18.5
+  },
+  "Meteor_13_D": {
+   "tris": 2478,
+   "low": [
+    -13.138,
+    -12.612,
+    -0.907
+   ],
+   "high": [
+    13.704,
+    13.183,
+    20.473
+   ],
+   "glow": {
+    "m13glow": "FFC11C"
+   },
+   "parts": [
+    "Mesh_Glow_m13glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 20.5
+  },
+  "Meteor_13_Rubble": {
+   "tris": 802,
+   "low": [
+    -4.35,
+    -4.05,
+    -0.168
+   ],
+   "high": [
+    4.613,
+    3.55,
+    1.996
+   ],
+   "glow": {
+    "m13glow": "FFC11C"
+   },
+   "parts": [
+    "Mesh_Glow_m13glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Meteor_14_A": {
+   "tris": 5934,
+   "low": [
+    -12.63,
+    -13.01,
+    -1.076
+   ],
+   "high": [
+    13.777,
+    12.479,
+    21.928
+   ],
+   "glow": {
+    "m14glow": "54EEFF"
+   },
+   "parts": [
+    "Mesh_Glow_m14glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 10.8,
+   "height": 21.9
+  },
+  "Meteor_14_B": {
+   "tris": 4906,
+   "low": [
+    -13.293,
+    -13.086,
+    -0.866
+   ],
+   "high": [
+    13.471,
+    13.061,
+    20.018
+   ],
+   "glow": {
+    "m14glow": "54EEFF"
+   },
+   "parts": [
+    "Mesh_Glow_m14glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 20.0
+  },
+  "Meteor_14_C": {
+   "tris": 5268,
+   "low": [
+    -11.64,
+    -11.613,
+    -0.99
+   ],
+   "high": [
+    11.853,
+    11.66,
+    19.84
+   ],
+   "glow": {
+    "m14glow": "54EEFF"
+   },
+   "parts": [
+    "Mesh_Glow_m14glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 19.8
+  },
+  "Meteor_14_Rubble": {
+   "tris": 788,
+   "low": [
+    -4.35,
+    -4.55,
+    -0.281
+   ],
+   "high": [
+    4.843,
+    3.55,
+    2.071
+   ],
+   "glow": {
+    "m14glow": "54EEFF"
+   },
+   "parts": [
+    "Mesh_Glow_m14glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Meteor_15_A": {
+   "tris": 2442,
+   "low": [
+    -12.117,
+    -11.682,
+    -1.052
+   ],
+   "high": [
+    11.708,
+    11.116,
+    21.928
+   ],
+   "glow": {
+    "m15glow": "E646FF",
+    "m15glowB": "63F2FF"
+   },
+   "parts": [
+    "Mesh_Glow_m15glow",
+    "Mesh_Glow_m15glowB",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 9.4,
+   "height": 21.9
+  },
+  "Meteor_15_B": {
+   "tris": 2204,
+   "low": [
+    -10.866,
+    -10.082,
+    -0.952
+   ],
+   "high": [
+    10.393,
+    10.368,
+    21.928
+   ],
+   "glow": {
+    "m15glow": "E646FF",
+    "m15glowB": "63F2FF"
+   },
+   "parts": [
+    "Mesh_Glow_m15glow",
+    "Mesh_Glow_m15glowB",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 8.9,
+   "height": 21.9
+  },
+  "Meteor_15_C": {
+   "tris": 2368,
+   "low": [
+    -12.658,
+    -12.75,
+    -0.866
+   ],
+   "high": [
+    12.664,
+    13.347,
+    21.181
+   ],
+   "glow": {
+    "m15glow": "E646FF",
+    "m15glowB": "63F2FF"
+   },
+   "parts": [
+    "Mesh_Glow_m15glow",
+    "Mesh_Glow_m15glowB",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 21.2
+  },
+  "Meteor_15_D": {
+   "tris": 2370,
+   "low": [
+    -11.874,
+    -11.331,
+    -0.993
+   ],
+   "high": [
+    12.168,
+    10.895,
+    21.928
+   ],
+   "glow": {
+    "m15glow": "E646FF",
+    "m15glowB": "63F2FF"
+   },
+   "parts": [
+    "Mesh_Glow_m15glow",
+    "Mesh_Glow_m15glowB",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 9.4,
+   "height": 21.9
+  },
+  "Meteor_15_Rubble": {
+   "tris": 832,
+   "low": [
+    -4.35,
+    -4.55,
+    -0.168
+   ],
+   "high": [
+    4.613,
+    3.55,
+    2.046
+   ],
+   "glow": {
+    "m15glow": "E646FF"
+   },
+   "parts": [
+    "Mesh_Glow_m15glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Meteor_16_A": {
+   "tris": 2330,
+   "low": [
+    -10.355,
+    -12.115,
+    -1.067
+   ],
+   "high": [
+    11.749,
+    9.236,
+    21.928
+   ],
+   "glow": {
+    "m16glow": "9CF6FF"
+   },
+   "parts": [
+    "Mesh_Glow_m16glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 7.5,
+   "height": 21.9
+  },
+  "Meteor_16_B": {
+   "tris": 2292,
+   "low": [
+    -11.597,
+    -11.489,
+    -1.088
+   ],
+   "high": [
+    11.347,
+    11.221,
+    21.25
+   ],
+   "glow": {
+    "m16glow": "9CF6FF",
+    "m16glowY": "FFF27A"
+   },
+   "parts": [
+    "Mesh_Glow_m16glow",
+    "Mesh_Glow_m16glowY",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 9.9,
+   "height": 21.2
+  },
+  "Meteor_16_C": {
+   "tris": 2678,
+   "low": [
+    -13.175,
+    -12.348,
+    -0.959
+   ],
+   "high": [
+    13.138,
+    12.896,
+    21.928
+   ],
+   "glow": {
+    "m16glow": "9CF6FF"
+   },
+   "parts": [
+    "Mesh_Glow_m16glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 10.8,
+   "height": 21.9
+  },
+  "Meteor_16_D": {
+   "tris": 3694,
+   "low": [
+    -12.336,
+    -12.084,
+    -1.07
+   ],
+   "high": [
+    12.408,
+    11.662,
+    20.382
+   ],
+   "glow": {
+    "m16glowY": "FFF27A"
+   },
+   "parts": [
+    "Mesh_Glow_m16glowY",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 20.4
+  },
+  "Meteor_16_Rubble": {
+   "tris": 864,
+   "low": [
+    -4.35,
+    -4.55,
+    -0.168
+   ],
+   "high": [
+    4.613,
+    3.95,
+    2.063
+   ],
+   "glow": {
+    "m16glow": "9CF6FF"
+   },
+   "parts": [
+    "Mesh_Glow_m16glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Meteor_17_A": {
+   "tris": 4506,
+   "low": [
+    -12.668,
+    -12.6,
+    -0.997
+   ],
+   "high": [
+    11.725,
+    12.424,
+    16.334
+   ],
+   "glow": {
+    "m17glow": "FFB8F6"
+   },
+   "parts": [
+    "Mesh_Glow_m17glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 16.3
+  },
+  "Meteor_17_B": {
+   "tris": 3376,
+   "low": [
+    -12.644,
+    -13.681,
+    -1.085
+   ],
+   "high": [
+    12.722,
+    13.527,
+    21.928
+   ],
+   "glow": {
+    "m17glow": "FFB8F6"
+   },
+   "parts": [
+    "Mesh_Glow_m17glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 10.9,
+   "height": 21.9
+  },
+  "Meteor_17_C": {
+   "tris": 2930,
+   "low": [
+    -11.801,
+    -11.842,
+    -0.852
+   ],
+   "high": [
+    12.189,
+    11.539,
+    21.928
+   ],
+   "glow": {
+    "m17glow": "FFB8F6"
+   },
+   "parts": [
+    "Mesh_Glow_m17glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 9.9,
+   "height": 21.9
+  },
+  "Meteor_17_D": {
+   "tris": 4626,
+   "low": [
+    -11.231,
+    -10.942,
+    -0.949
+   ],
+   "high": [
+    11.045,
+    11.034,
+    18.801
+   ],
+   "glow": {
+    "m17glow": "FFB8F6"
+   },
+   "parts": [
+    "Mesh_Glow_m17glow",
+    "Mesh"
+   ],
+   "solids": [],
+   "radius": 11.0,
+   "height": 18.8
+  },
+  "Meteor_17_Rubble": {
+   "tris": 760,
+   "low": [
+    -4.35,
+    -4.55,
+    -0.168
+   ],
+   "high": [
+    4.613,
+    3.45,
+    1.996
+   ],
+   "glow": {
+    "m17glow": "FFB8F6"
+   },
+   "parts": [
+    "Mesh_Glow_m17glow",
+    "Mesh"
+   ],
+   "solids": []
+  },
+  "Boss_MeteorFossil": {
+   "tris": 13712,
+   "low": [
+    -16.675,
+    -16.25,
+    -0.925
+   ],
+   "high": [
+    16.675,
+    16.5,
+    29.9
+   ],
+   "glow": {
+    "bossFire": "FF5C12",
+    "bossEye": "FFE11F"
+   },
+   "parts": [
+    "Rock_Glow_bossFire",
+    "Rock",
+    "Skull_Glow_bossEye",
+    "Skull_Glow_bossFire",
+    "Skull",
+    "Horns_Glow_bossFire",
+    "Horns"
+   ],
+   "solids": [],
+   "radius": 14.5,
+   "height": 29.9
+  }
+ },
+ "areas": {}
+}

@@ -1,7 +1,7 @@
 --!strict
 -- Draws auras on everything tagged RarityVfx. Each rank adds a layer on top of the ones below:
 -- 1 sparkles, 3 ring and light, 4 embers, 5 orbiting orbs, 6 light pillar, 7 smoke, 8 shifting colours.
--- Only the nearest few are active.
+-- Only the nearest few are active. Meteors are MeteorVfx's (the boss keeps its aura here) and tools ToolVfx's.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,7 +27,6 @@ type Orbiter = { attachment: Attachment, angle: number, radius: number, height: 
 type Aura = {
 	host: BasePart,
 	low: boolean,
-	held: boolean,
 	origin: CFrame,
 	extras: { Instance },
 	orbiters: { Orbiter },
@@ -72,21 +71,6 @@ local function biggestPart(model: Instance): BasePart?
 	return best
 end
 
--- The working end of a held item: the part furthest from the grip.
-local function toolTip(model: Model): BasePart?
-	local grip = model:GetPivot().Position
-	local best: BasePart?, bestDistance = nil, -1
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") and part.Transparency < 1 then
-			local distance = (part.Position - grip).Magnitude
-			if distance > bestDistance then
-				best, bestDistance = part, distance
-			end
-		end
-	end
-	return best
-end
-
 -- Where the aura sits: its part, base centre in the world, radius and height.
 local function measure(instance: Instance, kind: string): (BasePart?, CFrame, number, number)
 	if instance:IsA("BasePart") then
@@ -98,9 +82,6 @@ local function measure(instance: Instance, kind: string): (BasePart?, CFrame, nu
 	if kind == "Player" then
 		local root = instance.PrimaryPart
 		return root, if root then root.CFrame * CFrame.new(0, -2.8, 0) else CFrame.identity, 2.4, 5
-	elseif kind == "Tool" then
-		local tip = toolTip(instance)
-		return tip, if tip then tip.CFrame else CFrame.identity, 0.9, 1
 	end
 	local host = biggestPart(instance)
 	local primary = instance.PrimaryPart
@@ -109,27 +90,6 @@ local function measure(instance: Instance, kind: string): (BasePart?, CFrame, nu
 	end
 	local size = instance:GetExtentsSize()
 	return host, instance:GetPivot(), math.clamp((size.X + size.Z) / 4, 1, 14), size.Y
-end
-
-local function addTrail(aura: Aura, rank: number, colors: ColorSequence)
-	local ends = {}
-	for index, offset in { 0.5, -0.5 } do
-		local attachment = Instance.new("Attachment")
-		attachment.Position = Vector3.new(0, offset * (0.5 + rank * 0.12), 0)
-		attachment.Parent = aura.host
-		ends[index] = attachment
-		table.insert(aura.extras, attachment)
-	end
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = ends[1], ends[2]
-	trail.Color = colors
-	trail.Transparency = NumberSequence.new(0.35, 1)
-	trail.Lifetime = 0.08 + rank * 0.035
-	trail.LightEmission = 0.8
-	trail.LightInfluence = 0
-	trail.FaceCamera = true
-	trail.Parent = aura.host
-	table.insert(aura.extras, trail)
 end
 
 local function addOrbiter(
@@ -184,12 +144,10 @@ end
 
 local function step(aura: Aura, now: number)
 	local origin = aura.origin
-	if not aura.held then -- stay level while the body rears up or leans
-		local base = aura.host.CFrame * origin
-		local look = base.LookVector * Vector3.new(1, 0, 1)
-		if look.Magnitude > 0.05 then
-			origin = aura.host.CFrame:ToObjectSpace(CFrame.lookAlong(base.Position, look))
-		end
+	local base = aura.host.CFrame * origin -- stay level while the body rears up or leans
+	local facing = base.LookVector * Vector3.new(1, 0, 1)
+	if facing.Magnitude > 0.05 then
+		origin = aura.host.CFrame:ToObjectSpace(CFrame.lookAlong(base.Position, facing))
 	end
 	for _, orbiter in aura.orbiters do
 		local angle = orbiter.angle + now * orbiter.speed
@@ -217,12 +175,10 @@ local function build(entry: Entry, low: boolean): Aura?
 		return nil -- parts may still be streaming in; the next scan tries again
 	end
 	local rank = look.rank
-	local held = kind == "Tool"
 	local origin = host.CFrame:ToObjectSpace(base)
 	local aura: Aura = {
 		host = host,
 		low = low,
-		held = held,
 		origin = origin,
 		extras = {},
 		orbiters = {},
@@ -249,9 +205,7 @@ local function build(entry: Entry, low: boolean): Aura?
 		smoke.LightEmission = 0.4
 		add(smoke)
 	end
-	if held then
-		addTrail(aura, rank, colors)
-	elseif rank >= 3 then
+	if rank >= 3 then
 		addRing(aura, radius, 0.15, 0.12 + rank * 0.05, 0.8)
 	end
 	if not low then
@@ -261,16 +215,16 @@ local function build(entry: Entry, low: boolean): Aura?
 				local orb = addOrbiter(aura, {
 					angle = index / count * math.pi * 2,
 					radius = radius * 1.1,
-					height = if held then 0 else height * 0.5,
+					height = height * 0.5,
 					bob = height * 0.25,
-					speed = if held then 3 else 1.4,
+					speed = 1.4,
 				})
 				local glow = emitter(SPARKLE, colors, 24, 0.5, 0.7 * size)
 				glow.Speed = NumberRange.new(0)
 				glow.Parent = orb
 			end
 		end
-		if rank >= 6 and not held and kind ~= "Player" then
+		if rank >= 6 and kind ~= "Player" then
 			addRing(aura, radius * 0.7, 0.3, 0.2, -1.2)
 			local bottom = addOrbiter(aura, { angle = 0, radius = 0, height = 0, bob = 0, speed = 0 })
 			local top = addOrbiter(aura, { angle = 0, radius = 0, height = height + rank * 3, bob = 0, speed = 0 })
@@ -307,6 +261,14 @@ local function clear(entry: Entry)
 	end
 end
 
+-- Meteors and tools have their own effects.
+local function elsewhere(instance: Instance): boolean
+	if instance:GetAttribute("VfxKind") == "Tool" then
+		return true
+	end
+	return CollectionService:HasTag(instance, "DigNode") and instance:GetAttribute("NodeId") ~= "BOSS"
+end
+
 local function scan()
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -321,7 +283,7 @@ local function scan()
 		if aura and (aura.low ~= low or not aura.host:IsDescendantOf(instance) and aura.host ~= instance) then
 			clear(entry)
 		end
-		if not instance:IsA("PVInstance") or not instance:IsDescendantOf(Workspace) then
+		if not instance:IsA("PVInstance") or not instance:IsDescendantOf(Workspace) or elsewhere(instance) then
 			clear(entry)
 			continue
 		end

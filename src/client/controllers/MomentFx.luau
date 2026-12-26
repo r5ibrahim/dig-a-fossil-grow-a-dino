@@ -107,6 +107,7 @@ function MomentFx.celebrate(position: Vector3, look: Look)
 end
 
 -- A mutated node breaks open: its element first, then a hoop, a column of light and falling stars as it gets rarer.
+-- The rock blocks themselves are MeteorCracks'.
 function MomentFx.eruption(position: Vector3, look: Look, theme: HatchThemes.Theme)
 	MomentFx.celebrate(position, look)
 	local rank = look.rank
@@ -116,18 +117,6 @@ function MomentFx.eruption(position: Vector3, look: Look, theme: HatchThemes.The
 	end
 	local stage = moment.stage
 	MomentFx.emitSoon(stage, HatchThemes.dust(stage, position + v(0, 1.5, 0), theme, rank), 8 + rank * 3)
-	SceneFx.debris(stage, {
-		count = 5 + rank * 2,
-		from = position + v(0, 1.5, 0),
-		shape = theme.shape,
-		size = 0.6,
-		colors = theme.colors,
-		material = theme.material,
-		speed = 14 + rank,
-		up = 14,
-		gravity = 50,
-		life = 1.3,
-	})
 	if rank >= 3 then
 		HatchThemes.act(stage, position + v(0, 1.5, 0), position.Y, theme, rank - 2)
 	end

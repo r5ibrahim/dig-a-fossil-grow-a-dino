@@ -1,5 +1,6 @@
 --!strict
 -- Client looks for instances tagged MutationVfx. Only the nearest few are lit up at a time.
+-- Meteors (DigNode) are MeteorVfx's: this draws loot, dinos and eggs.
 -- GraphicsController thins particle rates in low graphics; this module drops highlights, lights and range.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -257,6 +258,10 @@ local function scan()
 	local nearby: { Entry } = {}
 	for instance, entry in entries do
 		if not LOOKS[entry.mutation] or not instance:IsA("PVInstance") then
+			continue
+		end
+		if CollectionService:HasTag(instance, "DigNode") then
+			deactivate(entry)
 			continue
 		end
 		if entry.effect and not entry.effect.host:IsDescendantOf(instance) then
