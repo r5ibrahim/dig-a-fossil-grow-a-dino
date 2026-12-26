@@ -1,5 +1,5 @@
 --!strict
--- Where meteors (and the boss, and dropped loot) can go in a stage. Plain numbers only, no Roblox
+-- Where meteors can go in a stage. Plain numbers only, no Roblox
 -- services, so lune can test it.
 -- Stage space: x across the lane, z along it with +z towards the hub, origin at the stage centre.
 -- A circle is the upright collision cylinder seen from above.
@@ -9,6 +9,8 @@ export type Circle = { x: number, z: number, r: number }
 -- Something to stay away from: at least `clearance` studs between its edge and a meteor's edge.
 export type Obstacle = { x: number, z: number, r: number, clearance: number }
 export type Body = { r: number, h: number }
+-- A solid of the map seen from above: half sizes, turned `rot` radians about Y.
+export type Box = { x: number, z: number, hx: number, hz: number, rot: number }
 export type Rules = {
 	width: number, -- lane, between the wall feet
 	depth: number,
@@ -29,20 +31,19 @@ export type Stage = {
 	grid: { number }?, -- flat list of x, z, trail distance; built on first use
 }
 
-local WALL_MARGIN = 4.5 -- also keeps meteors off the wire poles beside the walls
-local BANNER_Z = 48
+local MeteorLayout = {}
+
+local SIDE_LIMIT = 52 -- side props stand between here and the wall feet
+local END_MARGIN = 4 -- off the closing wall of the last stage
+MeteorLayout.BannerZ = 48
 local BANNER_HALF = 31 -- half the cloth, plus a little
 local BANNER_POLE_X = 34
 local BANNER_POLE_RADIUS = 2.2
-local BANNER_CLEAR_HEIGHT = 17 -- the cloth hangs down to about 17.6
+local PROP_LIMIT = 20 -- longer half sizes are walls, which SIDE_LIMIT already covers
+local BANNER_CLEAR_HEIGHT = 19 -- the cloth hangs down to about 17.6; lower tops may pass under it
+local BANNER_SHARE = 0.6 -- tops are rounded, so only the middle of a meteor has to stay clear
 local GRID_STEP = 1.5
 local CANDIDATE_JITTER = 7
-local RELAX_STEPS = 260
-local PACK_ATTEMPTS = 24
-local SAMPLES = 80
-local EPSILON = 0.05
-
-local MeteorLayout = {}
 
 function MeteorLayout.stage(rules: Rules): Stage
 	local halfDepth, halfWidth = rules.depth / 2, rules.width / 2
@@ -55,16 +56,16 @@ function MeteorLayout.stage(rules: Rules): Stage
 	for _, side in { -1, 1 } do
 		table.insert(
 			poles,
-			{ x = side * BANNER_POLE_X, z = BANNER_Z, r = BANNER_POLE_RADIUS, clearance = rules.gap }
+			{ x = side * BANNER_POLE_X, z = MeteorLayout.BannerZ, r = BANNER_POLE_RADIUS, clearance = rules.gap }
 		)
 	end
 	return {
 		rules = rules,
 		trail = trail :: { Point },
-		minX = -halfWidth + WALL_MARGIN,
-		maxX = halfWidth - WALL_MARGIN,
+		minX = -math.min(SIDE_LIMIT, halfWidth),
+		maxX = math.min(SIDE_LIMIT, halfWidth),
 		-- The next stage starts right behind; its meteors stop `zoneGap` short of its own entrance.
-		minZ = -halfDepth + (if rules.closedEnd then WALL_MARGIN else 0),
+		minZ = -halfDepth + (if rules.closedEnd then END_MARGIN else 0),
 		maxZ = entrance - rules.gap,
 		poles = poles,
 		grid = nil,
@@ -101,10 +102,40 @@ function MeteorLayout.trailX(stage: Stage, z: number): number
 	return 0
 end
 
-local function bannerDistance(x: number, z: number): (number, number, number)
+-- Distance to the banner cloth seen from above, and the closest point of it.
+function MeteorLayout.bannerDistance(x: number, z: number): (number, number, number)
 	local px = math.clamp(x, -BANNER_HALF, BANNER_HALF)
-	local pz = math.clamp(z, BANNER_Z - 0.5, BANNER_Z + 1.5)
+	local pz = math.clamp(z, MeteorLayout.BannerZ - 0.5, MeteorLayout.BannerZ + 1.5)
 	return math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)), px, pz
+end
+
+-- Circles that stand in for the side props, so that no meteor leaves too little room to walk past one.
+function MeteorLayout.around(boxes: { Box }, clearance: number): { Obstacle }
+	local obstacles: { Obstacle } = {}
+	for _, box in boxes do
+		local long, short = math.max(box.hx, box.hz), math.min(box.hx, box.hz)
+		if long > PROP_LIMIT or short <= 0 then
+			continue
+		end
+		local count = math.ceil(long / short) + (if long > short then 1 else 0)
+		local cos, sin = math.cos(box.rot), math.sin(box.rot)
+		for index = 1, count do
+			local t = if count == 1 then 0 else (index - 1) / (count - 1) * 2 - 1
+			local along = t * (long - short)
+			local lx, lz = if box.hx >= box.hz then along else 0, if box.hx >= box.hz then 0 else along
+			table.insert(obstacles, {
+				x = box.x + lx * cos + lz * sin,
+				z = box.z - lx * sin + lz * cos,
+				r = short * 1.15,
+				clearance = clearance,
+			})
+		end
+	end
+	return obstacles
+end
+
+function MeteorLayout.underBanner(body: Body): (boolean, number)
+	return body.h >= BANNER_CLEAR_HEIGHT, body.r * BANNER_SHARE
 end
 
 -- How much room is left around a meteor at (x, z): negative means it does not fit there.
@@ -146,22 +177,10 @@ local function spare(
 			add(math.sqrt(dx * dx + dz * dz) - r - obstacle.r - obstacle.clearance)
 		end
 	end
-	if body.h >= BANNER_CLEAR_HEIGHT then
-		add((bannerDistance(x, z)) - r)
+	if MeteorLayout.underBanner(body) then
+		add((MeteorLayout.bannerDistance(x, z)) - r * BANNER_SHARE)
 	end
 	return first, second
-end
-
-function MeteorLayout.fits(
-	stage: Stage,
-	others: { Circle },
-	obstacles: { Obstacle },
-	x: number,
-	z: number,
-	body: Body
-): boolean
-	local trail = (MeteorLayout.trailDistance(stage, x, z))
-	return (spare(stage, others, obstacles, x, z, body, trail)) >= 0
 end
 
 local function gridOf(stage: Stage): { number }
@@ -202,203 +221,6 @@ function MeteorLayout.find(
 		end
 	end
 	return if bestScore < math.huge then { x = bestX, z = bestZ } else nil
-end
-
--- Pushes overlapping circles apart until everything fits, or gives up.
-local function relax(stage: Stage, circles: { Circle }, bodies: { Body }, rng: () -> number): boolean
-	local gap = stage.rules.gap + EPSILON
-	local half = stage.rules.trailWidth / 2 + EPSILON
-	local count = #circles
-
-	local worst = 0
-	-- Moves circle `a` to at least `need` from a fixed point.
-	local function away(a: Circle, px: number, pz: number, need: number)
-		local dx, dz = a.x - px, a.z - pz
-		local distance = math.sqrt(dx * dx + dz * dz)
-		if distance >= need then
-			return
-		end
-		if distance < 1e-3 then
-			dx, dz, distance = if rng() < 0.5 then -1 else 1, 0, 1
-		end
-		worst = math.max(worst, need - distance)
-		a.x = px + dx / distance * need
-		a.z = pz + dz / distance * need
-	end
-
-	for _ = 1, RELAX_STEPS do
-		worst = 0
-		for i = 1, count do
-			local a = circles[i]
-			for j = i + 1, count do
-				local b = circles[j]
-				local dx, dz = a.x - b.x, a.z - b.z
-				local need = a.r + b.r + gap
-				local squared = dx * dx + dz * dz
-				if squared < need * need then
-					local distance = math.sqrt(squared)
-					if distance < 1e-3 then
-						dx, dz, distance = rng() - 0.5, rng() - 0.5, 0.7
-					end
-					local push = (need - distance) / 2 / distance
-					worst = math.max(worst, need - distance)
-					a.x += dx * push
-					a.z += dz * push
-					b.x -= dx * push
-					b.z -= dz * push
-				end
-			end
-		end
-		for i = 1, count do
-			local a = circles[i]
-			for _, pole in stage.poles do
-				away(a, pole.x, pole.z, a.r + pole.r + pole.clearance + EPSILON)
-			end
-			if bodies[i].h >= BANNER_CLEAR_HEIGHT then
-				local _, px, pz = bannerDistance(a.x, a.z)
-				away(a, px, pz, a.r + EPSILON)
-			end
-			local _, tx, tz = MeteorLayout.trailDistance(stage, a.x, a.z)
-			away(a, tx, tz, a.r + half)
-			local x = math.clamp(a.x, stage.minX + a.r + EPSILON, stage.maxX - a.r - EPSILON)
-			local z = math.clamp(a.z, stage.minZ + a.r + EPSILON, stage.maxZ - a.r - EPSILON)
-			worst = math.max(worst, math.abs(x - a.x), math.abs(z - a.z))
-			a.x, a.z = x, z
-		end
-		if worst < EPSILON / 2 then
-			break
-		end
-	end
-	for i, a in circles do
-		local others = table.clone(circles)
-		table.remove(others, i)
-		if not MeteorLayout.fits(stage, others, {}, a.x, a.z, bodies[i]) then
-			return false
-		end
-	end
-	return true
-end
-
--- Positions for a whole stage at once, in the order of `bodies`. nil if they could not all be placed.
-function MeteorLayout.pack(stage: Stage, bodies: { Body }, rng: () -> number): { Point }?
-	local order = {}
-	for index in bodies do
-		table.insert(order, index)
-	end
-	table.sort(order, function(a, b)
-		if bodies[a].r == bodies[b].r then
-			return a < b
-		end
-		return bodies[a].r > bodies[b].r
-	end)
-	for _ = 1, PACK_ATTEMPTS do
-		local circles: { Circle } = {}
-		local sorted: { Body } = {}
-		for _, index in order do
-			local body = bodies[index]
-			local bestX, bestZ, bestRoom = 0, 0, -math.huge
-			for _ = 1, SAMPLES do
-				local x = stage.minX + body.r + rng() * math.max(stage.maxX - stage.minX - 2 * body.r, 0)
-				local z = stage.minZ + body.r + rng() * math.max(stage.maxZ - stage.minZ - 2 * body.r, 0)
-				local room = (MeteorLayout.trailDistance(stage, x, z)) - body.r - stage.rules.trailWidth / 2
-				for _, other in circles do
-					local dx, dz = x - other.x, z - other.z
-					room = math.min(room, math.sqrt(dx * dx + dz * dz) - body.r - other.r - stage.rules.gap)
-				end
-				if room > bestRoom then
-					bestX, bestZ, bestRoom = x, z, room
-				end
-			end
-			table.insert(circles, { x = bestX, z = bestZ, r = body.r })
-			table.insert(sorted, body)
-		end
-		if relax(stage, circles, sorted, rng) then
-			local points: { Point } = table.create(#bodies)
-			for slot, index in order do
-				points[index] = { x = circles[slot].x, z = circles[slot].z }
-			end
-			return points
-		end
-	end
-	return nil
-end
-
--- A place for the boss: off the trail, behind the banner, over as few meteors as possible.
--- `people` are positions it should not land on.
-function MeteorLayout.clearing(
-	stage: Stage,
-	radius: number,
-	circles: { Circle },
-	people: { Point },
-	rng: () -> number
-): Point
-	local half = stage.rules.trailWidth / 2
-	local gap = stage.rules.gap
-	local best: Point = { x = stage.minX + radius, z = 0 }
-	local bestScore = math.huge
-	for x = stage.minX + radius, stage.maxX - radius, 2 do
-		for z = stage.minZ + radius, BANNER_Z - 6 - radius, 2 do
-			local room = (MeteorLayout.trailDistance(stage, x, z)) - radius - half - 2
-			local score = if room < 0 then 1000 - room else rng()
-			for _, circle in circles do
-				local dx, dz = x - circle.x, z - circle.z
-				if math.sqrt(dx * dx + dz * dz) < radius + circle.r + gap then
-					score += 10
-				end
-			end
-			for _, person in people do
-				local dx, dz = x - person.x, z - person.z
-				if math.sqrt(dx * dx + dz * dz) < radius + 4 then
-					score += 100
-				end
-			end
-			if score < bestScore then
-				best, bestScore = { x = x, z = z }, score
-			end
-		end
-	end
-	return best
-end
-
--- The nearest point to (x, z) that is inside the bounds and clear of every circle.
-function MeteorLayout.freeSpot(
-	x: number,
-	z: number,
-	circles: { Circle },
-	margin: number,
-	minX: number,
-	maxX: number,
-	minZ: number,
-	maxZ: number
-): (number, number)
-	x, z = math.clamp(x, minX, maxX), math.clamp(z, minZ, maxZ)
-	local function free(px: number, pz: number): boolean
-		if px < minX or px > maxX or pz < minZ or pz > maxZ then
-			return false
-		end
-		for _, circle in circles do
-			local dx, dz = px - circle.x, pz - circle.z
-			local need = circle.r + margin
-			if dx * dx + dz * dz < need * need then
-				return false
-			end
-		end
-		return true
-	end
-	if free(x, z) then
-		return x, z
-	end
-	for ring = 1, 60 do
-		local steps = 8 + ring * 2
-		for step = 0, steps - 1 do
-			local angle = step / steps * math.pi * 2
-			local px, pz = x + math.cos(angle) * ring, z + math.sin(angle) * ring
-			if free(px, pz) then
-				return px, pz
-			end
-		end
-	end
-	return x, z
 end
 
 return MeteorLayout

@@ -270,7 +270,8 @@ local function onPlaceTrap(player: Player, kind: unknown)
 	state.nextTrap = now + config.placeCooldown
 
 	local trapKind = if kind == "Bear" then "Bear" else "Tar"
-	local position = Vector3.new(root.Position.X, 0, root.Position.Z)
+	local halfLane = GameConfig.World.stageWidth / 2 - config.radius -- the whole trap stays between the walls
+	local position = Vector3.new(math.clamp(root.Position.X, -halfLane, halfLane), 0, root.Position.Z)
 	local model: Model = AssetLibrary.get(`{trapKind}Trap`)
 	model:SetAttribute("Kind", trapKind)
 	model:SetAttribute("OwnerUserId", player.UserId)

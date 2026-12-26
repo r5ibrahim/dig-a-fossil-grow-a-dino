@@ -8,13 +8,24 @@ local GameConfig = {}
 -- World layout (studs). Floor top is y = 0 everywhere. Hub is z > 0, zones run towards -z.
 GameConfig.World = {
 	safeLineZ = 0,
-	hubDepth = 280,
-	width = 440,
+	hubWidth = 256,
+	hubDepth = 250,
+	stageWidth = 120, -- between the feet of the two walls
+	wallDepth = 24,
 	zoneDepth = 120,
 	zoneGap = 8,
 	plotCount = 8,
-	plotSize = Vector3.new(90, 1, 90),
-	nodesPerZone = 12,
+	plotSize = Vector3.new(54, 1, 72),
+	spawn = Vector3.new(0, 0, 44), -- facing the gate
+}
+
+-- The meteors of one stage. Distances are between upright collision cylinders.
+GameConfig.Meteors = {
+	perStage = 16,
+	gap = 5,
+	trailWidth = 12, -- kept clear along the middle of the stage
+	-- Wider meteor models are drawn smaller. Above about 8, 16 no longer fit beside a winding trail.
+	maxRadius = 8,
 }
 
 function GameConfig.zoneCenterZ(zoneId: number): number
@@ -30,14 +41,7 @@ function GameConfig.zoneAt(z: number): number? -- nil in the hub
 	return math.clamp(math.ceil(-z / (w.zoneDepth + w.zoneGap)), 1, #GameConfig.Zones)
 end
 
-local function zone(
-	id: number,
-	name: string,
-	strengthReq: number,
-	ground: Color3,
-	accent: Color3,
-	props: { string }
-): Types.ZoneDef
+local function zone(id: number, name: string, strengthReq: number, ground: Color3, accent: Color3): Types.ZoneDef
 	return {
 		id = id,
 		name = name,
@@ -47,28 +51,27 @@ local function zone(
 		baseValue = math.floor(15 * 2.5 ^ (id - 1)),
 		ground = ground,
 		accent = accent,
-		props = props,
 	}
 end
 
 GameConfig.Zones = {
-	zone(1, "Amber Meadow", 0, rgb(120, 200, 80), rgb(255, 170, 40), { "AmberTree", "MeadowBush" }),
-	zone(2, "Tar Pits", 100, rgb(110, 90, 70), rgb(35, 30, 35), { "TarBubble", "BoneRibs" }),
-	zone(3, "Fern Valley", 400, rgb(60, 160, 80), rgb(130, 230, 90), { "GiantFern", "JungleTree" }),
-	zone(4, "Volcano Ridge", 1500, rgb(90, 60, 60), rgb(255, 90, 30), { "MiniVolcano", "LavaRock" }),
-	zone(5, "Glacier Cavern", 5e3, rgb(190, 230, 255), rgb(90, 190, 255), { "IceSpike", "FrozenMammothTusk" }),
-	zone(6, "Meteor Crater", 1.5e4, rgb(120, 90, 110), rgb(255, 120, 200), { "MeteorShard", "LavaRock" }),
-	zone(7, "Crystal Hollow", 4.5e4, rgb(100, 80, 170), rgb(90, 255, 230), { "CrystalCluster", "Mushroom" }),
-	zone(8, "Obsidian Abyss", 1.3e5, rgb(45, 40, 60), rgb(170, 70, 255), { "ObsidianSpire", "CrystalCluster" }),
-	zone(9, "Bone Desert", 4e5, rgb(240, 205, 130), rgb(255, 250, 225), { "BoneRibs", "DinoSkull" }),
-	zone(10, "Mushroom Marsh", 1.2e6, rgb(80, 130, 110), rgb(255, 90, 130), { "Mushroom", "GiantFern" }),
-	zone(11, "Sunken Reef", 3.5e6, rgb(70, 180, 200), rgb(255, 140, 110), { "CoralFossil", "PalmTree" }),
-	zone(12, "Thunder Plateau", 1e7, rgb(110, 120, 150), rgb(255, 240, 80), { "ObsidianSpire", "FloatingRock" }),
-	zone(13, "Molten Core", 3e7, rgb(130, 35, 25), rgb(255, 180, 30), { "LavaRock", "MiniVolcano" }),
-	zone(14, "Sky Ruins", 9e7, rgb(215, 235, 255), rgb(255, 215, 90), { "FloatingRock", "StarObelisk" }),
-	zone(15, "Void Rift", 2.7e8, rgb(35, 20, 60), rgb(200, 60, 255), { "ObsidianSpire", "FloatingRock" }),
-	zone(16, "Starfall Expanse", 8e8, rgb(40, 50, 120), rgb(140, 220, 255), { "MeteorShard", "StarObelisk" }),
-	zone(17, "Cosmic Nebula", 2.4e9, rgb(75, 30, 120), rgb(255, 110, 240), { "NebulaPlanet", "StarObelisk" }),
+	zone(1, "Amber Meadow", 0, rgb(120, 200, 80), rgb(255, 170, 40)),
+	zone(2, "Tar Pits", 100, rgb(110, 90, 70), rgb(35, 30, 35)),
+	zone(3, "Fern Valley", 400, rgb(60, 160, 80), rgb(130, 230, 90)),
+	zone(4, "Volcano Ridge", 1500, rgb(90, 60, 60), rgb(255, 90, 30)),
+	zone(5, "Glacier Cavern", 5e3, rgb(190, 230, 255), rgb(90, 190, 255)),
+	zone(6, "Meteor Crater", 1.5e4, rgb(120, 90, 110), rgb(255, 120, 200)),
+	zone(7, "Crystal Hollow", 4.5e4, rgb(100, 80, 170), rgb(90, 255, 230)),
+	zone(8, "Obsidian Abyss", 1.3e5, rgb(45, 40, 60), rgb(170, 70, 255)),
+	zone(9, "Bone Desert", 4e5, rgb(240, 205, 130), rgb(255, 250, 225)),
+	zone(10, "Mushroom Marsh", 1.2e6, rgb(80, 130, 110), rgb(255, 90, 130)),
+	zone(11, "Sunken Reef", 3.5e6, rgb(70, 180, 200), rgb(255, 140, 110)),
+	zone(12, "Thunder Plateau", 1e7, rgb(110, 120, 150), rgb(255, 240, 80)),
+	zone(13, "Molten Core", 3e7, rgb(130, 35, 25), rgb(255, 180, 30)),
+	zone(14, "Sky Ruins", 9e7, rgb(215, 235, 255), rgb(255, 215, 90)),
+	zone(15, "Void Rift", 2.7e8, rgb(35, 20, 60), rgb(200, 60, 255)),
+	zone(16, "Starfall Expanse", 8e8, rgb(40, 50, 120), rgb(140, 220, 255)),
+	zone(17, "Cosmic Nebula", 2.4e9, rgb(75, 30, 120), rgb(255, 110, 240)),
 } :: { Types.ZoneDef }
 
 GameConfig.Mutations = {
@@ -84,9 +87,10 @@ GameConfig.Mutations = {
 } :: { Types.MutationDef }
 
 GameConfig.Sizes = {
-	{ id = "Normal", scale = 1, xpMult = 1, valueMult = 1, weight = 88 },
-	{ id = "Giant", scale = 1.5, xpMult = 2.5, valueMult = 2, weight = 10 },
-	{ id = "Colossal", scale = 2, xpMult = 4, valueMult = 3.5, weight = 2 },
+	-- scale is the look of dinos and loot, meteorScale of the meteor they come from; hpMult is how much tougher that meteor is
+	{ id = "Normal", scale = 1, meteorScale = 1, hpMult = 1, xpMult = 1, valueMult = 1, weight = 88 },
+	{ id = "Giant", scale = 1.5, meteorScale = 1.25, hpMult = 2.25, xpMult = 2.5, valueMult = 2, weight = 10 },
+	{ id = "Colossal", scale = 2, meteorScale = 1.5, hpMult = 4, xpMult = 4, valueMult = 3.5, weight = 2 },
 } :: { Types.SizeDef }
 
 GameConfig.AmberChance = 0.3
@@ -324,7 +328,8 @@ function GameConfig.strengthSpeed(strength: number): number -- added to baseSpee
 	return math.min(14, 1.5 * math.log10(math.max(strength, 0) + 1))
 end
 
-GameConfig.Dig = { range = 14, respawnSeconds = 12, dropLifetime = 45, zoneDropReqFactor = 1 }
+-- range is measured from the surface of the meteor (Reach), not from its middle
+GameConfig.Dig = { range = 7, respawnSeconds = 12, dropLifetime = 45, zoneDropReqFactor = 1 }
 GameConfig.Club = { range = 9, cooldown = 1.2, stunSeconds = 1.2, stealProtectSeconds = 1.5 }
 GameConfig.Traps = {
 	maxPerPlayer = 3,
@@ -381,7 +386,9 @@ GameConfig.Boss = {
 	durationSeconds = 240,
 	hpPerPlayer = 400,
 	dinoChance = 0.15,
-	range = 26,
+	range = 10, -- from its surface
+	radius = 14.5, -- collision cylinder, as the model is authored
+	height = 29.9,
 }
 
 -- Lookups and rolls ---------------------------------------------------------

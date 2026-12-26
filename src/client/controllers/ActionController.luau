@@ -11,6 +11,7 @@ local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClientState = require(Client:WaitForChild("ClientState"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Reach = require(Shared:WaitForChild("Reach"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local UIKit = require(Client:WaitForChild("ui"):WaitForChild("UIKit"))
 local AudioController = require(script.Parent:WaitForChild("AudioController"))
@@ -26,6 +27,7 @@ local COOLDOWN_PAD = 0.02 -- keeps repeats from landing just inside the server's
 local IDLE_RETRY = 0.1
 local TRAP_DEBOUNCE = 0.5
 local SLOT_LABELS = { "DIG", "BONK", "TRAP" }
+local FRONT_DOT = 0.25 -- how much towards a meteor the player must face for it to count as in front
 
 local target: Model? = nil
 local boulder: PVInstance? = nil -- own training boulder, only while in range
@@ -48,22 +50,34 @@ local function rootPosition(): Vector3?
 	return nil
 end
 
+local function facing(): Vector3
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.CFrame.LookVector * Vector3.new(1, 0, 1) else Vector3.zero
+end
+
+-- The meteor in reach whose surface is nearest, taking those in front of the player first.
 local function findNode(origin: Vector3): Model?
+	local look = facing()
 	local best: Model? = nil
-	local bestScore = 1
+	local bestDistance, bestInFront = math.huge, false
 	for _, node in CollectionService:GetTagged("DigNode") do
-		if not node:IsA("Model") then
+		if not node:IsA("Model") or not node:IsDescendantOf(Workspace) then
 			continue
 		end
 		local range = if node:GetAttribute("NodeId") == "BOSS" then GameConfig.Boss.range else GameConfig.Dig.range
-		-- Score by share of range, so the big boss is not always beaten by a small rock.
-		local score = (node:GetPivot().Position - origin).Magnitude / range
-		if score <= bestScore and node:IsDescendantOf(Workspace) then
-			local hp = node:GetAttribute("Hp")
-			if type(hp) ~= "number" or hp > 0 then
-				best = node
-				bestScore = score
-			end
+		local distance = Reach.toModel(origin, node)
+		if distance > range then
+			continue
+		end
+		local hp = node:GetAttribute("Hp")
+		if type(hp) == "number" and hp <= 0 then
+			continue
+		end
+		local towards = (node:GetPivot().Position - origin) * Vector3.new(1, 0, 1)
+		local inFront = look.Magnitude > 0 and towards.Magnitude > 0 and look.Unit:Dot(towards.Unit) >= FRONT_DOT
+		if (inFront and not bestInFront) or (inFront == bestInFront and distance < bestDistance) then
+			best, bestDistance, bestInFront = node, distance, inFront
 		end
 	end
 	return best

@@ -13,6 +13,10 @@ local Types = require(Shared.Types)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local StatService = require(script.Parent.StatService)
+local world = script.Parent.Parent.world
+local MapPlacer = require(world.MapPlacer)
+local MeteorLayout = require(world.MeteorLayout)
+local OpenGround = require(world.OpenGround)
 
 type LootItem = Types.LootItem
 type Carry = {
@@ -30,6 +34,9 @@ local TRAVEL_TOLERANCE = 1.25
 local PICKUP_RANGE = 10
 local PICKUP_LATENCY_STUDS = 6
 local TOAST_INTERVAL = 1.5
+local DROP_WALL_MARGIN = 8 -- loot stays inside the lane, clear of the side props
+local DROP_CLEARANCE = 1.5 -- and this far out of meteors and banner poles
+local DROP_SEARCH = 70 -- only meteors this close can be in the way
 
 local carries: { [Player]: Carry } = {}
 local drops: { [string]: Drop } = {}
@@ -190,15 +197,39 @@ local function tryPickUp(player: Player, uid: string)
 	end
 end
 
+-- The nearest ground to `position` where loot can be picked up: in the lane, not inside anything.
 local function clampToDigSite(position: Vector3): Vector3
-	local world = GameConfig.World
-	local halfWidth = world.width / 2 - 6
-	local farZ = GameConfig.zoneCenterZ(#GameConfig.Zones) - world.zoneDepth / 2 + 4
-	return Vector3.new(
-		math.clamp(position.X, -halfWidth, halfWidth),
-		0,
-		math.clamp(position.Z, farZ, world.safeLineZ - 4)
+	local config = GameConfig.World
+	local halfWidth = config.stageWidth / 2 - DROP_WALL_MARGIN
+	local farZ = GameConfig.zoneCenterZ(#GameConfig.Zones) - config.zoneDepth / 2 + 4
+	local circles: { MeteorLayout.Circle } = {}
+	for _, model in CollectionService:GetTagged("DigNode") do
+		local radius = model:GetAttribute("Radius")
+		if model:IsA("Model") and type(radius) == "number" then
+			local at = model:GetPivot().Position
+			if math.abs(at.Z - position.Z) < DROP_SEARCH then
+				table.insert(circles, { x = at.X, z = at.Z, r = radius })
+			end
+		end
+	end
+	local zoneId = GameConfig.zoneAt(position.Z)
+	if zoneId then
+		local centre = GameConfig.zoneCenterZ(zoneId)
+		for _, pole in MapPlacer.stage(zoneId).poles do
+			table.insert(circles, { x = pole.x, z = pole.z + centre, r = pole.r })
+		end
+	end
+	local x, z = OpenGround.freeSpot(
+		position.X,
+		position.Z,
+		circles,
+		DROP_CLEARANCE,
+		-halfWidth,
+		halfWidth,
+		farZ,
+		config.safeLineZ - 4
 	)
+	return Vector3.new(x, 0, z)
 end
 
 local function placeDrop(item: LootItem, position: Vector3, protectedUserId: number)
