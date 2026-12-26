@@ -16,7 +16,6 @@ EXTRA = {
     "honeyPathA": ("path", "FFE2A6"), "honeyPathB": ("path", "F6CF8A"), "honeyEdge": ("stud", "A8632A"),
     "ambA": ("rock", "D07F35"), "ambB": ("rock", "B0662A"), "autA": ("leaf", "FFB02B"), "autB": ("leaf", "F58E1E"), "autC": ("leaf", "FFD04A"),
     "amberC": ("crystal", "FFA51F", "glow"), "amberD": ("glow", "FF8412", "glow"),
-    "rockA": ("rock", "6F6280"), "rockB": ("rock", "5E5270"), "rockRim": ("rock", "9D8DB0"), "rockPit": ("rock", "42375A"),
     # stage 2 shell, only so the lane does not end in empty space
     "tarA": ("rock", "7B6552"), "tarB": ("rock", "6B5646"), "tarWallA": ("rock", "5B4A55"), "tarWallB": ("rock", "49394A"), "tarTop": ("leaf", "7F8F3D"),
     # dinos

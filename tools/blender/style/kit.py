@@ -38,7 +38,8 @@ COMMON = {
     "blue": ("cloth", "3E9BFF"), "yellow": ("cloth", "FFD02E"), "purple": ("cloth", "9A5BF5"), "teal": ("cloth", "20CDB8"),
     "orange": ("cloth", "FF9430"), "pink": ("cloth", "FF7FBF"), "dark": ("stud", "3A2E45"), "bone": ("bone", "FFF0CF"),
     "boneD": ("bone", "E2C694"), "rope": ("wood", "E8C076"), "metal": ("metal", "8F9BB3"), "gold": ("metal", "FFC733"),
-    "met": ("rock", "77687F"), "metD": ("rock", "594D66"), "metL": ("rock", "9A8AA2"),
+    "met": ("rock", "77687F"), "metD": ("rock", "594D66"),
+    "rockA": ("rock", "6F6280"), "rockB": ("rock", "5E5270"), "rockRim": ("rock", "9D8DB0"), "rockPit": ("rock", "42375A"),
     "padGlow": ("glow", "5CFF7A", "glow"), "bulb": ("glow", "FFE27A", "glow"), "amber": ("glow", "FF9A1F", "glow"),
     "skin": ("plain", "FFD23E"), "shirt": ("plain", "2F7DE0"), "pants": ("plain", "3FA64B"), "cloud": ("plain", "FFFFFF"),
 }
@@ -138,9 +139,10 @@ def paint_tile(kind, colour, shade, rng):
 
 
 class Kit:
-    def __init__(self, name, extra=None):
+    def __init__(self, name, extra=None, use=None):
+        """use: names of the common materials to keep, to make room for more of your own (85 in all)."""
         self.name = name
-        self.mats = {**COMMON, **(extra or {})}
+        self.mats = {**{k: v for k, v in COMMON.items() if use is None or k in use}, **(extra or {})}
         assert len(self.mats) <= MAX_MATS, f"{name}: at most {MAX_MATS} materials"
         self.index = {n: i for i, n in enumerate(self.mats)}
         self.image = self._paint()
