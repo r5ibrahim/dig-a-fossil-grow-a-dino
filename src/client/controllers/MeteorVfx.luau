@@ -41,8 +41,6 @@ type Hoop = { ends: { Attachment }, beams: { Beam }, center: Vector3, radius: nu
 type Effect = {
 	info: MeteorInfo.Info,
 	level: number,
-	light: boolean,
-	beam: boolean,
 	pieces: number,
 	low: boolean,
 	version: number,
@@ -50,6 +48,8 @@ type Effect = {
 	movers: { Mover },
 	hoops: { Hoop },
 	disc: BasePart?,
+	lamp: PointLight?, -- switched on and off as the budget moves, so nothing has to be rebuilt
+	columns: { Beam },
 }
 
 local MeteorVfx = {}
@@ -83,12 +83,11 @@ local function tint(look: RarityLook.Meteor, name: MeteorPlan.Tint): ColorSequen
 	return sequence({ look.glow:Lerp(WHITE, 0.25), look.glow })
 end
 
-local function emitter(effect: Effect, spec: MeteorPlan.Emitter, parent: Instance)
-	local info = effect.info
-	local size = if spec.halo then spec.size * info.radius else spec.size
+local function emitter(effect: Effect, spec: MeteorPlan.Emitter, parent: Part)
+	local size = spec.size
 	local result = Instance.new("ParticleEmitter")
 	result.Texture = FxKit.TEXTURES[spec.texture]
-	result.Color = tint(info.look, spec.tint)
+	result.Color = tint(effect.info.look, spec.tint)
 	result.Rate = spec.rate
 	result.Lifetime = NumberRange.new(spec.life * 0.65, spec.life)
 	result.Speed = NumberRange.new(spec.speed * 0.5, spec.speed)
@@ -98,7 +97,7 @@ local function emitter(effect: Effect, spec: MeteorPlan.Emitter, parent: Instanc
 	result.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, size * 0.3),
 		NumberSequenceKeypoint.new(0.35, size),
-		NumberSequenceKeypoint.new(1, if spec.halo then size else 0),
+		NumberSequenceKeypoint.new(1, 0),
 	})
 	result.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
@@ -112,20 +111,14 @@ local function emitter(effect: Effect, spec: MeteorPlan.Emitter, parent: Instanc
 		result.Rotation = NumberRange.new(0, 360)
 		result.RotSpeed = NumberRange.new(-70, 70)
 	end
-	if spec.halo then
-		result.ZOffset = -info.radius * 0.5 -- the glow sits behind the rock, not over it
-		result.LockedToPart = true
-	end
-	if parent:IsA("BasePart") then
-		result.Shape = if spec.shape == "surface" or spec.shape == "inward"
-			then Enum.ParticleEmitterShape.Sphere
-			else Enum.ParticleEmitterShape.Box
-		result.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-		result.ShapeInOut = if spec.shape == "inward"
-			then Enum.ParticleEmitterShapeInOut.Inward
-			else Enum.ParticleEmitterShapeInOut.Outward
-		result.EmissionDirection = Enum.NormalId.Top
-	end
+	result.Shape = if spec.shape == "surface" or spec.shape == "inward"
+		then Enum.ParticleEmitterShape.Sphere
+		else Enum.ParticleEmitterShape.Box
+	result.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	result.ShapeInOut = if spec.shape == "inward"
+		then Enum.ParticleEmitterShapeInOut.Inward
+		else Enum.ParticleEmitterShapeInOut.Outward
+	result.EmissionDirection = Enum.NormalId.Top
 	result.Parent = parent
 end
 
@@ -133,10 +126,10 @@ local function host(effect: Effect, size: Vector3, position: Vector3): Part
 	return FxKit.part(effect.folder, size, CFrame.new(position), WHITE, Enum.Material.SmoothPlastic, 1)
 end
 
-local function emitters(effect: Effect, anchor: Part, list: { MeteorPlan.Emitter })
+local function emitters(effect: Effect, list: { MeteorPlan.Emitter })
 	local info = effect.info
 	local base, radius, height = info.base, info.radius, info.height
-	local hosts: { [string]: Instance } = {}
+	local hosts: { [string]: Part } = {}
 	for _, spec in list do
 		local shape: string = spec.shape
 		local parent = hosts[shape]
@@ -148,16 +141,12 @@ local function emitters(effect: Effect, anchor: Part, list: { MeteorPlan.Emitter
 				parent = host(effect, v(radius * 3.4, height * 1.7, radius * 3.4), middle)
 			elseif shape == "top" then
 				parent = host(effect, v(radius * 1.8, 0.2, radius * 1.8), base + v(0, height * 1.15, 0))
-			elseif shape == "ground" then
-				parent = host(effect, v(radius * 2.8, 0.2, radius * 2.8), base + v(0, 0.6, 0))
 			else
-				local attachment = Instance.new("Attachment")
-				attachment.Parent = anchor
-				parent = attachment
+				parent = host(effect, v(radius * 2.8, 0.2, radius * 2.8), base + v(0, 0.6, 0))
 			end
 			hosts[shape] = parent
 		end
-		emitter(effect, spec, parent :: Instance)
+		emitter(effect, spec, parent :: Part)
 	end
 end
 
@@ -259,8 +248,6 @@ local function build(info: MeteorInfo.Info, grant: MeteorPlan.Grant, low: boolea
 	local effect: Effect = {
 		info = info,
 		level = grant.level,
-		light = grant.light,
-		beam = grant.beam,
 		pieces = grant.pieces,
 		low = low,
 		version = info.version,
@@ -268,19 +255,23 @@ local function build(info: MeteorInfo.Info, grant: MeteorPlan.Grant, low: boolea
 		movers = {},
 		hoops = {},
 		disc = nil,
+		lamp = nil,
+		columns = {},
 	}
 	local parts = MeteorPlan.features(info.look.rank, info.zone, grant.level, low)
 	local look, base, radius, height = info.look, info.base, info.radius, info.height
 	local anchor = host(effect, Vector3.one, base + v(0, height * 0.5, 0))
 	anchor.Name = "Anchor"
-	emitters(effect, anchor, parts.emitters)
+	emitters(effect, parts.emitters)
 
-	if grant.light and parts.light then
+	if parts.light then
 		local light = Instance.new("PointLight")
 		light.Color = look.glow
 		light.Brightness = parts.light.brightness
 		light.Range = parts.light.range + radius
+		light.Enabled = grant.light
 		light.Parent = anchor
+		effect.lamp = light
 	end
 	if parts.ground then
 		local material = if info.mutation == "Frozen" then Enum.Material.Ice else NEON
@@ -303,7 +294,7 @@ local function build(info: MeteorInfo.Info, grant: MeteorPlan.Grant, low: boolea
 			ray.Transparency = NumberSequence.new(0.6, 1)
 		end
 	end
-	if grant.beam and parts.beam then
+	if parts.beam then
 		local bottom = point(anchor, base + v(0, height * 0.8, 0))
 		local top = point(anchor, base + v(0, height + parts.beam.height, 0))
 		local colors = if look.rank >= MeteorPlan.MAX_RANK
@@ -312,10 +303,14 @@ local function build(info: MeteorInfo.Info, grant: MeteorPlan.Grant, low: boolea
 		local column = beam(anchor, bottom, top, colors)
 		column.Width0, column.Width1 = parts.beam.width, parts.beam.width * 0.6
 		column.Transparency = NumberSequence.new(0.3, 1)
+		column.Enabled = grant.beam
+		table.insert(effect.columns, column)
 		if look.rank >= MeteorPlan.MAX_RANK then
 			local core = beam(anchor, bottom, top, ColorSequence.new(WHITE))
 			core.Width0, core.Width1 = parts.beam.width * 0.3, parts.beam.width * 0.15
 			core.Transparency = NumberSequence.new(0.2, 1)
+			core.Enabled = grant.beam
+			table.insert(effect.columns, core)
 		end
 	end
 	movers(effect, parts.orbit, parts.spiral)
@@ -405,12 +400,16 @@ local function scan()
 		if
 			current
 			and current.level == grant.level
-			and current.light == grant.light
-			and current.beam == grant.beam
 			and current.pieces == grant.pieces
 			and current.low == low
 			and current.version == info.version
 		then
+			if current.lamp then
+				current.lamp.Enabled = grant.light
+			end
+			for _, column in current.columns do
+				column.Enabled = grant.beam
+			end
 			continue
 		end
 		clear(info)

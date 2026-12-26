@@ -4,22 +4,21 @@
 -- Tune the looks in ELEMENTS and the budgets in CAPS.
 
 export type Texture = "sparkle" | "star" | "smoke" | "ember" | "square"
--- Where particles start: on the rock, on a wider shell, above it, at its foot, or from its middle.
-export type Shape = "surface" | "inward" | "top" | "ground" | "center"
+-- Where particles start: on the rock, on a wider shell, above it or at its foot.
+export type Shape = "surface" | "inward" | "top" | "ground"
 export type Tint = "glow" | "accent" | "stage" | "white" | "dark" | "prism" | "nebula"
 export type Emitter = {
 	texture: Texture,
 	shape: Shape,
 	tint: Tint,
 	rate: number,
-	size: number, -- studs; "halo" sizes are multiplied by the meteor's radius
+	size: number, -- studs
 	life: number,
 	speed: number,
 	rise: number, -- upward acceleration, negative falls
 	light: number, -- LightEmission
 	clear: number, -- transparency while fully visible
 	squash: number,
-	halo: boolean,
 }
 export type Parts = {
 	emitters: { Emitter },
@@ -64,10 +63,10 @@ local CAPS: { [string]: Caps } = {
 		mid = 8,
 		far = 16,
 		plain = 4,
-		emitters = 56,
+		emitters = 60,
 		lights = 8,
 		beams = 8,
-		pieces = 90,
+		pieces = 140, -- enough for every full slot, so pieces never come and go
 		fullRange = 80,
 		midRange = 160,
 		farRange = 520,
@@ -114,7 +113,6 @@ local function emitter(
 		light = light,
 		clear = clear,
 		squash = squash or 0,
-		halo = false,
 	}
 end
 
@@ -169,10 +167,10 @@ local function copy(source: Emitter, rate: number, size: number): Emitter
 	return result
 end
 
-local function soft(rate: number, size: number, clear: number): Emitter
-	local result = emitter("smoke", "center", "glow", rate, size, 2, 0, 0, 1, clear)
-	result.halo = true
-	return result
+-- The soft glow: big faint puffs on the skin of the rock. Kept under 10 studs, the most a particle can be.
+local function soft(rank: number, stage: number): Emitter
+	local size = math.min(5 + rank * 0.3 + stage * 1.6, 9.5)
+	return emitter("smoke", "surface", "glow", 1.5 + rank * 0.2 + stage * 0.6, size, 2, 0.5, 0.4, 1, 0.82)
 end
 
 -- Everything a meteor of this rank and stage draws at this level (3 near, 2 middle, 1 far).
@@ -228,7 +226,7 @@ function MeteorPlan.features(rank: number, zone: number, level: number, low: boo
 	end
 
 	result.ring = rank >= 6
-	table.insert(list, soft(0.6 + rank * 0.1 + stage * 0.4, 1.3 + rank * 0.07 + stage * 0.3, 0.82))
+	table.insert(list, soft(rank, stage))
 	if rank >= 3 then
 		local spark = emitter("ember", "surface", "glow", (1 + rank * 0.6) * (0.7 + stage), 0.6, 0.9, 7, -3, 1, 0)
 		table.insert(list, copy(spark, spark.rate, size))
@@ -267,7 +265,7 @@ end
 function MeteorPlan.level(rank: number, distance: number, low: boolean): number
 	local caps = MeteorPlan.caps(low)
 	if rank <= 1 then
-		return if distance <= caps.plainRange then FULL else 0
+		return if caps.plain > 0 and distance <= caps.plainRange then FULL else 0
 	elseif distance <= caps.fullRange then
 		return FULL
 	elseif distance <= caps.midRange then
@@ -295,7 +293,8 @@ function MeteorPlan.allocate(items: { Item }, low: boolean): { [any]: Grant }
 	local plain, emitters, lights, beams, pieces = caps.plain, caps.emitters, caps.lights, caps.beams, caps.pieces
 	for _, entry in scored do
 		local item = entry.item
-		local level = MeteorPlan.level(item.rank, item.distance, low)
+		-- What is already lit keeps its level a little further out.
+		local level = MeteorPlan.level(item.rank, item.distance * (if item.active then KEEP else 1), low)
 		if item.rank <= 1 then
 			if level > 0 and plain > 0 and emitters > 0 then
 				plain -= 1

@@ -505,6 +505,11 @@ local function scan()
 			end
 		end
 	end
+	for model in held do
+		if not model:IsDescendantOf(workspace) then
+			release(model) -- put away or streamed out without ever being tagged
+		end
+	end
 	local now = os.clock()
 	for nodeId, strike in strikes do
 		if now - strike.at > 5 then

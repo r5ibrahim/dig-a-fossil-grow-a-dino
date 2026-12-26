@@ -3,7 +3,7 @@
   bash tools/blender/style/run.sh tools/blender/style/stages_c.py                      all five, exported to assets/rebuild/StagesC
   bash tools/blender/style/run.sh tools/blender/style/stages_c.py 15 --views entry     preview of chosen stages, nothing in assets changes
 
-  --views entry,inside,high,wall,row,lane,end   renders into --out (default: the scratch folder of this session, or a temp folder)
+  --views entry,inside,high,wall,row,lane,end   renders into --out (default: stagesc_renders in the temp folder)
   --export                                      write assets/rebuild/StagesC even with --views (only when all five are built)
 
 Preview meteors, dummies, clouds and lettering are never exported.
@@ -13,7 +13,6 @@ import os
 import random
 import sys
 import tempfile
-import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import (SIDES, TAU, V, Kit, Matrix, Mesh, Vox, bunting, clouds, copy, curve, light_scene, math, path_field, reset,  # noqa: E402
@@ -26,13 +25,13 @@ COMMON_USE = ["gold", "metal", "white", "cream", "bulb", "dark", "bone", "boneD"
 
 PALETTE = {
     # 13 Molten Core
-    "mc_plateA": ("metal", "96305C"), "mc_plateB": ("rock", "C4382E"), "mc_plateC": ("tile", "E4602A"),
-    "mc_hot": ("crystal", "FFA526"), "mc_lava": ("glow", "FF7A0E", "glow"), "mc_lavaY": ("glow", "FFD23A", "glow"),
+    "mc_plateA": ("metal", "862658"), "mc_plateB": ("rock", "AE2C34"), "mc_plateC": ("tile", "CC4224"),
+    "mc_hot": ("crystal", "FFB61C"), "mc_lava": ("glow", "FF7A0E", "glow"), "mc_lavaY": ("glow", "FFD23A", "glow"),
     "mc_pathA": ("path", "FFCB72"), "mc_pathB": ("path", "F7AC52"), "mc_edge": ("metal", "63224A"),
     "mc_rockA": ("rock", "A93440"), "mc_rockB": ("rock", "83264E"), "mc_iron": ("metal", "8468A4"), "mc_brass": ("metal", "F0902C"),
     "mc_cloth": ("cloth", "E93A2C"),
     # 14 Sky Ruins
-    "sk_marbleA": ("tile", "EFE9DA"), "sk_marbleB": ("tile", "CCD8F0"), "sk_blueA": ("tile", "62C6FF"), "sk_blueB": ("tile", "3FA9F5"),
+    "sk_marbleA": ("tile", "E8E0CA"), "sk_marbleB": ("tile", "BECDED"), "sk_blueA": ("tile", "62C6FF"), "sk_blueB": ("tile", "3FA9F5"),
     "sk_grassA": ("grass", "86E05A"), "sk_grassB": ("leaf", "55CC55"), "sk_rockA": ("rock", "D6BE9C"), "sk_rockB": ("rock", "B89CB4"),
     "sk_pathA": ("path", "FFE7A2"), "sk_pathB": ("path", "FFD672"), "sk_goldB": ("metal", "FFAE1C"), "sk_cloudB": ("plain", "CBE4FF"),
     "sk_cloth": ("cloth", "249CEC"),
@@ -71,17 +70,21 @@ TRAILS = {
 
 
 # ------------------------------------------------------------------ general helpers
-def noise01(x, y, z, scale, seed):
-    return wobble((x, y, z), scale, seed)
-
-
 def quad_up(m, x, y, sx, sy, z, mat, shade=1, rect=(0, 0, 1, 1)):
     m.quad([(x, y, z), (x + sx, y, z), (x + sx, y + sy, z), (x, y + sy, z)], mat, shade, rect)
 
 
+FLAT = 0.45
+
+
 def floor_tiles(m, kind, x0=-60, x1=60, y0=-68, y1=60):
-    """kind(x, y) -> (material, height, shade) for each 2-stud cell. Equal cells merge into 4-stud tiles; steps get sides."""
-    cells = {(i, j): kind(2 * i + 1, 2 * j + 1) for i in range(x0 // 2, x1 // 2) for j in range(y0 // 2, y1 // 2)}
+    """kind(x, y) -> (material, height, shade) for each 2-stud cell. Equal cells merge into 4-stud tiles; steps get sides.
+    Heights are flattened: the game's floor is at 0, so anything much higher would swallow the players' feet."""
+    cells = {}
+    for i in range(x0 // 2, x1 // 2):
+        for j in range(y0 // 2, y1 // 2):
+            mat, h, shade = kind(2 * i + 1, 2 * j + 1)
+            cells[i, j] = mat, round(h * FLAT, 3), shade
     done = set()
     for (i, j), c in cells.items():
         if (i, j) not in done and i % 2 == 0 and j % 2 == 0 and all(cells.get((i + a, j + b)) == c for a in (0, 1) for b in (0, 1)):
@@ -95,7 +98,7 @@ def floor_tiles(m, kind, x0=-60, x1=60, y0=-68, y1=60):
         for di, dj, p, q in ((1, 0, (2, 0), (2, 2)), (-1, 0, (0, 2), (0, 0)), (0, 1, (2, 2), (0, 2)), (0, -1, (0, 0), (2, 0))):
             other = cells.get((i + di, j + dj))
             low = other[1] if other else min(h, 0.0)
-            if h - low > 0.05:
+            if h - low > 0.03:
                 m.quad([(x + p[0], y + p[1], low), (x + q[0], y + q[1], low), (x + q[0], y + q[1], h), (x + p[0], y + p[1], h)],
                        mat, 0, (0, 0, 0.5, 0.15))
 
@@ -330,7 +333,7 @@ def stage13(g):
     st = Stage(g, 13)
     rnd = random.Random(13)
 
-    seeds = [(x + rnd.uniform(-4.5, 4.5), y + rnd.uniform(-4.5, 4.5)) for x in range(-72, 73, 20) for y in range(-80, 81, 20)]
+    seeds = [(x + rnd.uniform(-4.5, 4.5), y + rnd.uniform(-4.5, 4.5)) for x in range(-77, 78, 22) for y in range(-88, 89, 22)]
     plate_mats = ("mc_plateA", "mc_plateB", "mc_plateA", "mc_plateC", "mc_plateB")
 
     def kind(x, y):
@@ -341,7 +344,7 @@ def stage13(g):
         gap = near[1][0] - near[0][0]
         if near[2][0] - near[0][0] < 2.6:
             return "mc_lava", 0.05, 1
-        if gap < 2.0:
+        if gap < 2.8:
             return "mc_hot", 0.05, 2
         n = near[0][1]
         return plate_mats[(n * 7 + n // 9) % 5], 0.6, 2 if gap > 6 else 1
@@ -360,8 +363,6 @@ def stage13(g):
 
         def test(out, y, z, s=s):
             f = near_fall(y)
-            if f < 6 and out < 8:
-                return None
             top = (25 if out < 8 else 31 if out < 16 else 37) + 6.5 * wobble((y, out * 2, s), 0.09, 4.0)
             if z > top:
                 return None
@@ -376,21 +377,22 @@ def stage13(g):
 
         wall_cells(v, s, 4.0, test, height=48)
         emit_wall(v, m, s, 4.0)
-        for f in falls[s]:  # lava fall: hot sheet, thin glowing threads, a lip and a pool
-            hi = 28
-            x = s * 67.6
-            for dy, w, z0 in ((-4, 4, 0), (0, 4, 0), (4, 4, 0)):
-                m.box((1.2, w, hi - z0), (x, f + dy, (hi + z0) / 2), "mc_hot", 4)
-            for dy, w, lo, up in ((-3.6, 1.1, 0, 28), (0.4, 1.8, 6, 28), (3.8, 0.8, 0, 19), (-0.8, 0.7, 0, 11)):
-                m.box((0.5, w, up - lo), (s * 66.9, f + dy, (up + lo) / 2), "mc_lavaY" if w > 1.5 else "mc_lava", 4)
-            m.box((8, 14, 2), (s * 66, f, hi + 1), "mc_iron", 4)
+        for f in falls[s]:  # lava fall: a broad hot sheet pouring from an iron spout, glowing threads, a pool
+            m.box((1.4, 12, 29), (s * 59.7, f, 14.5), "mc_hot", 4)
+            for dy, w, lo, up in ((-4.4, 1.0, 0, 29), (0.2, 2.0, 5, 29), (4.2, 0.8, 0, 21), (-1.8, 0.6, 0, 12), (2.6, 0.6, 16, 29)):
+                m.box((0.4, w, up - lo), (s * 58.9, f + dy, (up + lo) / 2), "mc_lavaY" if w > 1.5 else "mc_lava", 4)
+            for dy in (-7, 7):  # dark rock banks either side of the sheet
+                for z, h, d in ((4, 8, 3.0), (13, 10, 2.2), (23, 10, 1.6)):
+                    m.box((d, 2.6, h), (s * (60.4 - d / 2), f + dy, z), "mc_plateA", 2.6)
+            m.box((7, 18, 3), (s * 62, f, 30.5), "mc_iron", 3)
+            m.box((8, 19, 1), (s * 62, f, 32.4), "mc_brass", 4)
             for dy in (-6, -2, 2, 6):
-                m.box((1.6, 2, 2.6), (s * 62.4, f + dy, hi + 0.6), "mc_brass", 2)
-            m.box((10, 13, 1), (s * 63, f, 0.5), "mc_hot", 3)
-            m.box((3.4, 7, 0.4), (s * 63.4, f + 0.6, 1.1), "mc_lava", 3)
+                m.box((1.8, 2, 3.4), (s * 58.6, f + dy, 29.6), "mc_brass", 2)
+            m.box((8, 16, 0.8), (s * 59, f, 0.8), "mc_hot", 3)
+            m.box((2.6, 8, 0.4), (s * 56.6, f + 0.6, 1.3), "mc_lava", 3)
             for _ in range(9):
                 q = rnd.uniform(1.2, 2.6)
-                m.box((q, q, q), (s * rnd.uniform(58.4, 62), f + rnd.uniform(-8, 8), q * 0.3), rnd.choice(("mc_rockB", "mc_hot", "mc_rockA")), 2,
+                m.box((q, q, q), (s * rnd.uniform(54.6, 58.4), f + rnd.uniform(-9, 9), q * 0.3), rnd.choice(("mc_rockB", "mc_plateA", "mc_hot")), 2,
                       Matrix.Rotation(rnd.uniform(0, 1.5), 3, "Z"))
         for _ in range(9):  # crags of hot crystal along the crest
             y, out = rnd.uniform(-62, 54), rnd.uniform(12, 22)
@@ -432,8 +434,7 @@ def stage13(g):
     for s in (-1, 1):
         for y in pillars:
             st.put("Pillar", (s * 60, y, 0), 0 if s > 0 else 180)
-            if y in (-56, 8):
-                st.a.solid((s * 59.5, y, 8), (6, 12, 16))
+            st.a.solid((s * 59.5, y, 8), (6, 12, 16))
 
     # gear wheel, flat against the wall
     m = st.mesh("Gear")
@@ -505,7 +506,7 @@ def stage13(g):
                     m.box(dims, V((x, y, z)) + turn @ V(off), "mc_plateA", 4, turn)
     st.export(m, place=False)
     for s in (-1, 1):
-        for y, z, k in ((-44, 14, 1.0), (-2, 45, 1.2), (30, 13, 0.9), (46, 40, 0.8)):
+        for y, z, k in ((-44, 14, 1.0), (-2, 45, 1.2)):
             st.put("Embers", (s * 55.5, y + s * 4, z), y * 3, k)
 
     # forge with anvil at the foot of the wall
@@ -580,7 +581,7 @@ def cloud_mat(i, j, k):
 def stage14(g):
     st = Stage(g, 14)
     rnd = random.Random(14)
-    wells = [(-34, -24, 11), (33, 12, 12), (-30, 40, 10), (35, -54, 9), (-42, -58, 7), (40, 50, 8), (-44, 10, 7)]
+    wells = [(-34, -24, 11), (33, 12, 12), (-30, 40, 10), (35, -54, 9), (40, 50, 8)]
 
     def kind(x, y):
         t = trail_cell(st.field, x, y, ("sk_pathA", "sk_pathB"), "gold", 0.6)
@@ -591,7 +592,7 @@ def stage14(g):
             if d < r:
                 if d > r - 2:
                     return "gold", 1.0, 1
-                puff = wobble((x, y, 0), 0.19, 7.0)
+                puff = wobble((x // 4 * 4, y // 4 * 4, 0), 0.19, 7.0)
                 return ("white", 0.55, 2) if puff > 0.12 else ("sk_cloudB", 0.35, 1) if puff > -0.18 else ("sk_blueB", 0.1, 1)
         bx, by = x // 4 * 4 + 2, y // 4 * 4 + 2  # cloud edges in whole 4-stud tiles
         if abs(bx) > 54 + 5 * wobble((bx, by, 0), 0.11, 2.0):
@@ -617,6 +618,8 @@ def stage14(g):
             puffs.append((s * rnd.uniform(69, 73), y, rnd.uniform(-1, 2), rnd.uniform(7, 10), rnd.uniform(7, 9), rnd.uniform(5.5, 8)))
             puffs.append((s * rnd.uniform(76, 79), y + 6, rnd.uniform(5, 10), rnd.uniform(5, 8), rnd.uniform(6, 9), rnd.uniform(5, 7)))
             y += rnd.uniform(10, 14)
+        for y, z in ((-30 + 6 * s, 15), (28 + 6 * s, 17)):  # two tall cloud towers behind the islands
+            puffs += [(s * 79, y, z, 7, 9, 7), (s * 80, y + 3, z + 8, 5.5, 6, 5.5)]
         for x, y, z, rx, ry, rz in puffs:
             v.ellipsoid((x / 3, y / 3, z / 3), (rx / 3, ry / 3, rz / 3), cloud_mat)
         v.cut(lambda i, j, k: k < 0 or not -23 <= j <= 19 or (i + 0.5) * s * 3 < 61)
@@ -723,12 +726,13 @@ def stage14(g):
               1: [("IsleB", 75, -44, 17), ("IsleA", 72, -12, 14), ("IsleB", 76, 18, 25), ("IsleA", 74, 46, 20)]}
     for s in (-1, 1):
         for n, (name, x, y, z) in enumerate(layout[s]):
-            st.put(name, (s * x, y, z), n * 90 + 20 * s)
-            top = z + 1.3
+            k = 1.2 if name == "IsleA" else 1.15
+            st.put(name, (s * x, y, z), n * 90 + 20 * s, k)
+            top = z + 1.3 * k
             if name == "IsleA":
                 st.put("Statue", (s * (x - 4), y, top), 0 if s > 0 else 180)
                 st.put("Column", (s * (x + 5), y + 8, top), n * 40, 0.8)
-        for y, z, k in ((-58, 36, 0.45), (14, 42, 0.5)):  # little islands drifting high up
+        for y, z, k in ((14, 42, 0.5),):  # a little island drifting high up
             st.put("IsleA", (s * 66, y + s * 3, z), y * 7, k)
         for y in (-30, 2, 34):
             st.put("Column", (s * 64.5, y + s * 2, 0), y, 1.15 if y == 2 else 0.95)
@@ -777,10 +781,8 @@ def stage14(g):
         def pick(i, k):
             if k >= 2 and abs(i) <= (5 - k) * 2 + 0 and k <= 5:
                 return ("gold", True) if k in (2, 5) or abs(i) == (5 - k) * 2 else "sk_marbleA"
-            if -3 <= k <= 1 and abs(i) in (0, 3, 4) and not abs(i) == 4 - 4:
+            if -3 <= k <= 1 and abs(i) in (0, 3, 4):  # three columns
                 return ("sk_marbleA", True) if abs(i) != 4 else "sk_marbleB"
-            if -3 <= k <= 1 and i == 0:
-                return ("sk_marbleA", True)
             if -5 <= k <= -4 and abs(i) <= 5:
                 return ("gold", True) if k == -4 else "sk_marbleB"
             return "sk_blueB" if -3 <= k <= 1 and abs(i) <= 4 else None
@@ -815,7 +817,7 @@ def stage15(g):
         if t:
             return t
         a, b = math.floor((x + y) / 16), math.floor((x - y) / 16)
-        if wobble((x, y, 0), 0.075, 12.0) > 0.36:
+        if wobble((x // 4 * 4, y // 4 * 4, 0), 0.075, 12.0) > 0.36:
             return "vr_floorC", 0.15, 0
         mat = "vr_floorA" if (a + b) % 2 else "vr_floorB"
         u, w = (x + y) % 16, (x - y) % 16
@@ -823,7 +825,7 @@ def stage15(g):
 
     m = st.mesh("Floor")
     floor_tiles(m, kind)
-    for n in range(34):  # jagged glowing cracks
+    for n in range(28):  # jagged glowing cracks
         for _ in range(50):
             x, y = rnd.uniform(-55, 55), rnd.uniform(-64, 54)
             if st.field(x, y) > 6:
@@ -834,10 +836,10 @@ def stage15(g):
             p = (x + math.cos(turn) * 3.2, y + math.sin(turn) * 3.2)
             if st.field(*p) < 3.5 or abs(p[0]) > 59 or not -66 < p[1] < 58:
                 break
-            strip(m, (x, y), p, max(0.3, 0.8 - k * 0.07), "vr_crack", 0.48)
+            strip(m, (x, y), p, max(0.3, 0.8 - k * 0.07), "vr_crack", 0.23)
             if k % 3 == 1:
                 q = (p[0] + math.cos(turn + 1.7) * 2.6, p[1] + math.sin(turn + 1.7) * 2.6)
-                strip(m, p, q, 0.3, "vr_crack", 0.48)
+                strip(m, p, q, 0.3, "vr_crack", 0.23)
             x, y = p
     st.export(m)
 
@@ -845,7 +847,7 @@ def stage15(g):
     for s, letter in ((-1, "L"), (1, "R")):
         m = st.mesh(f"Wall{letter}")
         zig = lambda z, f, s=s: f + 2.6 * wobble((z * 2.2, f, s), 0.12, 3.0) + (1.2 if int(z / 5) % 2 else -1.2)
-        half = lambda z: max(0.4, 5.2 * math.sin(math.pi * max(0.0, min(1.0, (z - 2) / 34))) ** 0.8)
+        half = lambda z: max(0.5, 6.4 * math.sin(math.pi * max(0.0, min(1.0, (z - 2) / 34))) ** 0.8)
 
         def test(out, y, z, s=s):
             f = min(rifts[s], key=lambda f: abs(y - f))
@@ -853,27 +855,29 @@ def stage15(g):
             if out < 8:  # broken teeth at the foot
                 return ("vr_rockB" if wobble((y, z, s), 0.14, 6.0) > 0 else "vr_rockA") if z < 5 + 9 * max(0, wobble((y, out, s), 0.12, 9.0) + 0.25) and d > 8 else None
             top = 17 + 9 * wobble((y, s * 5, 0), 0.07, 2.0) + max(0, 24 - abs(d - 9) * 2.4)
-            if z > top or (out < 12 and d < half(z) + 0.5 and 2 < z < 36):
+            if z > top:
                 return None
-            if d < 8 and out < 16:
-                return "vr_rift" if d < half(z) + 2 and 2 < z < 36 else "vr_rockB"
+            if d < 10:  # deep plum around the tear, so it shines
+                return "vr_floorC"
             return "vr_rockA" if wobble((y, z, out), 0.09, 1.0) > -0.04 else "vr_rockB"
 
         v = Vox(15 + s)
         wall_cells(v, s, 4.0, test, height=48)
         emit_wall(v, m, s, 4.0, 0.3)
         apron(m, s, "vr_floorC")
-        for f in rifts[s]:  # the rift itself: a pale tear with glowing lips
+        for f in rifts[s]:  # the rift itself: a bright tear with glowing lips, in front of the wall face
             zs = [2 + 3.4 * n for n in range(11)]
             for za, zb in zip(zs, zs[1:]):
-                for edge in (-1, 1):
-                    a = V((s * 67.6, zig(za, f) + edge * half(za), za))
-                    b = V((s * 67.6, zig(zb, f) + edge * half(zb), zb))
-                    m.beam(a, b, 0.7, "vr_crack")
                 mid = (za + zb) / 2
-                m.box((1, 2 * half(mid), 3.5), (s * 71, zig(mid, f), mid), "vr_rift", 4)
-                if half(mid) > 2.5:
-                    m.box((0.4, half(mid) * 0.55, 2.4), (s * 70.3, zig(mid, f) + 0.4, mid), "vr_eye" if int(za) % 3 == 0 else "vr_crack", 3)
+                m.box((0.8, 2 * half(mid), 3.5), (s * 67.6, zig(mid, f), mid), "vr_rift", 4)
+                if half(mid) > 2:
+                    m.box((0.5, half(mid) * 0.8, 3.4), (s * 67.1, zig(mid, f) + 0.3, mid), "white", 4)
+                if half(mid) > 4:
+                    m.box((0.4, half(mid) * 0.25, 2.6), (s * 66.7, zig(mid, f), mid), "vr_eye", 3)
+                for edge in (-1, 1):
+                    a = V((s * 66.9, zig(za, f) + edge * half(za), za))
+                    b = V((s * 66.9, zig(zb, f) + edge * half(zb), zb))
+                    m.beam(a, b, 0.9, "vr_crack")
         for _ in range(16):  # crystal shards along the foot
             y, h = rnd.uniform(-62, 54), rnd.uniform(3, 9)
             x = s * rnd.uniform(60.5, 66)
@@ -900,11 +904,10 @@ def stage15(g):
 
     chunk("ChunkA", 3.4, 4.2, 3.4, 51)
     chunk("ChunkB", 2.6, 2.4, 3.8, 57)
-    spots = [("ChunkA", 68, -54, 28), ("ChunkB", 66, -22, 36), ("ChunkA", 74, -6, 40), ("ChunkB", 65, 22, 24), ("ChunkA", 70, 36, 37), ("ChunkB", 72, 56, 30),
-             ("ChunkB", 63, -44, 46), ("ChunkB", 66, 6, 47)]
+    spots = [("ChunkA", 68, -54, 28), ("ChunkB", 66, -22, 36), ("ChunkA", 74, -6, 40), ("ChunkB", 65, 22, 24), ("ChunkA", 70, 36, 37), ("ChunkB", 72, 56, 30)]
     for s in (-1, 1):
         for n, (name, x, y, z) in enumerate(spots):
-            st.put(name, (s * x, y + s * 5 - 3, z + (n % 3) * s * 2), n * 67 + s * 40, 0.62 if n >= 6 else 1.0)
+            st.put(name, (s * x, y + s * 5 - 3, z + (n % 3) * s * 2), n * 67 + s * 40)
 
     # impossible stairs: flights that go up, turn, and come back upside down
     m = st.mesh("Stairs")
@@ -1003,7 +1006,7 @@ def stage15(g):
             return ("dark", True) if r < 1.2 else ("vr_eye", True) if r < 2.3 else "white"
         emblem_cells(v, pick)
 
-    banner(st, "vr_cloth", "vr_cyan", "torn", post15, "vr_rockA", emblem15, ["vr_cloth", "vr_cyan", "vr_pathA"])
+    banner(st, "vr_cloth", "vr_floorC", "torn", post15, "vr_rockA", emblem15, ["vr_cloth", "vr_cyan", "vr_pathA"])
 
     def pole15(m, s, y, n):
         x = s * 57
@@ -1043,7 +1046,7 @@ def stage16(g):
         a, big = rnd.uniform(0, 1.5), rnd.choice((0.9, 0.9, 1.4))
         for turn in (a, a + math.pi / 2):
             d = (math.cos(turn) * big, math.sin(turn) * big)
-            strip(m, (x - d[0], y - d[1]), (x + d[0], y + d[1]), big * 0.38, "sf_glow" if n % 9 == 0 else "sf_star", 0.62 + (turn == a) * 0.02, 2)
+            strip(m, (x - d[0], y - d[1]), (x + d[0], y + d[1]), big * 0.38, "sf_glow" if n % 9 == 0 else "sf_star", 0.29 + (turn == a) * 0.01, 2)
     st.export(m)
 
     for s, letter in ((-1, "L"), (1, "R")):
@@ -1172,9 +1175,9 @@ def stage16(g):
     # garland of star lanterns across the lane
     m = st.mesh("Garland")
     for s in (-1, 1):
-        m.box((2, 2, 42), (s * 63, 0, 21), "sf_rockA", 4)
-        m.box((3.2, 3.2, 1.2), (s * 63, 0, 42.4), "gold", 3.2)
-    pts = rope(m, (-63, 0, 42), (63, 0, 42), 5.0, "gold", 0.35, segs=16)
+        m.box((2, 2, 45), (s * 63, 0, 22.5), "sf_rockA", 4)
+        m.box((3.2, 3.2, 1.2), (s * 63, 0, 45.4), "gold", 3.2)
+    pts = rope(m, (-63, 0, 45), (63, 0, 45), 5.0, "gold", 0.35, segs=16)
     inside = star_shape(4.3, 2.0)
     for n, p in enumerate(pts[2:-2:2]):
         drop = 3.6 if n % 2 else 1.6
@@ -1209,7 +1212,6 @@ def stage16(g):
         def pick(i, k):
             if inside(i - 1.0, k - 0.8):
                 return ("sf_glow", True) if math.hypot(i - 1, k - 0.8) < 1.3 else ("sf_star", True)
-            d, along = (i + k) / 1.414, (i - k) / 1.414
             if i < 1 and k < 1:
                 diag = i - k
                 if diag in (-3, 0, 3) and i + k > -10:
@@ -1265,7 +1267,7 @@ def stage17(g):
             continue
         big = rnd.choice((0.7, 0.9, 1.5))
         for d in ((big, 0), (0, big)):
-            strip(m, (x - d[0], y - d[1]), (x + d[0], y + d[1]), big * 0.4, "cn_glow" if n % 8 == 0 else "white", 0.64 + d[0] * 0.01, 2)
+            strip(m, (x - d[0], y - d[1]), (x + d[0], y + d[1]), big * 0.4, "cn_glow" if n % 8 == 0 else "white", 0.3 + d[0] * 0.004, 2)
     st.export(m)
 
     def nebula(v, lumps):
@@ -1491,7 +1493,8 @@ def preview(g, built):
             size = r.uniform(0.88, 1.16)
             rad = 9.2 * size
             x, y = r.uniform(-52 + rad, 52 - rad), r.uniform(-38, 58 - rad * 0.6)
-            if math.hypot(x - trail_x(n, -26), y + 26) < rad + 8 or field(x, y) < rad - 3 or any(math.hypot(x - a, y - b) < rad + c + 5 for a, b, c in spots):
+            eyes = (-26, -6, 28) if n == 17 else (-26,)
+            if math.hypot(x, y - 48) < rad + 9 or any(math.hypot(x - trail_x(n, e), y - e) < rad + 8 for e in eyes) or field(x, y) < rad - 3 or any(math.hypot(x - a, y - b) < rad + c + 5 for a, b, c in spots):
                 continue
             spots.append((x, y, rad))
             copy(kinds[len(spots) % 3], (x, y + oy, 0), r.uniform(0, TAU), size)
@@ -1505,7 +1508,7 @@ def preview(g, built):
             for s in (-1, 1):
                 man.box((1, 1, 2), (s * 1.5, 0, 3), "skin")
                 man.box((1, 1, 2), (s * 0.5, 0, 1), "pants")
-            man.build().location = (x, y + oy, 0.6)
+            man.build().location = (x, y + oy, 0.27)
         text(f"Zone {n} - {STAGES[n][1]}", 5, (5.5, oy + BANNER_Y - 2.0, 24.3), "FFFFFF", width=42)
     for root in g.roots.values():  # the originals sit at the origin: put them away
         root.location = (0, 0, -900)
@@ -1514,7 +1517,7 @@ def preview(g, built):
         if n not in built and (n + 1 in built or n - 1 in built):
             quad_up(filler, -60, offset(n) - 68, 120, 128, -0.05, "void")
     filler.build()
-    clouds(kit, [(-190, 330, 120, 2.4), (90, 700, 150, 3), (230, 240, 130, 2.2), (-230, -60, 120, 2.4), (-90, 760, 140, 3), (200, -160, 130, 2.4)])
+    clouds(kit, [(-200, 900, 190, 2.4), (90, 820, 170, 3), (230, 240, 130, 2.2), (-90, 860, 180, 3), (200, -160, 130, 2.4)])
 
 
 def trail_x(n, y):
@@ -1582,8 +1585,8 @@ def main():
             elif name == "lane":
                 todo.append(("lane", (6, -110, 48), (0, 230, 12), 72))
             elif name == "end":
-                todo.append(("end", (0, offset(17) - 22, 10), (0, offset(17) + 70, 35), 88))
-                todo.append(("end_near", (-14, offset(17) + 18, 8), (2, offset(17) + 74, 36), 88))
+                todo.append(("end", (trail_x(17, -6), offset(17) - 6, 11), (0, offset(17) + 70, 33), 84))
+                todo.append(("end_near", (trail_x(17, 28), offset(17) + 28, 9), (0, offset(17) + 72, 34), 90))
             else:
                 todo += [(f"S{n}_{name}", *views(n)[name]) for n in built]
         for name, pos, target, fov in todo:

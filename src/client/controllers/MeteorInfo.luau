@@ -71,9 +71,13 @@ local function read(info: Info)
 	local model = info.model
 	local parts: { BasePart } = {}
 	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	local seen = false
 	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and item.Transparency < 1 and not item.CanCollide then
-			table.insert(parts, item)
+		if item:IsA("BasePart") and item.Transparency < 1 then
+			seen = true
+			if not item.CanCollide then
+				table.insert(parts, item)
+			end
 			local half, frame = item.Size / 2, item.CFrame
 			local extent = frame.RightVector:Abs() * half.X
 				+ frame.UpVector:Abs() * half.Y
@@ -82,7 +86,7 @@ local function read(info: Info)
 			high = high:Max(frame.Position + extent)
 		end
 	end
-	if #parts == 0 then
+	if not seen then
 		return -- still streaming in
 	end
 	info.parts = parts

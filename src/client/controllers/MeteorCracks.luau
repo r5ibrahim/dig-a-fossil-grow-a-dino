@@ -188,6 +188,9 @@ local function draw(state: State, stage: number, low: boolean)
 	state.stage = stage
 	state.version = info.version
 	state.low = low
+	if os.clock() < state.shakeUntil then
+		shaking[state] = true -- the hit that opened the crack keeps shaking
+	end
 end
 
 local function chips(info: MeteorInfo.Info, stage: number)

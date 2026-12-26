@@ -36,10 +36,10 @@ EXTRA = {
     "skyA": ("leaf", "7CCAFF"), "skyD": ("leaf", "3E90E4"), "cloudW": ("leaf", "FFFFFF"),
     "river": ("leaf", "279DA4"), "riverD": ("leaf", "1A6E86"), "wave": ("crystal", "4EBCF4"), "fin": ("stud", "FF6262"),
     "brown": ("leaf", "A26A42"), "brownD": ("leaf", "774A2E"), "tan": ("leaf", "F0CD8E"),
-    "frost": ("leaf", "BCE4FF"), "frostD": ("leaf", "84BEF4"), "ice": ("crystal", "A8ECFF"), "iceD": ("crystal", "4F92F0"),
+    "frost": ("leaf", "8FCBFF"), "frostD": ("leaf", "64A6F2"), "ice": ("crystal", "A8ECFF"), "iceD": ("crystal", "4F92F0"),
     "char": ("rock", "73363C"), "charD": ("rock", "54242F"), "basalt": ("rock", "8E4A40"),
     "cviolet": ("leaf", "8068E2"), "cvioletD": ("leaf", "5A44B8"), "aqua": ("crystal", "52EDDA"), "rose": ("crystal", "FF8CDA"),
-    "glass": ("crystal", "54448A"), "glassD": ("stud", "3A2C64"), "glassL": ("crystal", "9C74EC"),
+    "glass": ("crystal", "6E54BC"), "glassD": ("stud", "4A368A"), "glassL": ("crystal", "B994FF"),
     "void": ("leaf", "512A96"), "voidD": ("leaf", "381C74"), "lilac": ("crystal", "D9A4FF"),
     "astral": ("leaf", "4B5AD4"), "astralD": ("leaf", "3440A8"), "nebula": ("leaf", "8762EE"),
     "pearl": ("tile", "F6F8FF"), "pearlD": ("leaf", "CAD6FA"),
@@ -66,6 +66,13 @@ OLD = {
     "Mount_Pterodactyl": (7.0, 4.18, 7.86, 0.21), "Mount_InfernalRex": (10.0, 7.92, 5.03, -0.29),
 }
 SEATS = {"Mount_Raptor": 3.16, "Mount_Triceratops": 3.40, "Mount_Pterodactyl": 2.44, "Mount_InfernalRex": 4.31}
+# Block size in studs. About 0.4 on most (not 0.5): with 0.5 the models come out 20 to 60 percent bigger than today's.
+CELL = {
+    "PebbleRaptor": 0.415, "MossTrike": 0.41, "AmberRaptor": 0.40, "FernStego": 0.42, "SwiftRaptor": 0.36, "ShieldTrike": 0.385,
+    "SunsetStego": 0.375, "SkyPtero": 0.38, "RiverSpino": 0.375, "CrystalSpino": 0.37, "ObsidianTrike": 0.405, "AstralPtero": 0.36,
+    "TyrantRex": 0.42, "FrostRex": 0.425, "MagmaRex": 0.425, "MeteorRex": 0.44, "VoidTitan": 0.64, "CelestialTitan": 0.62,
+    "Mount_Raptor": 0.42, "Mount_Triceratops": 0.46, "Mount_Pterodactyl": 0.39, "Mount_InfernalRex": 0.44,
+}
 ORDER = ["Body", "Wing", "Tail", "Head", "LegFL", "Jaw", "LegFR", "LegBL", "LegBR", "ArmL", "ArmR", "LegL", "LegR", "WingL", "WingR"]
 
 
@@ -129,8 +136,8 @@ class Part:
 
 
 class Dino:
-    def __init__(self, name, cell=0.5):
-        self.name, self.cell, self.parts = name, cell, {}
+    def __init__(self, name):
+        self.name, self.cell, self.parts = name, CELL[name], {}
 
     def __call__(self, part):
         if part not in self.parts:
@@ -249,12 +256,14 @@ def leg4(p, s, a, b, y, top, mat, foot=None, claw="bone", taper=False):
     y0, y1 = span(y)
     p.rbox(xs, (y0, y1), (1, top), mat, 3)
     p.box(xs, (y0, y1), 0, foot)
+    p.box(s * (a - 1), (y0, y1), top, mat)  # hip, hidden in the body: keeps the joint closed
     claws(p, range(xs[0], xs[1] + 1), y1 + 0.5, 0.36, claw, 0.55)
 
 
 def arm(p, s, x, y, z, mat, claw="bone", reach=2, drop=2):
     """Little two-part arm: down from the shoulder, then forward to the claws."""
     X = s * x
+    p.cube((X - s * 0.9, y - 0.3, z - 0.1), (1.8, 1.7, 1.4), mat)  # shoulder, into the body
     p.cube((X, y, z - drop / 2 + 0.5), (1.15, 1.3, drop + 0.2), mat)
     p.cube((X, y + reach / 2 + 0.2, z - drop + 0.5), (1.05, reach, 0.95), mat)
     for dx in (-0.3, 0.3):
@@ -277,20 +286,23 @@ def belly(p, mat, hw, z=None, y=None):
         cells[q] = mat
 
 
-def saddle(p, seat, y0, y1, w, cell, blanket="red", trim="yellow", flap=2.4):
-    """Flat seat whose top is exactly at `seat` studs; blanket, pommel, cantle and stirrups stay below it."""
+def saddle(p, seat, y0, y1, w, cell, base, blanket="red", trim="yellow", flap=2.4):
+    """Flat seat whose top is exactly at `seat` studs; base is the top of the body under it, in cells."""
     top = seat / cell
     mid, length = (y0 + y1) / 2, y1 - y0
+    cover = base + 0.15
+    if top - 0.6 > cover:
+        p.cube((0, mid, (top - 0.6 + cover) / 2), (w - 0.3, length - 0.3, top - 0.6 - cover), "leatherD")
     p.cube((0, mid, top - 0.3), (w, length, 0.6), "leather", shade=2)
     for yy, t in ((y0, 0.55), (y1, 0.55)):
         p.cube((0, yy, top - 0.45), (w + 0.25, t, 0.9), "leatherD")
-    p.cube((0, mid, top - 0.72), (w + 0.7, length + 0.9, 0.34), blanket)
+    p.cube((0, mid, cover), (w + 0.7, length + 0.9, 0.34), blanket)
     for s in (-1, 1):
         x = s * (w / 2 + 0.35)
-        p.cube((x, mid, top - 0.72 - flap / 2), (0.34, length + 0.9, flap), blanket)
-        p.cube((x + s * 0.1, mid, top - 0.72 - flap), (0.36, length + 1.1, 0.4), trim)
-        p.cube((x + s * 0.3, mid + 0.2, top - 0.72 - flap / 2 - 0.2), (0.22, 0.5, flap + 0.3), "leatherD")
-        p.cube((x + s * 0.4, mid + 0.2, top - 0.72 - flap - 0.7), (0.3, 1.1, 0.4), "gold")
+        p.cube((x, mid, cover - flap / 2), (0.34, length + 0.9, flap), blanket)
+        p.cube((x + s * 0.1, mid, cover - flap), (0.36, length + 1.1, 0.4), trim)
+        p.cube((x + s * 0.3, mid + 0.2, (top + cover - flap) / 2 - 0.3), (0.22, 0.5, top - cover + flap - 0.2), "leatherD")
+        p.cube((x + s * 0.4, mid + 0.2, cover - flap - 0.7), (0.3, 1.1, 0.4), "gold")
     for s in (-1, 1):
         p.cube((s * (w / 2 - 0.3), y1 + 0.05, top - 0.2), (0.6, 0.6, 0.4), "gold")
 
@@ -403,7 +415,7 @@ def moss_trike():
     h.shard((0, 5.2, 4.8), (0, 0.6, 1), 1.3, 0.75, "boneD", "bone", 2)
     j = d("Jaw")
     jaw(j, 1, 2, 5, 2, "cream", False)
-    for x, y, l in ((-0.9, 5.3, 1.1), (0, 5.4, 1.6), (0.9, 5.3, 1.1)):
+    for x, y, l in ((-0.9, 5.3, 0.6), (0, 5.4, 0.9), (0.9, 5.3, 0.6)):
         j.cube((x, y, 2.1 - l / 2), (0.7, 0.5, l), "mossB")
     t = d("Tail")
     segs(t, [(2, -5, -3, 2, 4), (1, -6, -5, 2, 3)], skin)
@@ -462,20 +474,20 @@ def amber_raptor():
 
 # ------------------------------------------------------------------ Uncommon
 def frond(p, root, lean, length, mat, tip, spread=1.0):
-    """A fern frond: a curving stalk with paired leaflets that shrink to the tip. lean: (x, y) per stud of rise."""
+    """A fern frond: a curving stalk with separate paired leaflets that shrink to the tip. lean: (x, y) per cell of rise."""
     root = V(root)
-    n = max(4, round(length / 0.8))
+    n = max(3, round(length / 1.15))
     for k in range(n):
         u = (k + 0.5) / n
         at = root + V((lean[0] * u * length * (0.6 + 0.6 * u), lean[1] * u * length * (0.6 + 0.6 * u), length * (u - 0.14 * u * u)))
-        w = spread * (2.7 * (1 - u) ** 0.55 + 0.45)
+        w = spread * (2.5 * (1 - u) ** 0.6 + 0.5)
         rot = (-math.atan(lean[1]) * 0.8, math.atan(lean[0]) * 0.8, 0)
-        p.cube(at, (0.5, 0.62, length / n * 1.15), "fernD", rot)
+        p.cube(at, (0.5, 0.55, length / n * 1.2), "fernD", rot)
         for s in (-1, 1):
-            p.cube(at + V((s * w * 0.14, s * w * 0.42, 0.22)), (0.42, w * 0.78, 0.58), tip if k >= n - 2 else mat,
-                   (rot[0] + s * 0.38, rot[1], s * 0.35))
-    top = root + V((lean[0] * length * 1.2, lean[1] * length * 1.2, length * 0.9))
-    p.cube(top, (0.55, 0.55, 0.8), tip, (-math.atan(lean[1]), math.atan(lean[0]), 0))
+            p.cube(at + V((s * w * 0.2, s * w * 0.46, 0.2)), (0.4, w * 0.8, 0.5), tip if k >= n - 1 else mat,
+                   (rot[0] + s * 0.45, rot[1], s * 0.4))
+    top = root + V((lean[0] * length * 1.2, lean[1] * length * 1.2, length * 0.92))
+    p.cube(top, (0.55, 0.55, 0.9), tip, (-math.atan(lean[1]), math.atan(lean[0]), 0))
 
 
 def fern_stego():
@@ -486,10 +498,10 @@ def fern_stego():
     b.rbox((-2, 2), (-4, 1), (2, 4), skin)
     b.rbox((-2, 2), (-3, 0), (4, 5), skin)
     belly(b, "cream", 1, z=2)
-    for y, ly, ln, lx in ((0.6, 0.62, 3.4, 0.0), (-0.8, 0.22, 4.6, 0.34), (-1.7, -0.06, 5.2, -0.28), (-2.6, -0.34, 4.6, 0.34), (-3.6, -0.72, 3.4, 0.0)):
+    for y, ly, ln, lx in ((0.4, 0.55, 4.0, 0.0), (-1.2, 0.12, 5.3, 0.55), (-1.4, -0.02, 5.3, -0.55), (-2.8, -0.42, 4.8, 0.0)):
         frond(b, (lx * 2, y, 5.4), (lx, ly), ln, "fernL", "yellow")
     for s in (-1, 1):
-        frond(b, (s * 2.1, -1.2, 4.2), (s * 0.55, -0.15), 2.8, "fernA", "fernL", 0.75)
+        frond(b, (s * 1.9, -3.4, 4.6), (s * 0.7, -0.55), 2.8, "mossL", "yellow", 0.75)
     b.cube((0, 1.4, 5.8), (1.0, 0.5, 1.0), "orange")
     for dx, dz in ((-0.8, 0), (0.8, 0), (0, -0.8), (0, 0.8)):
         b.cube((dx, 1.35, 5.8 + dz), (0.75, 0.4, 0.75), "yellow", shade=2)
@@ -536,7 +548,7 @@ def swift_raptor():
     for n, y in enumerate((0.3, -0.9, -2.1)):
         b.cube((0, y - 0.8, 7.3 + n * 0.05), (0.5, 2.6, 0.7), "orange" if n % 2 == 0 else "yellow", (-0.48, 0, 0))
     h = d("Head")
-    h.box((-1, 1), (1, 3), (6, 7), skin)
+    h.box((-1, 1), (-1, 3), (6, 7), skin)  # the neck runs back into the body so the joint never opens
     h.rbox((-1, 1), (2, 5), (7, 9), skin, 3)
     h.box((-1, 1), 6, 7, skin)
     h.box(0, (7, 8), 7, skin)
@@ -546,25 +558,24 @@ def swift_raptor():
     nostrils(h, 0.28, 8.55, 7.65, 0.22)
     teeth(h, 0.95, 6.2, 8.0, 7, 4, 0.32, 0.42, False)
     # crest of long swept feathers
-    for x, l, up, col, ww in ((0, 6.2, 0.55, "orange", 0.8), (-0.75, 5.2, 0.34, "yellow", 0.65), (0.75, 5.2, 0.34, "yellow", 0.65),
-                              (-1.45, 3.9, 0.12, "tealD", 0.6), (1.45, 3.9, 0.12, "tealD", 0.6)):
+    for x, l, up, col, ww in ((0, 5.0, 0.7, "orange", 1.3), (-0.95, 4.2, 0.45, "yellow", 1.1), (0.95, 4.2, 0.45, "yellow", 1.1)):
         a = V((x, 3.0, 9.4 - abs(x) * 0.4))
         dirv = V((x * 0.12, -1, up)).normalized()
-        h.shard(a, dirv, l, ww, col, "orange" if col != "orange" else "yellow", 4, 0.55)
+        h.shard(a, dirv, l, ww, col, "orange" if col != "orange" else "yellow", 3, 0.75)
     jaw(d("Jaw"), 1, 2, 6, 6, "mint", False, tongue=False)
     d("Jaw").box(0, (7, 8), 6, "mint")
     d("Jaw").cube((0, 4.4, 7.0), (2.4, 4.0, 0.2), "red")
     t = d("Tail")
     segs(t, [(1, -4, -2, 5, 6), (0, -7, -4, 5, 5), (0, -8, -7, 6, 6)], skin)
     for s in (-1, 1):
-        for y, l, col in ((-4.6, 2.4, "tealD"), (-6.0, 2.8, "yellow"), (-7.2, 3.2, "orange")):
-            t.cube((s * (0.6 + l * 0.22), y - l * 0.36, 6.0 + l * 0.05), (0.75, l, 0.35), col, (0.1, 0, -s * 0.62))
-    t.cube((0, -9.6, 6.9), (0.8, 2.6, 0.45), "orange", (-0.35, 0, 0))
+        for y, l, col in ((-4.4, 2.2, "tealD"), (-5.5, 2.5, "yellow"), (-6.4, 2.8, "orange")):
+            t.cube((s * (0.6 + l * 0.22), y - l * 0.36, 6.0 + l * 0.05), (1.1, l, 0.6), col, (0.1, 0, -s * 0.62))
+    t.cube((0, -8.6, 6.8), (0.8, 2.0, 0.45), "orange", (-0.35, 0, 0))
     for n, s in (("L", -1), ("R", 1)):
         a = d("Arm" + n)
         arm(a, s, 1.95, 0.8, 5, "teal", "bone", 1.6, 1.5)
         for k, col in enumerate(("orange", "yellow", "tealD")):
-            a.cube((s * 2.5, 0.0 - k * 0.55, 4.3 + k * 0.55), (0.3, 2.9 - k * 0.3, 0.55), col, (-0.28 - k * 0.1, 0, s * 0.12))
+            a.cube((s * 2.5, 0.0 - k * 0.55, 4.3 + k * 0.6), (0.45, 2.9 - k * 0.3, 0.75), col, (-0.28 - k * 0.1, 0, s * 0.12))
         leg = d("Leg" + n)
         xs = side(s, 1, 2)
         leg.rbox(xs, (-2, 0), (4, 5), skin, 3)
@@ -597,11 +608,11 @@ def shield_trike():
     for k, xs in rows.items():
         for i in xs:
             rim = k >= 8 or i == min(xs) or i == max(xs) or k == 2 or (abs(i) == 3 and k in (4, 5)) or (abs(i) == 2 and k == 3)
-            h.box(i, 1, k, "steel" if rim else "blueD" if i < 0 else "blueA")
+            h.box(i, 1, k, "gold" if rim else "steel" if (i < 0) == (k >= 6) and i else "blueD")
     for x in (-4, 0, 4):
-        h.cube((x, 1, 10.4), (0.7, 0.7, 0.9), "gold")
+        h.cube((x, 1, 10.4), (0.75, 0.75, 1.0), "steel")
     for x, z in ((-4, 8), (4, 8), (-4, 6.5), (4, 6.5), (-3, 4.5), (3, 4.5)):
-        h.cube((x, 1.62, z + 0.5), (0.6, 0.35, 0.6), "gold")
+        h.cube((x, 1.62, z + 0.5), (0.6, 0.35, 0.6), "steel")
     star(h, (0, 1.75, 7.9), 1.45, "gold", "yellow", 0.5)
     h.rbox((-2, 2), (2, 4), (2, 5), skin)
     h.rbox((-1, 1), (5, 5), (2, 4), "steel", 3)
@@ -706,15 +717,16 @@ def sky_ptero():
     for x, y, z, r in ((-1.7, 1.4, 6.2, 1.3), (-0.6, 1.9, 6.0, 1.5), (0.7, 1.9, 6.1, 1.4), (1.8, 1.3, 6.3, 1.2), (0, -1.9, 6.6, 1.2)):
         b.cube((x, y, z), (r, r, r), "cloudW")
     h = d("Head")
-    h.box((-1, 1), (0, 1), (6, 7), skin)
+    h.box((-1, 1), (-2, 1), (6, 8), skin)
     h.rbox((-2, 2), (-1, 3), (7, 10), skin)
-    h.box((-1, 1), (4, 5), (7, 8), "orange")
-    h.box(0, (6, 7), 7, "orange")
+    h.box((-1, 1), (4, 4), 7, "orange")
+    h.box(0, (4, 5), 8, "orange")
+    h.box(0, (5, 7), 7, "orange")
     h.cube((0, 7.75, 6.8), (0.7, 0.7, 0.9), "orange")
-    h.cube((0, 4.6, 9.15), (1.5, 1.6, 0.45), "yellow")
+    h.cube((0, 4.4, 9.1), (0.8, 1.4, 0.35), "yellow")
     for s in (-1, 1):
         eye(h, s, 2.5, 3.5, 8.0, 1.45, 1.9, "skyD", "skyD", 2.0, 0.12)
-    for x, l, up, col, ww in ((0, 4.6, 0.75, "orange", 1.0), (-0.9, 3.8, 0.45, "yellow", 0.8), (0.9, 3.8, 0.45, "yellow", 0.8), (0, 3.2, 0.2, "skyD", 0.8)):
+    for x, l, up, col, ww in ((0, 4.0, 0.95, "orange", 1.0), (-0.9, 3.3, 0.65, "yellow", 0.8), (0.9, 3.3, 0.65, "yellow", 0.8), (0, 2.8, 0.35, "skyD", 0.8)):
         h.shard((x, 0.4, 10.4 - abs(x) * 0.3), (x * 0.18, -1, up), l, ww, col, "cloudW" if col == "skyD" else None, 3, 0.6)
     jaw(d("Jaw"), 1, 1, 5, 6, "yellow", False, tongue=False)
     d("Jaw").box(0, 6, 6, "yellow")
@@ -728,7 +740,8 @@ def sky_ptero():
         t.cube((x, -3.8, 4.9 - abs(x) * 0.3), (1.2, 1.2, 1.1), "cloudW")
     for n, s in (("L", -1), ("R", 1)):
         w = d("Wing" + n)
-        wing_feathers(w, s, 3.0, 6, 5.2, 0.34, 0.6, 0.55, ("skyD", "skyA"), "skyA", 3.9)
+        w.cube((s * 2.2, 0.0, 5.6), (2.4, 2.0, 2.4), "skyD")  # shoulder
+        wing_feathers(w, s, 3.0, 6, 5.2, 0.62, 0.6, 0.55, ("skyD", "skyA"), "skyA", 3.9)
         w.cube((s * 2.6, 0.4, 5.1), (1.4, 1.8, 1.2), "cloudW")
         leg = d("Leg" + n)
         leg.rbox(side(s, 1, 2), (-2, 0), (2, 3), skin, 3)
@@ -898,17 +911,18 @@ def frost_rex():
     for s in (-1, 1):
         eye(h, s, 3.5, 7.5, 8.05, 1.45, 1.7, "detailCyan", "cloudW", 2.2, 0.45)
         h.shard((s * 3.2, 4.4, 9.6), (s * 0.95, -0.15, 0.55), 2.6, 1.15, "iceD", "ice")
-        h.shard((s * 4.9, 4.1, 10.7), (s * 0.35, 0.45, 1), 2.0, 0.75, "ice", "cloudW", 2)
     nostrils(h, 1.0, 9.55, 8.4, 0.5)
     teeth(h, 2.35, 7.9, 9.2, 7, 3, 0.55, 0.95, True, "cloudW")
-    h.cube((0, 5.0, 11.2), (5.6, 4.6, 0.5), "iceD")
-    for x, y, l, w in ((0, 7.0, 3.4, 1.2), (-2.0, 6.6, 2.4, 1.0), (2.0, 6.6, 2.4, 1.0), (-2.4, 4.8, 2.0, 0.95), (2.4, 4.8, 2.0, 0.95),
-                       (-1.6, 3.2, 1.8, 0.9), (1.6, 3.2, 1.8, 0.9), (0, 3.0, 2.3, 1.0)):
-        h.shard((x, y, 11.2), (x * 0.14, (y - 5.0) * 0.1, 1), l, w, "ice", "cloudW", 3)
-    h.cube((0, 7.35, 11.7), (0.6, 0.35, 0.9), "detailCyan", (0, 0.78, 0))
+    # the crown: a deep blue circlet with upright ice points, readable as a crown from far off
+    for x, y, sx, sy in ((0, 7.2, 6.2, 0.7), (0, 2.9, 6.2, 0.7), (-2.75, 5.05, 0.7, 3.7), (2.75, 5.05, 0.7, 3.7)):
+        h.cube((x, y, 11.55), (sx, sy, 1.15), "blueA")
+    for x, y, l, w in ((0, 7.25, 4.2, 1.25), (-2.7, 7.2, 3.0, 1.1), (2.7, 7.2, 3.0, 1.1), (-2.75, 5.0, 2.0, 0.9), (2.75, 5.0, 2.0, 0.9),
+                       (-2.7, 2.95, 2.8, 1.05), (2.7, 2.95, 2.8, 1.05), (0, 2.9, 3.4, 1.1)):
+        h.shard((x, y, 12.0), (x * 0.05, (y - 5.05) * 0.04, 1), l, w, "iceD", "cloudW", 3)
+    h.cube((0, 7.65, 11.6), (0.9, 0.35, 0.9), "detailCyan", (0, 0.785, 0))
     j = d("Jaw")
     jaw(j, 2, 4, 9, 6, "frostD", True, 0.6)
-    for x, y, l in ((0, 9.5, 3.4), (-1.1, 9.4, 2.4), (1.1, 9.4, 2.6), (-2.2, 9.0, 1.6), (2.2, 9.0, 1.5), (-2.4, 7.6, 1.2), (2.4, 7.4, 1.3), (0, 8.2, 2.2), (-1.2, 7.8, 1.5), (1.2, 7.6, 1.6)):
+    for x, y, l in ((0, 9.5, 2.6), (-1.1, 9.4, 1.7), (1.1, 9.4, 1.9), (-2.2, 9.0, 1.2), (2.2, 9.0, 1.1), (-2.4, 7.6, 1.0), (2.4, 7.4, 1.1), (0, 8.2, 1.6)):
         j.shard((x, y, 6.15), (0, 0.05, -1), l, 0.9, "ice", "cloudW", 3)
     t = d("Tail")
     segs(t, [(2, -6, -3, 4, 7), (1, -8, -6, 4, 6), (0, -9, -8, 5, 6)], skin)
@@ -938,13 +952,15 @@ def magma_rex():
     b.rbox((-3, 3), (-4, 2), (4, 9), skin)
     belly(b, "basalt", 2, z=4, y=(1, 4, 8))
     for k, hw, y0, y1 in ((10, 3, -4, 1), (11, 3, -4, 0), (12, 2, -3, 0), (13, 2, -3, -1)):
-        b.rbox((-hw, hw), (y0, y1), k, blot("basalt", "charD", 0.05, 0.6, 5.0), 2)
+        b.rbox((-hw, hw), (y0, y1), k, blot("met", "metD", 0.05, 0.6, 5.0), 2)
     for x, y in ((-1, -3), (1, -3), (-1, -1), (1, -1), (-2, -2), (2, -2), (0, -3), (0, -1)):
-        b.cube((x, y, 14.35), (1.05, 1.05, 0.9), "basalt")
+        b.cube((x, y, 14.45), (1.05, 1.05, 1.1), "met")
     b.cube((0, -2, 14.2), (2.6, 1.7, 0.45), "detailLava")
     b.cube((0.2, -2.0, 15.2), (1.1, 1.0, 1.6), "detailLava", (0.0, 0.25, 0.2))
-    b.cube((0.6, -2.1, 16.2), (0.65, 0.65, 1.0), "detailFire", (0, 0.35, 0.4))
-    b.cube((-0.8, -1.7, 15.0), (0.6, 0.6, 1.1), "detailFire", (0, -0.35, 0))
+    b.cube((0.6, -2.1, 16.4), (0.8, 0.8, 1.2), "detailFire", (0, 0.35, 0.4))
+    b.cube((-0.9, -1.7, 15.4), (0.75, 0.75, 1.5), "detailFire", (0, -0.35, 0))
+    b.cube((0.0, -3.0, 17.3), (1.0, 1.0, 1.0), "metD", (0.5, 0.5, 0.2))
+    b.cube((-0.9, -3.8, 18.1), (0.7, 0.7, 0.7), "met", (0.3, 0.6, 0.5))
     for c, sz in (((1.75, -3.4, 14.0), (0.9, 0.9, 0.4)), ((-2.6, -1.6, 13.3), (0.6, 0.9, 1.9)), ((-2.62, -1.6, 12.2), (1.5, 0.9, 0.4)),
                   ((-3.6, -1.6, 11.3), (0.45, 0.8, 1.9)), ((2.62, -3.0, 13.0), (0.55, 0.8, 1.6)), ((3.55, -3.0, 11.2), (0.45, 0.8, 2.0)),
                   ((0.5, 0.62, 12.4), (0.8, 0.45, 2.4)), ((0.9, 1.62, 10.6), (0.7, 0.45, 1.9))):
@@ -972,7 +988,7 @@ def magma_rex():
     j.box((-1, 1), (3, 7), 7, "basalt")
     j.cube((0, 6.2, 9.05), (2.2, 4.6, 0.2), "detailLava")
     for s in (-1, 1):
-        j.shard((s * 2.55, 8.8, 8.6), (s * 0.12, 0.18, 1), 2.9, 0.95, "bone", "boneD")
+        j.shard((s * 2.55, 8.9, 8.5), (s * 0.3, 0.45, 1), 1.9, 0.95, "bone", "boneD")
         j.cube((s * 2.62, 6.4, 9.05), (0.45, 0.55, 1.0), "bone")
         j.cube((s * 1.2, 9.55, 7.7), (0.45, 0.2, 1.7 if s > 0 else 1.1), "detailLava")
     t = d("Tail")
@@ -1003,11 +1019,11 @@ def crystal_spino():
     b.rbox((-2, 2), (-4, 1), (2, 4), skin)
     belly(b, "mint", 1, z=2)
     cols = ("aqua", "rose", "aqua", "lilac", "aqua", "rose", "aqua")
-    heights = (2.0, 2.9, 3.6, 4.3, 3.7, 3.0, 2.0)
+    heights = (2.6, 3.9, 5.0, 5.9, 5.1, 4.0, 2.7)
     for n, (col, l) in enumerate(zip(cols, heights)):
         y = -4.0 + n * 0.9
         lean = -0.55 + n * 0.15
-        b.shard((0, y, 4.6), (0, lean, 1), l + 0.6, 1.25, col, "white" if n == 3 else None, 3, 0.75)
+        b.shard((0, y, 4.6), (0, lean, 1), l + 0.6, 1.5, col, "white" if n % 2 else None, 3, 0.7)
     for s in (-1, 1):
         for y, l, col in ((-3.0, 1.8, "rose"), (-1.4, 2.3, "lilac"), (0.2, 1.7, "rose")):
             b.shard((s * 1.7, y, 4.5), (s * 0.6, -0.35, 1), l, 0.8, col, steps=2)
@@ -1022,8 +1038,8 @@ def crystal_spino():
     belly(h, "mint", 0, z=3)
     for s in (-1, 1):
         eye(h, s, 2.5, 5.5, 3.7, 1.3, 1.5, "detailCyan", "cvioletD", 1.8, 0.34)
-        h.shard((s * 1.8, 3.0, 5.2), (s * 0.55, -1, 0.7), 3.2, 1.0, "aqua", "white", 3)
-        h.shard((s * 2.3, 3.0, 4.0), (s * 0.9, -0.85, 0.1), 2.2, 0.8, "rose", steps=2)
+        h.shard((s * 1.6, 3.0, 5.2), (s * 0.3, -1, 0.8), 3.0, 1.0, "aqua", "white", 3)
+        h.shard((s * 2.2, 3.0, 4.0), (s * 0.5, -1, 0.1), 2.0, 0.8, "rose", steps=2)
     h.shard((0, 3.4, 5.8), (0, -0.5, 1), 2.6, 1.0, "rose", "white", 3)
     teeth(h, 1.25, 6.2, 9.0, 3, 5, 0.34, 0.65, False, "white")
     j = d("Jaw")
@@ -1104,7 +1120,7 @@ def obsidian_trike():
 
 def void_titan():
     """A cyclops torn out of space: one great eye, a broken portal ring and pieces of void floating about."""
-    d = Dino("VoidTitan", 0.75)
+    d = Dino("VoidTitan")
     skin = blot("void", "voidD", 0.08, 0.45)
     b = d("Body")
     b.rbox((-2, 2), (-5, 0), (4, 7), skin)
@@ -1146,7 +1162,7 @@ def void_titan():
     j = d("Jaw")
     jaw(j, 2, 2, 4, 8, "voidD", False)
     for x in (-1.9, -0.95, 0, 0.95, 1.9):
-        j.cube((x, 4.55, 9.25), (0.42, 0.34, 0.9 if x % 1.9 == 0 else 0.6), "lilac", shade=2)
+        j.cube((x, 4.55, 9.0), (0.42, 0.34, 0.9 if x % 1.9 == 0 else 0.6), "lilac", shade=2)
     for x, l in ((-1.5, 1.6), (-0.5, 2.4), (0.6, 2.0), (1.6, 1.4)):
         j.chain([(x, 4.0, 7.8 - n * 0.55) for n in range(int(l / 0.55) + 1)], [0.6 - n * 0.07 for n in range(int(l / 0.55) + 1)], ["void", "lilac"])
     t = d("Tail")
@@ -1199,7 +1215,7 @@ def astral_ptero():
         b.cube((s * 2.55, 0.2, 3.8), (0.2, 0.45, 0.45), "white")
     b.cube((0, 0.6, 6.55), (4.2, 2.0, 0.55), "gold")
     h = d("Head")
-    h.box((-1, 1), (0, 1), (6, 7), skin)
+    h.box((-1, 1), (-2, 1), (6, 8), skin)
     h.rbox((-2, 2), (0, 3), (7, 9), skin)
     h.box((-1, 1), (4, 6), 7, "nebula")
     h.box(0, (4, 5), 8, "nebula")
@@ -1226,6 +1242,7 @@ def astral_ptero():
         t.shard((x, -10.2, z), (x * 0.2, -1, 0.3 if x == 0 else -0.05), l, 0.8, col, "white", 3, 0.5)
     for n, s in (("L", -1), ("R", 1)):
         star_wing(d("Wing" + n), s)
+        d("Wing" + n).cube((s * 2.2, -0.9, 5.6), (2.4, 2.2, 2.6), "astral")  # shoulder
         leg = d("Leg" + n)
         leg.rbox(side(s, 1, 2), (-2, 0), (2, 3), skin, 3)
         leg.box(s * 2, (-1, -1), 1, "astralD")
@@ -1240,24 +1257,25 @@ def astral_ptero():
 # ------------------------------------------------------------------ Celestial
 def angel_wing(w, s):
     """Layered feathers rising from the shoulder: white flight feathers tipped with gold, blue and gold coverts."""
+    w.cube((s * 1.7, -2.2, 8.0), (2.8, 1.5, 3.0), "pearl")  # root, into the shoulder
     arm_pts = [(2.6, 8.4), (3.6, 9.6), (4.7, 10.7), (5.8, 11.6), (6.8, 12.3)]
     for n, (x, z) in enumerate(arm_pts):
         w.cube((s * x, -2.2 - n * 0.12, z), (1.5, 1.1, 1.3), "pearl", (0, -s * 0.7, 0))
         w.cube((s * x, -1.6 - n * 0.12, z), (1.2, 0.4, 0.8), "gold", (0, -s * 0.7, 0))
-    for n, (x, z, ang, l) in enumerate(((3.0, 8.3, -82, 3.4), (3.9, 9.2, -64, 4.0), (4.8, 10.2, -46, 4.4), (5.6, 11.0, -28, 4.6), (6.4, 11.7, -10, 4.4),
-                                        (7.0, 12.4, 10, 3.9), (7.0, 13.0, 34, 3.2))):
+    for n, (x, z, ang, l) in enumerate(((2.8, 8.2, -82, 3.3), (3.5, 8.9, -70, 3.7), (4.3, 9.7, -58, 4.0), (5.0, 10.5, -46, 4.2), (5.6, 11.2, -34, 4.1),
+                                        (6.1, 11.8, -20, 3.7), (6.4, 12.4, -4, 3.2), (6.4, 13.0, 18, 2.8))):
         a = math.radians(ang)
         v = V((s * math.cos(a), -0.12, math.sin(a)))
         base = V((s * x, -2.5 - n * 0.08 - (n % 2) * 0.12, z))
         rot = v.to_track_quat("Z", "Y").to_matrix()
-        w.cube(base + v * l * 0.42, (1.25, 0.34, l * 0.84), "pearl" if n % 2 else "pearlD", rot)
-        w.cube(base + v * (l * 0.84 + 0.45), (0.9, 0.36, 1.0), "gold", rot)
-        w.cube(base + v * l * 0.22 + V((0, 0.3, 0)), (1.05, 0.34, l * 0.44), "skyA" if n % 2 else "cloudW", rot)
+        w.cube(base + v * l * 0.42, (1.75, 0.34, l * 0.84), "pearl" if n % 2 else "pearlD", rot)
+        w.cube(base + v * (l * 0.84 + 0.4), (1.2, 0.36, 0.9), "gold", rot)
+        w.cube(base + v * l * 0.22 + V((0, 0.3, 0)), (1.45, 0.34, l * 0.44), "skyA" if n % 2 else "cloudW", rot)
 
 
 def celestial_titan():
     """The rarest: a pearl titan in gold, with a sun halo, angel wings and a little sky of its own."""
-    d = Dino("CelestialTitan", 0.75)
+    d = Dino("CelestialTitan")
     skin = blot("pearl", "pearlD", 0.3, 0.5)
     b = d("Body")
     b.rbox((-2, 2), (-5, 0), (4, 7), skin)
@@ -1342,11 +1360,19 @@ def meteor_rex():
     b.rbox((-3, 3), (-4, 2), (4, 9), skin)
     belly(b, "met", 2, z=4, y=(1, 4, 8))
 
+    for x, y, z, sx, sy, sz, tilt in ((-2.2, -2.6, 10.2, 2.4, 2.6, 1.5, 0.35), (2.3, -1.2, 10.1, 2.2, 2.4, 1.7, -0.3), (-2.5, 0.6, 9.9, 1.9, 1.9, 1.4, 0.25)):
+        b.cube((x, y, z - 0.55), (sx * 0.85, sy * 0.85, 0.5), "detailPink", (0.1, tilt, tilt))
+        b.cube((x, y, z), (sx, sy, sz), "metD", (0.1, tilt, tilt))
+        b.cube((x * 1.05, y + 0.2, z + sz * 0.5), (sx * 0.55, sy * 0.55, 0.6), "met", (0.2, tilt * 1.4, -tilt))
+
     def crater(p, x, y, z, s, r=1.6, glow="detailPink"):
         p.cube((x + s * 0.12, y, z), (0.4, r, r), "crustD")
-        p.cube((x + s * 0.28, y, z), (0.2, r * 0.5, r * 0.5), glow)
-        for dy, dz, ly, lz in ((0, r * 0.62, r * 1.25, r * 0.3), (0, -r * 0.62, r * 1.25, r * 0.3), (r * 0.62, 0, r * 0.3, r * 1.0), (-r * 0.62, 0, r * 0.3, r * 1.0)):
-            p.cube((x + s * 0.22, y + dy, z + dz), (0.62, ly, lz), "met")
+        p.cube((x + s * 0.28, y, z), (0.24, r * 0.55, r * 0.55), glow, (0.785, 0, 0))
+        for n in range(7):  # a broken rim of rock lumps, not a neat frame
+            a = n * 2 * math.pi / 7 + y
+            q = r * (0.36 + 0.14 * ((n * 3) % 4) / 3)
+            p.cube((x + s * (0.22 + 0.08 * (n % 2)), y + math.cos(a) * r * 0.66, z + math.sin(a) * r * 0.66),
+                   (0.55 + 0.2 * (n % 3 == 0), q * 1.25, q), ("met", "metD", "crust")[n % 3], (a + 0.4, 0, 0))
     for s in (-1, 1):
         crater(b, s * 3.5, -2.4, 7.4, s, 1.8)
         crater(b, s * 3.5, 0.4, 5.8, s, 1.4)
@@ -1412,7 +1438,7 @@ def mount_raptor():
     b.rbox((-2, 2), (-3, 2), (3, 4), skin, 3)
     b.box((-1, 1), (-3, 2), 5, skin)
     belly(b, "cream", 1, z=3, y=(1, 3, 4))
-    saddle(b, seat, -1.7, 1.5, 3.2, d.cell, "red", "yellow", 1.7)
+    saddle(b, seat, -1.7, 1.5, 3.2, d.cell, 6, "red", "yellow", 1.7)
     b.cube((0, -2.6, 6.0), (5.3, 0.45, 0.4), "yellow")
     h = d("Head")
     h.box((-1, 1), (2, 3), (4, 6), skin)
@@ -1430,7 +1456,7 @@ def mount_raptor():
     h.cube((0, 6.2, 8.0), (3.45, 0.5, 0.35), "leatherD")
     teeth(h, 1.3, 6.0, 7.3, 7, 3, 0.36, 0.55)
     for y, z, l, col in ((3.6, 9.8, 3.0, "red"), (2.8, 9.2, 3.2, "orange"), (2.4, 8.0, 3.0, "yellow"), (2.0, 6.8, 2.7, "red"), (1.8, 5.8, 2.2, "orange")):
-        h.shard((0, y + 0.4, z - 0.6), (0, -1, 0.62), l, 0.95, col, "yellow" if col != "yellow" else "red", 3, 0.75)
+        h.shard((0, y + 1.6, z - 0.6), (0, -0.75, 0.66), l * 0.9, 0.95, col, "yellow" if col != "yellow" else "red", 3, 0.75)
     jaw(d("Jaw"), 1, 3, 7, 6, "cream", False)
     rein(b, [(1.75, 2.4, 6.1), (1.7, 1.6, seat / d.cell - 0.25)])
     rein(b, [(-1.75, 2.4, 6.1), (-1.7, 1.6, seat / d.cell - 0.25)])
@@ -1461,7 +1487,7 @@ def mount_trike():
     b = d("Body")
     b.rbox((-3, 3), (-4, 1), (2, 5), skin)
     belly(b, "cream", 2, z=2)
-    saddle(b, seat, -2.0, 0.8, 4.2, d.cell, "red", "cream", 2.6)
+    saddle(b, seat, -2.0, 0.8, 4.2, d.cell, 6, "red", "cream", 2.6)
     for s in (-1, 1):
         b.cube((s * 4.0, -3.4, 4.2), (1.1, 1.9, 2.0), "leather")
         b.cube((s * 4.1, -3.4, 5.25), (1.3, 2.1, 0.5), "leatherD")
@@ -1512,9 +1538,9 @@ def mount_ptero():
     skin = blot("tang", "tangD", 0.3)
     seat = SEATS[d.name]
     b = d("Body")
-    b.rbox((-2, 2), (-2, 2), (2, 3), skin, 3)
-    belly(b, "cream", 1, z=2, y=(1, 2, 3))
-    saddle(b, seat, -1.5, 1.3, 3.0, d.cell, "skyD", "cream", 1.2)
+    b.rbox((-2, 2), (-2, 2), (2, 4), skin)
+    belly(b, "cream", 1, z=2, y=(1, 2, 4))
+    saddle(b, seat, -1.5, 1.3, 3.0, d.cell, 5, "skyD", "cream", 1.2)
     for s in (-1, 1):
         b.cube((s * 2.0, -2.2, 3.4), (1.2, 1.8, 1.2), "cream")
         b.cube((s * 2.0, -2.2, 3.4), (1.35, 0.45, 1.35), "leatherD")
@@ -1523,16 +1549,15 @@ def mount_ptero():
     h.box((-1, 1), (3, 4), (5, 5), skin)
     h.rbox((-2, 2), (3, 5), (5, 7), skin, 3)
     h.box((-1, 1), (6, 7), 5, "cream")
-    h.box(0, (8, 8), 5, "skyA")
-    h.cube((0, 9.0, 5.25), (0.55, 1.2, 0.45), "skyD")
+    h.cube((0, 8.0, 5.45), (0.75, 1.3, 0.55), "skyA")
     h.box(0, 6, 6, "cream")
     for s in (-1, 1):
         eye(h, s, 2.5, 5.5, 5.4, 1.25, 1.45, "skyA", "tangD", 1.8, 0.24)
         rein(h, [(s * 1.6, 6.5, 5.3), (s * 2.3, 4.6, 4.4), (s * 1.6, 2.6, 4.3)])
         h.cube((s * 1.6, 6.6, 5.3), (0.45, 0.6, 0.6), "gold")
-    for n, (y, z, ly, lz, col) in enumerate(((3.2, 8.2, 1.5, 1.4, "skyD"), (2.0, 8.3, 1.4, 1.9, "cream"), (0.9, 8.3, 1.3, 2.2, "skyA"), (-0.1, 8.3, 1.2, 1.7, "cream"), (-1.0, 8.4, 1.1, 1.1, "skyD"))):
+    for n, (y, z, ly, lz, col) in enumerate(((3.6, 9.2, 1.3, 2.4, "skyD"), (2.7, 9.9, 1.2, 3.0, "cream"), (1.9, 10.2, 1.1, 3.0, "skyA"), (1.2, 10.3, 1.0, 2.4, "cream"), (0.6, 10.3, 0.9, 1.6, "skyD"))):
         h.cube((0, y + 0.4, z - lz / 2 + 0.55 - (0 if y > 1 else 0.0)), (0.6, ly, lz), col, (-0.2, 0, 0))
-    h.cube((0, 2.8, 7.9), (0.85, 3.0, 0.6), "tangD", (-0.1, 0, 0))
+    h.cube((0, 2.6, 8.6), (0.85, 2.4, 1.6), "tangD", (-0.3, 0, 0))
     jaw(d("Jaw"), 1, 3, 6, 4, "cream", False, tongue=False)
     d("Jaw").box(0, 7, 4, "cream")
     d("Jaw").cube((0, 5.0, 5.0), (2.4, 3.2, 0.2), "red")
@@ -1542,13 +1567,13 @@ def mount_ptero():
     segs(t, [(1, -4, -2, 2, 3), (0, -7, -4, 3, 3)], skin)
     for k, col in enumerate(("skyD", "cream", "skyA", "cream", "skyD")):
         a = (k - 2) * 0.34
-        t.cube((math.sin(a) * 1.6, -7.6 - (0.45 if k == 2 else 0), 3.8 + (2 - abs(k - 2)) * 0.15), (0.75, 2.4, 0.35), col, (-0.22, 0, a))
+        t.cube((math.sin(a) * 1.6, -7.55 - (0.45 if k == 2 else 0), 3.8 + (2 - abs(k - 2)) * 0.15), (0.75, 2.4, 0.35), col, (-0.22, 0, a))
     for n, s in (("L", -1), ("R", 1)):
         w = d("Wing" + n)
-        stripes = ("cream", "skyA", "skyD", "skyA", "cream", "tang")
-        cols = [(2.2, -2.6, 1.6), (3.3, -1.8, 2.0), (4.4, -3.0, 2.1), (5.5, -2.0, 2.0), (6.6, -3.0, 1.6), (7.5, -1.6, 0.9)]
+        stripes = ("cream", "skyA", "skyD", "skyA", "cream", "skyA", "tang")
+        cols = [(2.2, -2.6, 1.6), (3.3, -1.8, 2.0), (4.4, -3.0, 2.1), (5.5, -2.0, 2.0), (6.6, -3.2, 1.9), (7.7, -1.9, 1.6), (8.8, -2.2, 0.9)]
         for k, (x, y0, y1) in enumerate(cols):
-            z = 3.5 + k * 0.28
+            z = 3.8 + k * 0.3
             rot = (0, -s * 0.25, 0)
             w.cube((s * x, (y0 + y1) / 2, z), (1.2, y1 - y0, 0.4), stripes[k], rot)
             w.cube((s * x, y1, z + 0.1), (1.22, 0.85, 0.75), "tang", rot)
@@ -1573,7 +1598,7 @@ def mount_infernal():
     b = d("Body")
     b.rbox((-3, 3), (-4, 2), (4, 7), skin)
     belly(b, "basalt", 2, z=4, y=(1, 4, 6))
-    saddle(b, seat, -2.2, 1.0, 4.4, d.cell, "red", "gold", 2.4)
+    saddle(b, seat, -2.2, 1.0, 4.4, d.cell, 8, "red", "gold", 2.4)
     for s in (-1, 1):
         for y, z, ly, lz in ((-3.6, 6.8, 0.45, 2.0), (-3.0, 5.9, 1.3, 0.4), (1.9, 6.4, 0.45, 2.2), (1.2, 5.3, 1.6, 0.4)):
             b.cube((s * 3.53, y, z), (0.16, ly, lz), "detailLava")
@@ -1597,14 +1622,14 @@ def mount_infernal():
         h.shard((s * 4.6, 4.3, 15.1), (s * 0.05, 0.75, 0.8), 2.5, 0.85, "detailLava", "detailFire", 3)
         h.shard((s * 3.2, 4.0, 10.6), (s * 0.85, -0.6, -0.05), 2.2, 1.0, "basalt", "orange", 3)
         h.cube((s * 3.55, 5.4, 10.5), (0.16, 2.2, 0.35), "detailLava")
-        rein(h, [(s * 2.7, 9.2, 10.6), (s * 3.7, 6.0, 9.2), (s * 3.0, 3.0, 9.4)], "red", 0.4)
+        rein(h, [(s * 2.7, 9.2, 10.6), (s * 3.7, 6.0, 9.2), (s * 3.0, 3.0, 8.4)], "red", 0.4)
         h.cube((s * 2.65, 9.3, 10.6), (0.45, 0.7, 0.7), "steel")
     nostrils(h, 1.1, 10.55, 11.45, 0.55)
     teeth(h, 2.35, 8.0, 10.1, 10, 4, 0.55, 0.95)
     for y, z, l in ((3.0, 13.4, 3.0), (2.4, 11.8, 3.2), (2.0, 10.0, 3.0), (2.0, 8.6, 2.0)):
-        h.shard((0, y, z - 0.3), (0, -0.85, 0.75), l, 1.7, "orange", "detailFire", 3, 0.6)
+        h.shard((0, y + 1.4, z - 0.3), (0, -0.65, 0.8), l, 1.7, "orange", "detailFire", 3, 0.6)
         for s in (-1, 1):
-            h.shard((s * 1.4, y + 0.2, z - 0.9), (s * 0.3, -0.95, 0.6), l * 0.6, 1.1, "red", "orange", 3, 0.6)
+            h.shard((s * 1.4, y + 1.6, z - 0.9), (s * 0.3, -0.75, 0.65), l * 0.6, 1.1, "red", "orange", 3, 0.6)
     j = d("Jaw")
     jaw(j, 2, 4, 10, 9, "charD", True, 0.6)
     j.box((-1, 1), (4, 8), 8, "basalt")
@@ -1612,7 +1637,7 @@ def mount_infernal():
     for x in (-0.9, 0.9):
         j.shard((x, 9.4, 8.2), (x * 0.1, 0.2, -1), 1.5, 0.8, "iron", "steel", 2)
     for s in (-1, 1):
-        rein(b, [(s * 3.0, 3.0, 9.4), (s * 2.0, 1.1, top - 0.25)], "red", 0.4)
+        rein(b, [(s * 3.0, 3.0, 8.4), (s * 2.0, 1.1, top - 0.4)], "red", 0.4)
     t = d("Tail")
     segs(t, [(2, -6, -3, 4, 7), (1, -8, -6, 4, 6), (1, -10, -8, 5, 6), (0, -11, -10, 6, 7)], skin)
     for y, z, l in ((-4.4, 7.8, 2.4), (-6.6, 6.8, 2.2), (-8.6, 6.8, 2.0)):
@@ -1721,6 +1746,15 @@ def build_preview(kit, name, fn, pose=None):
     return root, meshes
 
 
+# the furthest DinoMoves pushes a joint: leg lead 0.9 rad, jaw 0.85, wing 1.2
+LIMITS = (
+    ("up", {"LegFL": [("X", 50)], "LegFR": [("X", 50)], "LegL": [("X", 50)], "LegR": [("X", -50)], "LegBL": [("X", -50)], "LegBR": [("X", -50)],
+            "Jaw": [("X", -49)], "WingL": [("Y", 69)], "WingR": [("Y", -69)], "Tail": [("Z", 35)]}),
+    ("down", {"LegFL": [("X", -50)], "LegFR": [("X", -50)], "LegL": [("X", -50)], "LegR": [("X", 50)], "LegBL": [("X", 50)], "LegBR": [("X", 50)],
+              "Head": [("X", 30), ("Z", 30)], "Jaw": [("X", -49)], "WingL": [("Y", -55)], "WingR": [("Y", 55)], "Tail": [("Z", -35)]}),
+)
+
+
 def drop(root):
     for ob in list(root.children_recursive) + [root]:
         bpy.data.objects.remove(ob)
@@ -1790,13 +1824,14 @@ def preview(mode, out, ids):
     kit = Kit("Dinos", EXTRA, USE)
     stage = Kit("DinoStage", None, ["grassA", "grassB", "shirt", "skin", "pants"])
     chosen = [(n, f) for n, f in SPECIES if not ids or n in ids]
-    if mode == "pose":
-        jobs = [(n, f, tag, pose) for n, f in chosen for tag, pose in (("rest", None),) + POSES]
+    poses = LIMITS if mode == "limit" else POSES
+    if mode in ("pose", "limit"):
+        jobs = [(n, f, tag, pose) for n, f in chosen for tag, pose in (("rest", None),) + poses]
         cols, per = 3, 12
     else:
         jobs = [(n, f, "", None) for n, f in chosen]
         cols, per = 3, 6
-    px = 640 if mode != "pose" else 520
+    px = 640 if mode not in ("pose", "limit") else 520
     for page in range(0, len(jobs), per):
         group = jobs[page:page + per]
         big = max(max(OLD[n][0], OLD[n][1] * 1.1, OLD[n][2]) for n, *_ in group)
@@ -1804,13 +1839,15 @@ def preview(mode, out, ids):
         for k, (name, fn, tag, pose) in enumerate(group):
             root, _ = build_preview(kit, name, fn, pose)
             # sheets scale each picture to its row's biggest; a pose row fits its own dino
-            size = max(OLD[name][0], OLD[name][1] * 1.1, OLD[name][2]) if mode == "pose" else big
-            turn = {"front": math.radians(180 - 36), "side": math.radians(-90), "back": math.radians(36), "pose": math.radians(-60), "face": math.radians(180)}[mode]
+            size = max(OLD[name][0], OLD[name][1] * 1.1, OLD[name][2]) if mode in ("pose", "limit") else big
+            turn = {"front": math.radians(180 - 36), "side": math.radians(-90), "back": math.radians(36), "pose": math.radians(-60), "limit": math.radians(-60), "face": math.radians(180)}[mode]
             root.rotation_euler = (0, 0, turn)
-            scale = size * 1.22
-            extra = [root, floor(stage, size * 0.62)]
-            if k == 0 and mode != "pose":
-                man = dummy(stage, (-size * 0.48, -size * 0.2, 0), 0.2)
+            scale = size * (1.12 if mode in ("pose", "limit") else 1.2)
+            extra = [root, floor(stage, size * 0.75)]
+            if k == 0 and mode not in ("pose", "limit"):
+                scale += 4.6
+                root.location = (2.3, 0, 0)
+                man = dummy(stage, (-scale * 0.5 + 2.3, 0, 0), math.pi + 0.2)
                 extra.append(man)
             made = text(name.replace("_", " ") + (f"  {tag}" if tag else ""), scale * 0.05, (0, -size * 0.55, scale * 0.015), "FFFFFF")
             path = os.path.join(out, f"_tile{k}.png")
@@ -1856,4 +1893,5 @@ def main():
         preview(mode, args[1], args[2:])
 
 
-main()
+if __name__ == "__main__":
+    main()
