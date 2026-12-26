@@ -18,33 +18,34 @@ SCRATCH = "C:/Users/Ibrah/AppData/Local/Temp/claude/s/592978864723/scratchpad/re
 
 EXTRA = {
     # 1 Amber Meadow (with the common rockA, rockB, rockRim, rockPit and amber)
-    "a1Crys": ("crystal", "FFA51F", "glow"), "a1Amber": ("crystal", "FF9512"), "a1Honey": ("crystal", "FFAB1E"), "a1Earth": ("stud", "A8632A"),
+    "a1Crys": ("crystal", "FFD23A", "glow"), "a1Amber": ("crystal", "F07C0A"), "a1Honey": ("crystal", "FFA018"), "a1Earth": ("stud", "A8632A"),
     # 2 Tar Pits
     "t2A": ("rock", "8F5C66"), "t2B": ("rock", "784B5B"), "t2Rim": ("rock", "B98288"), "t2Tar": ("crystal", "31154A"),
     "t2Shine": ("crystal", "9A62C8"), "t2Glow": ("glow", "FF9420", "glow"), "t2Earth": ("rock", "8E5C40"),
     # 3 Fern Valley
-    "f3A": ("rock", "7D769C"), "f3B": ("rock", "696387"), "f3Rim": ("rock", "B3AACB"), "f3Pit": ("rock", "493F66"),
+    "f3A": ("rock", "6E3A58"), "f3B": ("rock", "5A2D4A"), "f3Rim": ("rock", "9C607C"), "f3Pit": ("rock", "321830"),
     "f3Moss": ("leaf", "66C934"), "f3Fern": ("leaf", "27A84A"), "f3Tip": ("leaf", "A9E845"), "f3Water": ("crystal", "3FC4FA"),
     "f3Glow": ("glow", "C4FF3C", "glow"), "f3Earth": ("rock", "8E5A30"),
     # 4 Volcano Ridge
     "v4A": ("rock", "66455F"), "v4B": ("rock", "523754"), "v4Rim": ("rock", "9C6B7E"), "v4Ash": ("rock", "BC5A48"),
     "v4Lava": ("glow", "FF5410", "glow"), "v4Hot": ("glow", "FFC41E", "glow"), "v4Earth": ("rock", "7C3A34"),
     # 5 Glacier Cavern
-    "g5A": ("rock", "5F70AC"), "g5B": ("rock", "4D5C96"), "g5Ice": ("crystal", "A6E6FF"), "g5Deep": ("crystal", "4FA8EE"),
+    "g5A": ("rock", "33408C"), "g5B": ("rock", "283270"), "g5Ice": ("crystal", "A6E6FF"), "g5Deep": ("crystal", "4FA8EE"),
     "g5Frost": ("tile", "EEFAFF"), "g5Glow": ("glow", "46F2FF", "glow"), "g5Dino": ("leaf", "35B36B"), "g5Belly": ("leaf", "D8F27A"),
     # 6 Meteor Crater
     "i6A": ("metal", "6F86A8"), "i6B": ("metal", "556B8E"), "i6Rim": ("metal", "B9CCE4"), "i6Pit": ("rock", "28305C"),
     "i6Steel": ("crystal", "D8E2F6"), "i6SteelB": ("crystal", "8C9AC8"), "i6Glow": ("glow", "2FF3FF", "glow"), "i6Earth": ("rock", "AC4E26"),
     # 7 Crystal Hollow
-    "c7A": ("rock", "8E6F9F"), "c7B": ("rock", "775B8E"), "c7Band": ("tile", "DCB6F2"), "c7Pink": ("crystal", "FF66C8"),
+    "c7A": ("rock", "1F5C6A"), "c7B": ("rock", "174A56"), "c7Band": ("rock", "3A8890"), "c7Pink": ("crystal", "FF66C8"),
     "c7Violet": ("crystal", "A656FF"), "c7Teal": ("crystal", "38DDE8"), "c7Glow": ("glow", "FF9AF2", "glow"), "c7Tip": ("crystal", "F0ADFF"),
     # 8 Obsidian Abyss
     "o8A": ("crystal", "4A2F82"), "o8B": ("crystal", "35276E"), "o8C": ("crystal", "2B478C"), "o8Edge": ("crystal", "A877F2"),
     "o8Rock": ("rock", "5B3F7C"), "o8Glow": ("glow", "EC38FF", "glow"),
     # 9 Bone Desert
-    "s9A": ("rock", "EDB86A"), "s9B": ("rock", "D6944B"), "s9C": ("rock", "B2663B"), "s9Rim": ("rock", "FBDC9E"),
-    "s9Pit": ("rock", "874632"), "s9Glow": ("glow", "36F0C2", "glow"),
+    "s9A": ("rock", "8C3A2A"), "s9B": ("rock", "782F26"), "s9C": ("rock", "622621"), "s9Rim": ("rock", "B05C3E"),
+    "s9Pit": ("rock", "3C1512"), "s9Glow": ("glow", "36F0C2", "glow"),
     "i6Rust": ("rock", "D9692B"),
+    "a1Deep": ("crystal", "DE640A"), "g5Rim": ("rock", "5E6EB6"), "g5Pit": ("rock", "1A1F48"), "c7Pit": ("rock", "0E2E3A"),
 }
 USE = ["rockA", "rockB", "rockRim", "rockPit", "amber", "bone", "boneD", "bark"]
 
@@ -230,10 +231,44 @@ def measure(parts):
     return glow / total, max(v[2] for v in verts), verts
 
 
+ROCK = {1: ("rockA", "rockB", "rockRim", "rockPit"), 3: ("f3A", "f3B", "f3Rim", "f3Pit"), 5: ("g5A", "g5B", "g5Rim", "g5Pit"),
+        7: ("c7A", "c7B", "c7Band", "c7Pit"), 9: ("s9A", "s9B", "s9C", "s9Rim", "s9Pit")}
+
+
+THEME = {7: ("c7Pink", "c7Teal", "c7Violet", "c7Tip", "c7Glow"), 9: ("bone", "boneD"), 3: ("f3Moss", "f3Fern", "f3Tip"), 5: ("g5Ice", "g5Deep", "g5Frost"), 1: ("a1Amber", "a1Honey", "a1Deep", "a1Crys", "amber")}
+
+
+def front_view(grids, rock, kit, theme=()):
+    """Shares of the front view that are rock, that glow and that are the theme, from the blocks seen from +Y."""
+    seen = {}
+    for gr in grids:
+        for q, mat in gr.v.cells.items():
+            w = gr.at(q) if gr.rot is None else gr.pos + gr.rot @ (V(q) * gr.cell)
+            h = gr.cell / 2
+            for i in range(math.floor((w.x - h) * 2), math.floor((w.x + h) * 2)):
+                for k in range(math.floor((w.z - h) * 2), math.floor((w.z + h) * 2)):
+                    if k >= 0 and w.y > seen.get((i, k), (-1e9, ""))[0]:
+                        seen[i, k] = (w.y, mat)
+    n = max(1, len(seen))
+    return (sum(m in rock for _, m in seen.values()) / n, sum(kit.is_glow(m) for _, m in seen.values()) / n,
+            sum(m in theme for _, m in seen.values()) / n)
+
+
+def wide_glow(grids, kit):
+    """How many places have a glowing patch three blocks wide both ways."""
+    found = 0
+    for gr in grids:
+        for n, _, _ in SIDES:
+            lit = {c for c, m in gr.v.cells.items() if kit.is_glow(m) and gr.exposed(c, n)}
+            u, v = [a for a in ((1, 0, 0), (0, 1, 0), (0, 0, 1)) if not any(x and y for x, y in zip(a, n))]
+            found += sum(all(tuple(c[d] + u[d] * i + v[d] * j for d in range(3)) in lit for i in range(3) for j in range(3)) for c in lit)
+    return found
+
+
 class BrightMesh(Mesh):
     def quad(self, pts, mat, shade=1, rect=(0, 0, 1, 1)):
-        if mat in ("a1Amber", "a1Honey"):
-            shade = 2
+        if mat in ("a1Amber", "a1Honey", "a1Deep"):
+            shade = 1
         super().quad(pts, mat, shade, rect)
 
 
@@ -283,7 +318,15 @@ class Builder:
         flag = ""
         if tris > 6000:
             flag += " TRIANGLES"
-        if glow > (0.25 if self.stage == 1 else 0.155):
+        if self.stage in ROCK:
+            rock, lit, theme = front_view(grids, ROCK[self.stage], self.g.kit, THEME.get(self.stage, ()))
+            flag += f" front: rock {rock * 100:.0f}% glow {lit * 100:.1f}% theme {theme * 100:.0f}%"
+            wide = wide_glow(grids, self.g.kit)
+            if wide:
+                flag += f" WIDEGLOW {wide}"
+            if rock < 0.66:
+                flag += " LOWROCK"
+        if glow > (0.085 if self.stage == 1 else 0.155):
             flag += " GLOW"
         if not any(k for k in m.parts):
             flag += " NOGLOW"
@@ -325,6 +368,35 @@ def chips(spots, mat, tile=1.25):
     return add
 
 
+def thin(g, cells, mat):
+    """Paints a line, leaving out any block that would close a two by two patch."""
+    for c in cells:
+        def lit(*steps, c=c):
+            q = tuple(c[d] + sum(s[d] for s in steps) for d in range(3))
+            return g.v.cells.get(q) == mat
+        axes = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+        square = False
+        for n, u in enumerate(axes):
+            for v in axes[n + 1:]:
+                for i in (-1, 1):
+                    for j in (-1, 1):
+                        a, b = tuple(i * x for x in u), tuple(j * x for x in v)
+                        square = square or (lit(a) and lit(b) and lit(a, b))
+        if not square:
+            g.v.cells[c] = mat
+
+
+def crack(g, origin, path, mat):
+    """A crack one block wide over the surface, through the (az, el) points as seen from origin."""
+    for (a0, e0), (a1, e1) in zip(path, path[1:]):
+        n = int(max(abs(a1 - a0), abs(e1 - e0)) / 2.5) + 1
+        for i in range(n + 1):
+            p = g.surf(origin, dirv(a0 + (a1 - a0) * i / n, e0 + (e1 - e0) * i / n))
+            c = (round(p.x / g.cell), round(p.y / g.cell), math.floor(p.z / g.cell))
+            if c in g.v.cells and not str(g.v.cells[c]).endswith("Pit"):
+                thin(g, [c], mat)
+
+
 # ------------------------------------------------------------------ 1 Amber Meadow (the test piece's four)
 def near_line(x, z, pts):
     best = 1e9
@@ -337,73 +409,79 @@ def near_line(x, z, pts):
 
 def stage1(b):
     body = ("rockA", "rockB")
-    g = Grid(seed=1)  # A: round, cratered, with glowing amber veins across the front
+    amber = mix("a1Amber", "a1Deep", "a1Honey", scale=0.24, seed=7)
+
+    def veins(g, lines, band=1.1, core=0.55):
+        near = lambda p: min(near_line(p.x, p.z, v) for v in lines)
+        g.paint(lambda p: p.y > 1.5 and near(p) < band, amber, surface=True)
+        thin(g, sorted((c for c in g.v.cells if g.at(c).y > 1.5 and near(g.at(c)) < core and any(g.exposed(c, n) for n, _, _ in SIDES)), key=lambda c: (c[0], c[2])), "a1Crys")
+
+    g = Grid(seed=1)  # A: round and cratered, with amber veins zigzagging across the front
     cells_ball(g, (0, 0, 6), (7.5, 7.5, 7.6), [((6.0, 4.1, 9), 2.9), ((-4.3, 6.2, 7), 2.7), ((0.5, -1, 13.8), 2.7), ((5.2, -5.6, 5), 2.6),
                                              ((-7.1, -2.3, 8), 2.7), ((-1.5, -7.3, 9.5), 2.8), ((2.8, 7.6, 3.6), 1.8, ), ((7.9, -0.6, 3.4), 1.6)],
-               "rockPit", 1, body=body, veins="amber")
-    veins = (((-10, 12.4), (-6, 9.4), (-3, 11), (0.6, 7.6), (3, 8.6), (5.4, 5.2), (10, 5.8)),
-             ((0.6, 7.6), (-1.2, 4.8), (1.2, 2.8), (-0.4, 0)), ((-3, 11), (-4.4, 14.2), (-1.6, 17.6)), ((3, 8.6), (3.4, 12), (6.4, 14.4)))
-    g.paint(lambda p: p.y > 1.5 and min(near_line(p.x, p.z, v) for v in veins) < 0.95,
-            lambda p: "amber" if wobble(p, 0.35, 4) > -0.05 else "a1Crys", surface=True)
-    b.finish("A", [g], ring=10.8)
+               "rockPit", 1, body=body)
+    veins(g, (((-10, 11.6), (-6, 9.4), (-3, 10.8), (0.6, 7.6), (3, 8.6), (5.4, 5.2), (10, 5.8)),
+              ((-3, 10.8), (-4.0, 12.8))))
+    b.finish("A", [g], radius=11.0, height=18.8, ring=10.8)
 
-    halves = []  # B: split open like a book, both amber faces turned to the front
+    halves = []  # B: split open like a book, a small amber heart in each dark half
     for side, seed in ((-1, 2), (1, 12)):
         h = Grid(1.25, seed, rot=Matrix.Rotation(math.radians(side * 11), 3, "Y") @ Matrix.Rotation(math.radians(-side * 55), 3, "Z"), pos=(side * 5.0, 0, 8.2 - (side > 0) * 0.6))
         h.add((-9, -9, -10), (9, 9, 10), lambda p, seed=seed, side=side: p.x * side >= -0.4
               and (p.x / 6.4) ** 2 + (p.y / 6.6) ** 2 + (p.z / 8.8) ** 2 <= 1 + 0.14 * wobble(p, 0.22, seed), mix("rockA", "rockB", seed=seed))
         h.pits((side * 2.4, 0, 0), [(side * 90, 22, 2.3), (side * 55, -8, 2.0), (side * 125, -5, 2.1), (side * 80, 62, 1.9)], "rockRim", "rockPit")
         face = lambda p: (p.y / 6.6) ** 2 + (p.z / 8.8) ** 2
-        h.paint(lambda p: abs(p.x) < 0.8, "rockRim")
-        h.paint(lambda p, f=face, k=seed: abs(p.x) < 0.8 and f(p) < 0.66 + wobble(p, 0.35, k + 9) * 0.3,
-                lambda p, k=seed: "a1Honey" if (w := wobble(p, 0.27, k + 3)) < -0.46 else "amber" if w < -0.02 else "a1Crys")
-        for c, m in list(h.v.cells.items()):  # a few facets stand proud of the cut
-            q = (c[0] - side, c[1], c[2])
-            if c[0] == 0 and m in ("a1Crys", "amber") and face(h.at(c)) < 0.34 and wobble(c, 0.5, seed) > 0.16:
-                h.v.cells[q] = m
+        cut = lambda p: abs(p.x) < 0.8
+        h.paint(cut, mix("rockA", "rockB", seed=seed + 1))
+        h.paint(lambda p, f=face, k=seed: cut(p) and f(p) < 0.62 + wobble(p, 0.4, k + 2) * 0.16, "rockRim")
+        heart = lambda p, f=face, k=seed, s=side: cut(p) and f(p + V((0, -s * 0.6, s * 0.8))) < 0.34 + wobble(p, 0.35, k + 9) * 0.3
+        h.paint(heart, amber)
+        lit = [c for c in h.v.cells if heart(h.at(c)) and abs(h.at(c).z + side * 0.8 - side * 1.15 * h.at(c).y - wobble(h.at(c), 0.5, 3) * 1.4) < 1.05]
+        thin(h, sorted(lit, key=lambda c: (c[1], c[2])), "a1Crys")
         halves.append(h)
-    b.finish("B", halves, radius=11.0, ring=11.6)
+    b.finish("B", halves, radius=11.0, height=16.7, ring=11.6)
 
     g = Grid(seed=3)  # C: egg-shaped and leaning, with amber crystals bursting out
     cells_ball(g, (0, 0, 7.4), (6.4, 6.4, 9.2), [((5.1, 3.4, 7), 2.6), ((-4.3, 4.5, 11), 2.4), ((-5.5, -2.5, 5), 2.5), ((1.9, -5.5, 12), 2.2), ((2.8, 5.3, 13.4), 1.7)],
                "a1Amber", 6, body=body)
     for c, mat in list(g.v.cells.items()):
-        if mat == "a1Amber" and wobble(c, 0.34, 9.0) > -0.24:
-            g.v.cells[c] = "amber"
+        if mat == "a1Amber":
+            g.v.cells[c] = amber(g.at(c))
+    crack(g, (0, 0, 9.8), ((8, -30), (-6, -12), (8, 2), (-2, 20)), "a1Crys")
     g.v.cells = {(i + round((k - 4) * 0.24), j, k): c for (i, j, k), c in g.v.cells.items()}
-    for (x, y, z), (dx, dy, dz), n in (((-4, 4, 6), (-0.6, 0.45, 0.66), 8), ((5, 0, 12), (0.7, -0.1, 0.7), 6), ((2, -5, 5), (0.2, -0.75, 0.6), 6), ((-2, -2, 12), (-0.55, -0.3, 0.78), 6)):
+    for (x, y, z), (dx, dy, dz), n in (((-4, 4, 6), (-0.6, 0.45, 0.66), 6), ((5, 0, 12), (0.7, -0.1, 0.7), 5), ((2, -5, 5), (0.2, -0.75, 0.6), 5), ((-2, -2, 12), (-0.55, -0.3, 0.78), 5)):
         for t in range(n):
             w = 1 if t < n - 3 else 0
             p = [round(x + dx * t), round(y + dy * t), round(z + dz * t)]
-            g.v.box(p, [q + w for q in p], "a1Honey" if t < 2 else "a1Crys")
-    b.finish("C", [g], ring=10)
+            g.v.box(p, [q + w for q in p], "a1Crys" if t >= n - 1 else "a1Honey" if t >= n - 4 else "a1Amber")
+    b.finish("C", [g], radius=9.6, height=21.2, ring=10)
 
-    g = Grid(seed=4)  # D: low and wide, a bowl heaped with amber under a fossil rib cage
-    cells_ball(g, (0, 0, 2.6), (8.5, 8, 6), [((7.6, 3.6, 4), 2.2), ((-6.2, 5.7, 3.6), 2.3), ((-7.4, -3.6, 4), 2.1), ((4.4, -7.1, 3.4), 2.2)], "rockPit", 4, body=body)
+    g = Grid(seed=4)  # D: a deep rock bowl holding a lump of amber under a few fossil ribs
+    cells_ball(g, (0, 0, 3.4), (8.5, 8, 6.8), [((7.6, 3.6, 5), 2.2), ((-6.2, 5.7, 4.2), 2.3), ((-7.4, -3.6, 5), 2.1), ((4.4, -7.1, 4.4), 2.2), ((0.6, 8.2, 3.2), 1.7)], "rockPit", 4, body=body)
     for i, j, k in list(g.v.cells):
-        if (i / 5.9) ** 2 + (j / 5.6) ** 2 + ((k - 9) / 5) ** 2 <= 1:
+        if (i / 4.4) ** 2 + (j / 4.2) ** 2 + ((k - 10.4) / 3.8) ** 2 <= 1:
             del g.v.cells[i, j, k]
-    gold = lambda c: "a1Honey" if (w := wobble(c, 0.3, 7.0)) < -0.42 else "amber" if w < 0.02 else "a1Crys"
-    g.v.fill((-6, -6, 4), (6, 6, 11), lambda i, j, k: (i / 5.6) ** 2 + (j / 5.3) ** 2 + ((k - 6.2) / 4.9) ** 2 <= 1,
-             lambda i, j, k: gold((i, j, k)))
-    for x, y, top in ((-2, 3, 13), (2, 1, 12), (3, 4, 11)):  # points of amber standing out of the heap
-        g.v.box((x, y, 8), (x, y, top), "a1Crys")
-        g.v.box((x - 1, y, 8), (x, y, top - 2), "amber")
-    for i, top, low in ((-4, 7, 4), (-3, 7, 5), (0, 8, 3), (1, 8, 5), (4, 7, 4)):  # drips over the front
+    g.v.fill((-5, -5, 4), (5, 5, 12), lambda i, j, k: (i / 4.2) ** 2 + (j / 4.0) ** 2 + ((k - 7.6) / 4.0) ** 2 <= 1,
+             lambda i, j, k: amber(g.at((i, j, k))))
+    for x, y in ((-2, 3), (2, 2), (3, -2), (-1, -3), (0, 4)):  # bright flecks in the amber
+        top = max(k for i, j, k in g.v.cells if i == x and j == y)
+        g.v.cells[x, y, top] = "a1Crys"
+    for i, top, low in ((-2, 8, 6), (2, 9, 5)):  # drips over the front
         for k in range(top, low - 1, -1):
             js = [j for a, j, c in g.v.cells if a == i and c == k]
             if js:
-                g.v.cells[i, max(js) + 1, k] = "a1Crys" if k > low else "amber"
-    for j in (-4, -1, 2, 5):
+                g.v.cells[i, max(js) + 1, k] = "a1Amber" if k > low else "a1Crys"
+    crack(g, (0, 0, 6), ((-40, -28), (-22, -8), (-34, 10), (-22, 26)), "a1Crys")
+    for j in (-3, 3):
         for s in (-1, 1):
             for t in range(16):
                 a = math.pi * 0.5 * t / 15
-                g.v.cells[round(s * 6.4 * math.cos(a)), j, round(5 + 7.4 * math.sin(a))] = "bone" if t % 5 else "boneD"
-    g.v.box((0, -6, 12), (0, 6, 13), "bone")
-    g.v.box((-1, 6, 11), (1, 9, 13), "bone")
-    g.v.cells[-1, 9, 13] = g.v.cells[1, 9, 13] = "rockPit"
-    b.finish("D", [g], ring=11.6)
-    b.rubble(body, "amber")
+                g.v.cells[round(s * 6.4 * math.cos(a)), j, round(6 + 6.4 * math.sin(a))] = "bone" if t % 5 else "boneD"
+    g.v.box((0, -5, 12), (0, 5, 13), "boneD")
+    g.v.box((-1, 5, 11), (1, 7, 13), "bone")
+    g.v.cells[-1, 7, 13] = g.v.cells[1, 7, 13] = "rockPit"
+    b.finish("D", [g], radius=11.0, height=17.5, ring=11.6)
+    b.rubble(body, "a1Crys")
 
 
 # ------------------------------------------------------------------ 2 Tar Pits
@@ -548,92 +626,66 @@ def frond(g, base, az, length, rise, mat="f3Fern", tip="f3Tip", wide=2.9):
 
 def stage3(b):
     body = mix("f3A", "f3B", seed=3)
-    moss = lambda thr, seed: (lambda p: wobble(p, 0.17, seed) > thr)
 
-    g = Grid(seed=31)  # A: a mossy boulder split down the middle, ferns bursting out of the cleft
-    g.ball((0, 0, 5.8), (9.6, 8.2, 8.8), body, 0.09)
-    gap = lambda p: abs(p.x - (p.z - 6) * 0.1 - wobble(p, 0.3, 2) * 0.8)
-    g.remove(lambda p: gap(p) < max(0.0, (p.z - 3.2) * 0.34))
-    g.pits((-4, 0, 6), [(-30, 5, 2.4), (-95, 30, 2.2), (-150, 10, 2.4)], "f3Rim", "f3Pit")
-    g.pits((4, 0, 6), [(38, -6, 2.6), (100, 30, 2.0), (140, 5, 2.4)], "f3Rim", "f3Pit")
-    g.paint(lambda p: gap(p) < max(0.0, (p.z - 3.2) * 0.34) + 1.1 and p.z < 9.5 and abs(p.y) < 6.4, "f3Glow", surface=True)
-    g.cover("f3Moss", lambda p: p.z > 7.5 and wobble(p, 0.19, 5) > -0.32)
-    g.paint(lambda p: p.z > 11.5 + wobble(p, 0.4, 8) * 2.5 and abs(p.x) > 3, "f3Moss", surface=True)
+    g = Grid(seed=31)  # A: a round plum boulder split down the middle
+    g.ball((0, 0, 5.6), (9.6, 8.4, 8.4), body, 0.09)
+    gapx = lambda p: (p.z - 6) * 0.1 + wobble((0, 0, p.z), 0.3, 2) * 1.1
+    gap = lambda p: abs(p.x - gapx(p))
+    g.remove(lambda p: gap(p) < max(0.0, (p.z - 3.0) * 0.32))
+    g.pits((-4, 0, 6), [(-24, 8, 2.6), (-85, 34, 2.3), (-150, 10, 2.4), (-70, -12, 1.8)], "f3Rim", "f3Pit")
+    g.pits((4, 0, 6), [(34, 24, 2.7), (95, 2, 2.3), (140, 35, 2.4), (20, -16, 1.6)], "f3Rim", "f3Pit")
+    g.paint(lambda p: gap(p) < max(0.0, (p.z - 3.0) * 0.32) + 1.1, "f3Pit", surface=True)
+    g.paint(lambda p: gap(p) < 0.7 and 2.4 < p.z < 5.6 and p.y > -4, "f3Glow", surface=True)
+    for o, path in (((-4, 0, 6), ((-12, 2), (-32, -8), (-44, 8))), ((4, 0, 6), ((48, -16), (62, -4), (58, 10)))):
+        crack(g, o, path, "f3Glow")
+    g.cover("f3Moss", lambda p: p.z > 11.4 and wobble(p, 0.24, 5) > 0.12)
     fern = Grid(0.9, 6)
-    for base, az, length, rise in (((0, 2.0, 8), -12, 10, 6.5), ((0, 0, 10), 72, 10.5, 8), ((0, -1, 10), -78, 10.5, 9.5), ((0, -2, 9), 168, 8.5, 9),
-                                   ((0, 0.5, 9), 38, 6, 11.5), ((0, -0.5, 9), -40, 5.5, 12)):
-        frond(fern, base, az, length, rise)
-    fern.remove(lambda p: p.z < 6 and math.hypot(p.x, p.y) > 9.4)
-    b.finish("A", [g, fern], radius=10.2)
+    for base, az, length, rise in (((0.2, 2.0, 8), 62, 5.0, 5.0), ((0, -2, 8), -108, 5.0, 5.5)):
+        frond(fern, base, az, length, rise, wide=1.5)
+    b.finish("A", [g, fern], radius=10.2, height=13.8)
 
-    g = Grid(seed=32)  # B: a hollow meteor with a tree on top, its roots gripping the rock
-    o = (0, 0, 6.6)
-    g.ball(o, (8.4, 8, 8), body, 0.07)
-    g.pits(o, [(-80, 10, 2.5), (85, -5, 2.3), (140, 30, 2.5), (-140, 20, 2.3), (180, -10, 2.0), (62, 28, 1.8)], "f3Rim", "f3Pit")
-    mouth = V((0.4, 7.8, 5.6))
-    g.paint(lambda p: (p - mouth).length < 6.4 and p.y > 2.5, "f3Rim", surface=True)
-    g.remove(lambda p: (p - mouth).length < 4.9)
-    g.paint(lambda p: (p - mouth).length < 6.0, "f3Pit", surface=True)
-    g.paint(lambda p: abs(wobble(p, 0.19, 17)) < 0.022 and p.y < 2, "f3Glow", surface=True)
-    g.cover("f3Moss", lambda p: p.z > 9 and wobble(p, 0.21, 1) > 0.0)
-    seed = Grid(0.9, 12)
-    seed.ball((0.4, 5.0, 4.8), (2.4, 2.0, 2.9), mix("f3Glow", "f3Glow", "f3Tip", scale=0.4))
-    for x in (-2.0, 0.4, 2.8):  # little roots holding the seed
-        seed.tube([(x, 6.4, 1.2), (x * 0.7, 6.2, 3.2), (x * 0.35 + 0.2, 6.6, 5.0 - abs(x - 0.4) * 0.6)], 0.6, 0.45, "bark")
-    wood = Grid(1.0, 7)
-    for az, turn, low in ((28, 18, 0), (-34, -22, 0), (100, 10, -30), (-105, -14, -30), (170, 25, -25), (62, -28, 18)):
-        pts = [V((-0.6, -0.8, 15.4))]
-        for n in range(1, 7):
-            el = 72 - (72 - low + 4) * n / 6
-            a = az + turn * math.sin(n / 6 * math.pi)
-            p = g.surf(o, dirv(a, el))
-            pts.append(p + dirv(a, el) * 0.7)
-        wood.tube(pts, 1.25, 0.6, "bark")
-    wood.tube([(-0.6, -0.8, 13.5), (-1.4, -1.2, 16), (-0.2, -1.4, 18.6)], 1.9, 1.2, "bark")
-    crown = Grid(1.25, 8)
-    leaves = mix("f3Fern", "f3Moss", "f3Tip", scale=0.23, seed=9)
-    crown.ball((0, -1.4, 19.2), (5.6, 5, 2.9), leaves, 0.3)
-    crown.ball((-4.6, -0.6, 17.6), (3.2, 3, 2.3), leaves, 0.3)
-    crown.ball((4.4, -2.2, 17.8), (3.4, 3, 2.3), leaves, 0.3)
-    b.finish("B", [g, wood, crown, seed], radius=9.8)
+    g = Grid(seed=32)  # B: a tall leaning tooth of rock with a chip fallen against it
+    g.ball((1.2, 0, 2.6), (7.8, 7.6, 5.4), body, 0.08)
+    g.cone((1.4, 0, 3), (-4.4, -0.6, 13.2), 7.0, 2.4, body)
+    g.ball((-0.8, 0.4, 8.2), (5.6, 5.4, 4.6), body, 0.14)
+    g.remove(lambda p: p.x * 0.55 + p.y * 0.35 + p.z * 0.75 > 13.6 + wobble(p, 0.3, 4) * 1.4 and p.x > -2.0)
+    for o, az, el, size in (((1, 0, 4), 36, 2, 2.4), ((-1, 0, 9), -38, 8, 2.1), ((1, 0, 4), -70, -4, 2.2), ((1, 0, 4), 108, 14, 2.3), ((-2, 0, 11), 100, 0, 1.7),
+                            ((1, 0, 4), 165, 10, 2.4), ((-1, 0, 9), -135, 6, 2.0), ((0, 0, 7), 4, 40, 1.6)):
+        g.pits(o, [(az, el, size)], "f3Rim", "f3Pit")
+    for o, path in (((0, 0, 7), ((8, -32), (-8, -16), (6, 0), (-8, 16))), ((0, 0, 7), ((-90, -20), (-104, 4), (-92, 24))),
+                    ((0, 0, 7), ((150, -20), (168, 8), (150, 30)))):
+        crack(g, o, path, "f3Glow")
+    g.paint(lambda p: p.z > 3 and p.x > 3.5 and wobble(p, 0.26, 1) > 0.1 and not g.has((p.x, p.y, p.z + 1.2)), "f3Moss")
+    chip = Grid(seed=34)
+    chip.ball((6.8, 2.6, 1.6), (3.0, 3.2, 3.6), body, 0.16)
+    chip.pits((6.8, 2.6, 1.6), [(40, 35, 1.5)], "f3Rim", "f3Pit")
+    b.finish("B", [g, chip], radius=9.8, height=15.0)
 
-    g = Grid(seed=33)  # C: low and terraced, with a waterfall stepping down the front
-    tiers = ((0, 4.4, 0.0, 10.2, 9.4), (4.4, 8.2, -1.6, 7.8, 7.0), (8.2, 12.2, -3.0, 5.4, 4.6))
-    for z0, z1, y, rx, ry in tiers:
-        g.add((-12, y - 11, z0), (12, y + 11, z1),
-              lambda p: z0 <= p.z < z1 and (p.x / rx) ** 2 + ((p.y - y) / ry) ** 2 <= 1 + 0.22 * wobble(p, 0.2, z0), body)
-    g.pits((0, -1, 2.5), [(58, 2, 2.1), (-62, 0, 2.2), (112, 8, 2.0), (-118, 5, 2.3), (175, 3, 2.1)], "f3Rim", "f3Pit")
-    g.pits((0, -2.5, 7), [(70, 5, 1.7), (-75, 8, 1.6), (150, 5, 1.8)], "f3Rim", "f3Pit")
-    g.cover("f3Moss", lambda p: wobble(p, 0.2, 12) > -0.12)
-    g.remove(lambda p: p.z > 10.6 and math.hypot(p.x, p.y + 3) < 2.9)
-    g.paint(lambda p: math.hypot(p.x, p.y + 3) < 3.2 and p.z > 8.4, "f3Glow", surface=True)
-    water = Grid(1.25, 9)
-    flow = mix("f3Water", "f3Water", "g5Frost", scale=0.45)
-    y_edge = []
-    for n, (z0, z1, y, rx, ry) in enumerate(reversed(tiers)):
-        front = max((g.at(c).y for c in g.v.cells if abs(g.at(c).x) < 2 and z0 < g.at(c).z < z1), default=y + ry)
-        y_edge.append((z1, z0, front))
-    prev = -3.0
-    for z1, z0, front in y_edge:
-        top = math.floor(z1 / CELL - 0.5) * CELL + CELL * 0.5
-        for c in list(g.v.cells):
-            p = g.at(c)
-            if abs(p.x) < 2.0 and prev - 0.5 < p.y <= front and abs(p.z - top) < 0.7 and g.exposed(c, (0, 0, 1)):
-                g.v.cells[c] = "f3Water"
-        water.box((-1.3, front + 1.1, max(0.6, z0 - 0.4)), (1.3, front + 1.4, z1 - 0.6), flow)
-        water.box((-2.6, front + 1.1, max(0.6, z0)), (2.6, front + 1.4, max(1.2, z0 + 0.9)), "g5Frost")
-        prev = front
-    water.add((-5, prev, 0), (5, 11.4, 1.2), lambda p: p.z < 1.2 and (p.x / 4.4) ** 2 + ((p.y - prev - 1) / 3.0) ** 2 <= 1, "f3Water")
+    g = Grid(seed=33)  # C: a wide low meteor broken into three great chunks
+    g.ball((0, 0, 3.0), (10.6, 9.4, 9.2), body, 0.09)
+    g.remove(lambda p: p.x < 0.6 and p.z > 12.6 + p.x * 0.25)
+    g.remove(lambda p: p.x > 2.4 and p.z > 11.2 - (p.x - 2.4) * 0.35)
+    split1 = lambda p: abs(p.x - 1.6 - (p.z - 5) * 0.2 - wobble((0, p.y, p.z), 0.34, 6) * 1.6)
+    split2 = lambda p: abs(p.y + 0.6 - (p.z - 5) * 0.24 - wobble((p.x, 0, p.z), 0.34, 9) * 1.6) if p.x < 1.6 else 99.0
+    wide = lambda p: max(1.0, (p.z - 1.0) * 0.3)
+    broken = lambda p, s=0.0: split1(p) < wide(p) + s or split2(p) < wide(p) + s
+    g.remove(lambda p: broken(p) and p.z > 1.3)
+    g.paint(lambda p: broken(p, 1.2), "f3Pit", surface=True)
+    g.paint(lambda p: broken(p, 0.2) and p.z < 2.6, "f3Glow", surface=True)
+    g.pits((-5, 4, 3), [(-20, 20, 2.6), (-85, 30, 2.3)], "f3Rim", "f3Pit")
+    g.pits((-5, -4, 3), [(-150, 34, 2.3), (-100, 45, 1.7)], "f3Rim", "f3Pit")
+    g.pits((6, 0, 3), [(40, 28, 2.5), (100, 36, 2.2), (150, 18, 2.3)], "f3Rim", "f3Pit")
+    for o, path in (((-5, 3, 3), ((4, -6), (-18, 8), (-10, 24))), ((6, 1, 3), ((14, -4), (28, 14), (48, 8)))):
+        crack(g, o, path, "f3Glow")
+    g.cover("f3Moss", lambda p: p.z > 6 and wobble(p, 0.24, 12) > 0.2)
     fern = Grid(0.9, 10)
-    for base, az, length, rise in (((-4.6, -2, 11.6), -70, 6, 3.6), ((3.6, -4, 11.6), 110, 6, 4), ((-3.0, -5, 11.6), -150, 6, 4.5),
-                                   ((7.2, 1, 4.4), 72, 4.5, 3.2), ((-7.8, 2, 4.4), -55, 5, 3.0), ((5.0, -1.5, 8.2), 50, 5, 3.0)):
-        frond(fern, base, az, length, rise, wide=1.7)
-    b.finish("C", [g, water, fern], radius=10.8, height=14.0)
+    for base, az, length, rise in (((1.6, -3.0, 6.0), 165, 5, 4.0), ((1.6, 2.0, 5.0), 20, 4.5, 3.5)):
+        frond(fern, base, az, length, rise, wide=1.4)
+    b.finish("C", [g, fern], radius=10.8, height=14.0)
 
     def bit(m):
         gr = Grid(0.6, 4)
         frond(gr, (-1.6, 1.4, 0.3), -20, 3.2, 1.0, wide=1.0)
-        frond(gr, (-1.6, 1.4, 0.3), 110, 3.0, 0.9, wide=1.0)
         gr.v.emit(m, 0.6, (0, 0, 0.3), floor=0)
     b.rubble(("f3A", "f3B"), "f3Glow", bit)
 
@@ -726,82 +778,73 @@ def stage4(b):
 # ------------------------------------------------------------------ 5 Glacier Cavern
 def stage5(b):
     body = mix("g5A", "g5B", seed=5)
-    ice = mix("g5Ice", "g5Ice", "g5Deep", scale=0.2, seed=2)
+    ice = mix("g5Deep", "g5Ice", scale=0.2, seed=2)
 
-    g = Grid(seed=51)  # A: a comet that came in low, its spiked ice tail still in the air
-    head = V((4.4, 0.5, 6.0))
-    g.ball(head, (6.4, 6.6, 6.4), body, 0.08)
-    g.pits(head, [(-4, 5, 2.2), (70, 25, 2.1), (-30, 45, 1.8), (150, 10, 2.1), (100, -15, 1.9)], "g5Frost", "g5Glow")
-    shell = lambda p: (p - head).x * -0.75 + (p - head).z * 0.65 + wobble(p, 0.25, 3) * 3.4 > 1.4
-    g.paint(shell, ice, surface=True)
-    g.cone(head, (-1.6, -0.4, 11.6), 5.6, 2.6, ice)
-    for a, c, r in (((1, 0, 9), (-13.8, -2, 21.4), 2.8), ((0, -1, 6), (-15.6, -2.5, 10.0), 2.5), ((2, 0.5, 9), (-3.6, 0, 22.4), 2.3),
-                    ((1, 3, 8), (-9.6, 5.6, 14.6), 1.9), ((1, -3, 9), (-9, -6.5, 18.4), 1.9), ((0, 1, 6), (-10, 3.4, 6.6), 1.7)):
-        g.shard(a, c, r, ice, 0.7, edge="g5Frost")
-    g.tube([(3.0, 5.6, 10), (-2.6, 3.4, 13.6), (-9.0, 0.4, 18.2)], 0.9, 0.7, lambda p: "g5Glow")
-    b.finish("A", [g], radius=10.6, ring=11.4)
+    g = Grid(seed=51)  # A: a navy comet that came in low, a short spray of ice behind it
+    head = V((2.0, 0.4, 7.2))
+    g.ball(head, (8.4, 8.0, 7.8), body, 0.08)
+    g.cone(head, (-5.6, -0.6, 13.4), 6.2, 3.2, body)
+    g.pits(head, [(-6, -4, 2.6), (58, 18, 2.4), (-44, 30, 2.0), (150, 10, 2.3), (100, -15, 2.0), (20, 55, 2.0), (-130, -5, 2.2)], "g5Rim", "g5Pit")
+    for az, el in ((-6, -4), (58, 18)):
+        p = g.surf(head, dirv(az, el))
+        g.paint(lambda q, p=p: (q - p).length < 0.9, "g5Glow", surface=True)
+    for path in (((34, -34), (30, -16), (40, -2)), ((-4, 30), (-22, 42), (-18, 56), (-36, 64))):
+        crack(g, head, path, "g5Glow")
+    for a, c, r in (((-3, -0.4, 11), (-12.2, -2, 21.6), 1.9), ((-4, -0.6, 9), (-13.6, -2.4, 12.4), 1.4), ((-2, 0, 12), (-4.6, 0.4, 21.6), 1.3),
+                    ((-4, 2.4, 10), (-9.8, 5.2, 15.8), 1.1)):
+        g.shard(a, c, r, ice, 0.4, edge="g5Frost")
+    b.finish("A", [g], radius=10.6, height=22.0, ring=11.4)
 
-    g = Grid(seed=52)  # B: a block of ice with a small dino frozen inside, sitting on its cracked rock
-    g.ball((0, 0, 0.6), (10, 8.6, 6), body, 0.1)
-    g.pits((0, 0, 1), [(48, 22, 2.3), (-52, 20, 2.1), (115, 28, 2.0), (-125, 25, 2.2), (180, 30, 2.3)], "g5Frost", "g5Glow")
-    g.paint(lambda p: abs(wobble(p, 0.22, 7)) < 0.03, "g5Glow", surface=True)
-    block = Grid(1.25, 53, rot=Matrix.Rotation(math.radians(5), 3, "Y"), pos=(0, 0, 13))
-    chamfer = lambda p, hx=7.6, hy=5.2, hz=8.2: (abs(p.x) <= hx and abs(p.y) <= hy and abs(p.z) <= hz
-                                                    and abs(p.x) + abs(p.z) <= hx + hz - 2.6 and abs(p.x) + abs(p.y) <= hx + hy - 2.2 and abs(p.y) + abs(p.z) <= hy + hz - 2.2)
-    block.add((-8, -6, -9), (8, 6, 9), chamfer, ice)
-    block.paint(lambda p: (abs(p.x) > 6.6) + (abs(p.z) > 7.2) + (abs(p.y) > 4.2) >= 2, "g5Frost", surface=True)
-    block.remove(lambda p: p.y > 0.4 and abs(p.x) < 6.0 and abs(p.z) < 6.4)
-    block.paint(lambda p: p.y > -1.6 and abs(p.x) < 6.9 and abs(p.z) < 7.2 and p.y < 1.0, "g5Deep")
-    dino = Grid(0.75, 54, rot=block.rot, pos=block.pos)  # side view, head to +x
-    d = lambda pts, r0, r1, m="g5Dino": dino.tube([V((x, 2.0, z)) for x, z in pts], r0, r1, m)
+    g = Grid(seed=52)  # B: a great navy meteor with one window broken into it, something frozen inside
+    o = V((0, 0, 10.0))
+    g.ball(o, (9.8, 8.6, 10.4), body, 0.06)
+    g.ball((0, 0, 1.0), (10.2, 9.0, 4.4), body, 0.1)
+    jag = lambda p: wobble((p.x, 0, p.z), 0.42, 13) * 1.5
+    window = lambda p, s=0.0: math.hypot(p.x, (p.z - 9.8) * 1.04) < 5.3 + jag(p) + s
+    g.pits(o, [(58, 34, 2.4), (-62, 30, 2.2), (0, 62, 2.3), (100, -6, 2.5), (-108, -10, 2.3), (150, 24, 2.6), (-150, 30, 2.4), (185, -8, 2.0)], "g5Rim", "g5Pit")
+    g.pits((0, 0, 1.0), [(36, 34, 1.8), (-44, 30, 1.9)], "g5Rim", "g5Pit")
+    g.remove(lambda p: window(p) and p.y > 2.2)
+    g.paint(lambda p: window(p, 1.5) and p.y > 1.6, "g5Rim", surface=True)
+    g.paint(lambda p: window(p, 0.3) and p.y > -0.4 and p.y < 3.4, mix("g5Deep", "g5Deep", "g5Ice", scale=0.3, seed=6), surface=True)
+    for o2, path in ((o, ((36, 4), (50, -12), (66, -8))), (o, ((-32, 20), (-48, 12), (-58, -4))), (o, ((160, -10), (172, 10), (158, 34)))):
+        crack(g, o2, path, "g5Glow")
+    S = 0.76
+    dino = Grid(0.7, 54, rot=Matrix.Identity(3), pos=(0, 4.2, 10.4))  # side view, head to +x
+    d = lambda pts, r0, r1, m="g5Dino": dino.tube([V((x * S, 0, z * S)) for x, z in pts], r0 * S, r1 * S, m)
     d([(-0.6, -0.8), (1.0, -0.2)], 2.6, 2.3)
     d([(1.0, 0.6), (2.4, 2.8)], 1.5, 1.3)
     d([(2.2, 3.6), (4.6, 3.4)], 1.7, 1.1)
-    d([(-1.4, -1.0), (-4.0, -1.6), (-5.4, 0.2), (-5.0, 2.2)], 1.6, 0.45)
-    d([(-1.6, -2.2), (-2.2, -4.2), (-1.0, -5.4), (0.2, -5.4)], 1.1, 0.7)
-    d([(0.8, -2.2), (1.6, -3.8), (1.4, -5.4), (2.8, -5.4)], 0.95, 0.65)
-    d([(1.8, -0.2), (3.6, -0.8), (4.0, -1.8)], 0.6, 0.5)
-    dino.paint(lambda p: p.z < -0.8 and -1.8 < p.x < 2.2 and p.z > -2.8, "g5Belly")
-    dino.paint(lambda p: 1.4 < p.x < 3.2 and 0 < p.z < 2.4 and p.z < (p.x - 0.6) * 1.2, "g5Belly")
-    for x, z in ((-2.4, 1.8), (-0.8, 2.3), (0.6, 2.8), (1.4, 4.4), (-3.8, 0.4)):
-        dino.box((x - 0.4, 1.8, z - 0.4), (x + 0.4, 2.2, z + 0.6), "g5Belly")
-    dino.box((3.0, 2.8, 3.8), (3.6, 3.6, 4.4), "g5Frost")
-    dino.box((3.6, 3.4, 3.8), (3.8, 3.8, 4.4), "rockPit")
-    dino.box((3.4, 2.6, 2.5), (5.4, 3.4, 2.7), "rockPit")
+    d([(-1.4, -1.0), (-4.0, -1.6), (-5.4, 0.2), (-5.0, 2.2)], 1.6, 0.6)
+    d([(-1.6, -2.2), (-2.2, -4.2), (-1.0, -5.4), (0.2, -5.4)], 1.1, 0.85)
+    d([(0.8, -2.2), (1.6, -3.8), (1.4, -5.4), (2.8, -5.4)], 1.0, 0.8)
+    d([(1.8, -0.2), (3.6, -0.8), (4.0, -1.8)], 0.75, 0.65)
+    dino.paint(lambda p: p.z < -0.8 * S and -1.8 * S < p.x < 2.2 * S and p.z > -2.8 * S, "g5Belly")
+    dino.box((1.9, 0.4, 2.8), (2.6, 1.5, 3.3), "rockPit")
 
-    def glints(m):
-        turn = block.rot
-        for x, z, length in ((-3.6, 3.6, 5.2), (-2.2, 2.6, 2.6), (4.2, -3.2, 3.0)):
-            m.box((0.45, 0.3, length), block.pos + turn @ V((x, 4.6, z)), "g5Frost", 1, turn @ Matrix.Rotation(0.75, 3, "Y"))
-    top = Grid(1.0, 55)
-    for a, c, r in (((-3.5, -0.5, 19.5), (-6.2, -0.8, 23.2), 2.0), ((1, 0, 20), (1.8, 0.4, 23), 1.6), ((4.4, -1, 19), (7.4, -1.4, 21.6), 1.3)):
-        top.shard(a, c, r, "g5Ice", 0.8, edge="g5Frost")
-    side = Grid(1.25, 56)
-    for az, h, r in ((68, 11, 2.0), (-74, 13, 2.2), (122, 9, 1.8), (-118, 8, 1.7)):
-        side.shard(dirv(az) * 8 + V((0, 0, 2)), dirv(az) * 9.6 + V((0, 0, h)), r, ice, 0.6, edge="g5Frost")
-    b.finish("B", [g, block, dino, top, side], radius=10.0, height=21.0, extra=glints, vary=0.25)
+    shards = Grid(1.0, 55)  # what is left of the pane, in the corners of the window
+    for a, c, r in (((5.4, 6.4, 13.6), (2.6, 7.2, 11.8), 1.3), ((-4.8, 6.4, 5.6), (-3.0, 7.4, 7.4), 1.0)):
+        shards.shard(a, c, r, "g5Ice", 0.7, edge="g5Frost")
+    top = Grid(1.0, 56)
+    for a, c, r in (((-3.5, -0.5, 18), (-6.2, -0.8, 21.6), 1.8), ((1, 0, 18.5), (1.8, 0.4, 22), 1.4)):
+        top.shard(a, c, r, ice, 0.5, edge="g5Frost")
+    b.finish("B", [g, dino, shards, top], radius=10.0, height=21.0, vary=0.25)
 
-    g = Grid(seed=57)  # C: a rock wearing a crown of ice spikes
-    o = (0, 0, 4.4)
-    g.ball(o, (7.8, 7.8, 6.4), body, 0.07)
-    g.pits(o, [(12, 6, 2.6), (-72, 8, 2.3), (95, 0, 2.4), (170, 14, 2.4), (-140, 0, 2.0)], "g5Frost", "g5Deep")
-    g.paint(lambda p: p.z > 7.8 + wobble(p, 0.3, 4) * 2, "g5Frost", surface=True)
+    g = Grid(seed=57)  # C: a squat cratered rock with a few ice spikes grown out of its crown
+    o = V((0, 0, 5.4))
+    g.ball(o, (9.2, 8.8, 8.6), body, 0.09)
+    g.pits(o, [(16, -2, 2.8), (-52, 12, 2.4), (72, 16, 2.2), (-100, -4, 2.3), (125, 10, 2.5), (170, 30, 2.3), (-145, 0, 2.2), (-16, 38, 1.8)], "g5Rim", "g5Pit")
+    for path in (((-26, -34), (-36, -14), (-24, 4), (-34, 22), (-28, 38)), ((-110, 20), (-126, 40)), ((100, -24), (92, -6))):
+        crack(g, o, path, "g5Glow")
     crown = Grid(1.0, 58)
-    for n in range(8):
-        az = 360 * n / 8 + 22
-        tall = n % 2 == 0
-        a = dirv(az) * 4.6 + V((0, 0, 7))
-        c = dirv(az) * (10.8 if tall else 9.8) + V((0, 0, 19.5 if tall else 13.5))
-        crown.shard(a, c, 2.5 if tall else 1.9, ice, 0.7, edge="g5Frost")
-    heart = Grid(1.0, 59)
-    heart.shard((0, 0, 8), (0.6, 0, 20.5), 2.3, "g5Glow", 0.4)
-    heart.shard((1, 0.6, 8), (3.4, 2.2, 15), 1.3, "g5Glow", 0.4)
-    b.finish("C", [g, crown, heart], radius=10.0, height=16.0)
+    for az, out, tall, r in ((40, 8.4, 16.0, 1.4), (112, 8.0, 14.6, 1.3), (178, 8.0, 17.4, 1.6), (-108, 8.8, 15.6, 1.4), (-38, 6.8, 16.8, 1.3)):
+        a = dirv(az) * 3.6 + V((0, 0, 10))
+        crown.shard(a, dirv(az) * out + V((0, 0, tall)), r, ice, 0.45, edge="g5Frost")
+    crown.shard((0, 0, 11), (0.8, -0.6, 17.8), 1.6, ice, 0.45, edge="g5Frost")
+    b.finish("C", [g, crown], radius=10.0, height=16.0)
 
     def bit(m):
         gr = Grid(0.6, 4)
-        gr.shard((-2.4, 2.0, 0), (-3.4, 2.6, 1.9), 0.9, "g5Ice", 0.7)
-        gr.shard((-1.6, 2.4, 0), (-0.8, 3.4, 1.5), 0.7, "g5Ice", 0.7)
+        gr.shard((-2.4, 2.0, 0), (-3.4, 2.6, 1.9), 0.9, "g5Deep", 0.5, edge="g5Ice")
         gr.v.emit(m, 0.6, (0, 0, 0.3), floor=0)
     b.rubble(("g5A", "g5B"), "g5Glow", bit)
 
@@ -914,75 +957,84 @@ def crystals(g, specs, point=0.4):
 def stage7(b):
     body = mix("c7A", "c7B", seed=7)
 
-    g = Grid(seed=71)  # A: a round geode cracked wide open
-    o = V((0, 0, 7.2))
-    g.ball(o, (9.4, 8.6, 8.4), body, 0.07)
-    g.pits(o, [(-62, 5, 2.4), (68, 12, 2.3), (135, -5, 2.3), (-130, 30, 2.4), (185, 20, 2.0)], "c7Band", "c7B")
-    half = lambda p: (p.z - 1.5) * 0.46
-    off = lambda p: abs(p.x + (p.z - 8) * 0.12 - wobble(p, 0.3, 5) * 1.7)
-    g.remove(lambda p: off(p) < half(p) and p.y > -2.6)
-    g.paint(lambda p: off(p) < half(p) + 1.4 and p.y > -4, "c7Band", surface=True)
-    g.paint(lambda p: off(p) < half(p) + 0.2 and p.y > -4.2 and p.y < 2.5, "c7Violet", surface=True)
+    g = Grid(seed=71)  # A: a dark round geode cracked open
+    o = V((0, 0, 7.0))
+    g.ball(o, (9.6, 8.8, 8.6), body, 0.07)
+    g.pits(o, [(-56, 16, 2.6), (60, 18, 2.4), (135, -5, 2.3), (-130, 30, 2.4), (185, 20, 2.2), (-90, -12, 1.8), (94, -10, 1.9)], "c7Band", "c7Pit")
+    half = lambda p: max(0.0, p.z - 2.0) * 0.34
+    off = lambda p: abs(p.x + (p.z - 8) * 0.12 - wobble((0, 0, p.z), 0.34, 5) * 1.5)
+    g.remove(lambda p: off(p) < half(p) and p.y > -2.4)
+    g.paint(lambda p: off(p) < half(p) + 1.2 and p.y > -3.5, "c7Band", surface=True)
+    g.paint(lambda p: off(p) < half(p) + 0.2 and p.y > -4 and p.y < 3.6, mix("c7Violet", "c7Pit", scale=0.3), surface=True)
+    for p_o, path in ((o, ((-30, -18), (-42, -4), (-34, 12))), (o, ((32, -22), (42, -10)))):
+        crack(g, p_o, path, "c7Glow")
     cr = Grid(1.0, 72)
-    crystals(cr, [((0, -3, 3), (-4.6, 1.8, 21.6), 2.4, "c7Pink"), ((1.6, -2, 2), (4.2, 3.4, 11.4), 1.8, "c7Violet"), ((-1.8, -1, 2), (-4.6, 4.6, 8.6), 1.6, "c7Teal"),
-                  ((0, 0, 1), (0.6, 7.2, 8.0), 1.5, "c7Glow"), ((2.6, -2, 4), (12.0, -0.6, 15.6), 2.0, "c7Teal"), ((-2.4, -2, 6), (-6.4, -1, 18.6), 1.8, "c7Violet"),
-                  ((0, -2, 6), (0.6, -3.4, 17.4), 1.7, "c7Glow")])
-    cr.remove(lambda p: p.z < 6 and math.hypot(p.x, p.y) > 8.6)
-    b.finish("A", [g, cr], radius=10.2)
+    crystals(cr, [((0, -2.6, 3), (-3.2, 2.0, 17.6), 1.7, "c7Pink"), ((1.4, -1, 2), (3.0, 5.0, 10.4), 1.3, "c7Teal"), ((-1.6, 0, 2), (-2.8, 6.6, 7.2), 1.1, "c7Pink"),
+                  ((0, -2.4, 5), (2.0, -1.6, 17.0), 1.3, "c7Teal"), ((0, 0, 1), (0.4, 6.8, 7.0), 0.9, "c7Glow")])
+    cr.remove(lambda p: p.z < 6 and math.hypot(p.x, p.y) > 8.8)
+    b.finish("A", [g, cr], radius=10.2, height=15.0)
 
-    g = Grid(seed=73)  # B: an open bowl of crystals, its lid stood up behind it
+    g = Grid(seed=73)  # B: an open bowl with a few crystals, its lid stood up behind it
     o = V((0, 2.0, 7.4))
-    g.ball(o, (8.6, 7.8, 7.6), body, 0.07)
-    
+    g.ball(o, (8.8, 8.0, 7.8), body, 0.07)
     g.remove(lambda p: p.z > 8.6)
-    g.pits(o, [(10, -18, 2.3), (-65, -20, 2.2), (75, -15, 2.1), (135, -25, 1.8), (-135, -20, 2.0)], "c7Band", "c7Violet")
-    inner = lambda p, s=0.0: ((p.x - o.x) / (6.6 + s)) ** 2 + ((p.y - o.y) / (5.9 + s)) ** 2 + ((p.z - 9.0) / (5.4 + s)) ** 2 <= 1
+    g.pits(o, [(12, -18, 2.6), (-58, -14, 2.4), (72, -12, 2.3), (135, -25, 1.8), (-135, -20, 2.0)], "c7Band", "c7Pit")
+    inner = lambda p, s=0.0: ((p.x - o.x) / (6.0 + s)) ** 2 + ((p.y - o.y) / (5.4 + s)) ** 2 + ((p.z - 9.0) / (5.0 + s)) ** 2 <= 1
     g.remove(lambda p: inner(p))
-    g.paint(lambda p: inner(p, 1.3), mix("c7Violet", "c7Pink", scale=0.3), surface=True)
-    g.paint(lambda p: p.z > 7.4 and not inner(p, 0.7), "c7Band", surface=True)
+    g.paint(lambda p: inner(p, 1.3), mix("c7Violet", "c7Pit", scale=0.3), surface=True)
+    g.paint(lambda p: p.z > 7.4 and inner(p, 2.0) and not inner(p, 0.8), "c7Band", surface=True)
+    for path in (((-18, -46), (-30, -26), (-14, -12), (-26, 0)),):
+        crack(g, o, path, "c7Glow")
     cr = Grid(1.0, 74)
-    crystals(cr, [((0, 2, 3), (-0.4, 2.6, 14.8), 2.1, "c7Pink"), ((2, 2, 3), (10.6, 4.0, 16.0), 1.8, "c7Teal"), ((-2, 3, 3), (-5.0, 4.8, 12.4), 1.6, "c7Violet"),
-                  ((1, 4, 3), (2.4, 7.4, 10.8), 1.3, "c7Glow"), ((-1, 0, 3), (-3.0, -1.2, 12.8), 1.5, "c7Glow"), ((2, 0, 3), (4.0, -0.4, 10.4), 1.3, "c7Pink")])
+    crystals(cr, [((0, 2, 3), (-0.6, 2.6, 14.0), 1.7, "c7Pink"), ((2, 2, 3), (8.8, 4.0, 13.4), 1.4, "c7Teal"), ((-2, 3, 3), (-4.6, 4.8, 11.6), 1.3, "c7Pink"),
+                  ((1, 4, 3), (2.4, 7.0, 10.2), 0.9, "c7Glow"), ((2, 0, 3), (4.0, -0.4, 10.4), 1.1, "c7Teal")])
     tilt = Matrix.Rotation(math.radians(-38), 3, "Y") @ Matrix.Rotation(math.radians(-8), 3, "X")
     lid = Grid(1.25, 75, rot=tilt, pos=(-4.6, -4.6, 11.6))
     lid.add((-9, -5, -9), (9, 2, 9), lambda p: (p.x / 8.2) ** 2 + (p.z / 8.6) ** 2 + (p.y / 4.8) ** 2 <= 1 and p.y <= 0.3, body)
-    lid.paint(lambda p: p.y > -1.6, "c7Band", surface=True)
-    lid.remove(lambda p: (p.x / 6.2) ** 2 + (p.z / 6.6) ** 2 + (p.y / 3.6) ** 2 <= 1)
-    lid.paint(lambda p: (p.x / 7.2) ** 2 + (p.z / 7.6) ** 2 + (p.y / 4.4) ** 2 <= 1, mix("c7Violet", "c7Teal", "c7Pink", scale=0.26, seed=3), surface=True)
+    lid.paint(lambda p: p.y > -1.6 and (p.x / 6.8) ** 2 + (p.z / 7.2) ** 2 < 1, "c7Band", surface=True)
+    lid.remove(lambda p: (p.x / 5.4) ** 2 + (p.z / 5.8) ** 2 + (p.y / 2.6) ** 2 <= 1)
+    lid.paint(lambda p: (p.x / 6.2) ** 2 + (p.z / 6.6) ** 2 + (p.y / 4.4) ** 2 <= 1, "c7Pit", surface=True)
+    lid.pits((0, -2, 0), [(150, 20, 2.0), (-160, -25, 2.2), (-120, 30, 1.8)], "c7Band", "c7Pit")
     teeth = Grid(1.0, 76, rot=tilt, pos=lid.pos)
-    for x, z in ((0, 0), (-3.4, 2.4), (3.0, -1.6), (2.2, 3.6), (-2.6, -2.6)):
-        teeth.shard((x, -3.6, z), (x * 0.9, 0.8, z * 0.9 + 0.5), 1.2, ("c7Pink", "c7Teal", "c7Violet")[int(abs(x + z)) % 3], 0.5, edge="c7Tip")
+    for x, z, m in ((0, 0.6, "c7Pink"), (-2.8, -1.8, "c7Teal"), (2.6, 2.6, "c7Pink")):
+        teeth.shard((x, -3.6, z), (x * 0.9, 0.6, z * 0.9 + 0.5), 1.1, m, 0.5, edge="c7Tip")
     b.finish("B", [g, cr, lid, teeth], radius=10.4, height=19.0)
 
-    g = Grid(seed=77)  # C: an upright geode split open like a doorway
+    g = Grid(seed=77)  # C: a tall dark stone split open like a doorway
     o = V((0, 0, 8.6))
-    g.ball(o, (10.2, 6.0, 12.4), body, 0.07)
-    door = lambda p, s=0.0: ((p.x - wobble((0, 0, p.z), 0.35, 4) * 1.1) / (4.6 + s)) ** 2 + (max(0.0, p.z - 8) / (9.0 + s)) ** 2 <= 1
-    g.remove(lambda p: door(p))
-    g.pits((-7, 0, 8), [(-20, -5, 2.0), (-55, 30, 1.8), (-160, 10, 2.1), (-130, -20, 1.7)], "c7Band", "c7Violet")
-    g.pits((7, 0, 8), [(24, 18, 2.1), (60, -8, 1.8), (155, 15, 2.1)], "c7Band", "c7Violet")
-    g.paint(lambda p: door(p, 2.4), "c7Band", surface=True)
-    g.paint(lambda p: door(p, 1.1), mix("c7Violet", "c7Pink", scale=0.3), surface=True)
+    g.ball(o, (10.2, 6.4, 12.6), body, 0.07)
+    door = lambda p, s=0.0: ((p.x - wobble((0, 0, p.z), 0.35, 4) * 1.3) / (3.7 + s)) ** 2 + (max(0.0, p.z - 8) / (8.4 + s)) ** 2 <= 1
+    g.remove(lambda p: door(p) and p.y > -1.8)
+    g.pits((-7, 0, 8), [(-14, -8, 2.2), (-46, 34, 2.0), (-160, 10, 2.1), (-130, -20, 1.7)], "c7Band", "c7Pit")
+    g.pits((7, 0, 8), [(20, 24, 2.3), (48, -12, 2.0), (155, 15, 2.1)], "c7Band", "c7Pit")
+    g.pits((0, 0, 8.6), [(180, 40, 2.4), (170, -8, 2.2)], "c7Band", "c7Pit")
+    g.paint(lambda p: door(p, 1.5), "c7Band", surface=True)
+    g.paint(lambda p: door(p, 0.5), mix("c7Violet", "c7Pit", scale=0.3), surface=True)
+    for p_o, path in ((V((-7, 0, 8)), ((-6, 2), (-30, 8), (-20, 24), (-40, 42))), (V((7, 0, 8)), ((2, -22), (32, -30), (50, -20)))):
+        crack(g, p_o, path, "c7Glow")
     cr = Grid(1.0, 78)
-    crystals(cr, [((-5, 0, 1), (-1.6, 1, 8.2), 1.7, "c7Pink"), ((5.2, 0, 3), (1.6, 0.6, 9.6), 1.4, "c7Teal"), ((-5, -0.5, 13), (-0.8, 0.4, 10.6), 1.3, "c7Violet"),
-                  ((4.6, 0, 14), (1.2, 0.2, 12), 1.2, "c7Glow"), ((0.4, 0, 18.4), (-0.4, 0.8, 12.6), 1.4, "c7Pink"), ((2.6, 0, 0), (2.0, 1.6, 6.2), 1.6, "c7Glow"),
-                  ((-1.2, -0.6, 0), (-1.4, -0.6, 4.6), 1.5, "c7Violet"), ((-2, 0, 18.4), (-6.4, 0.4, 21.6), 1.5, "c7Teal"), ((3, -0.5, 18.6), (6.8, -1, 21.6), 1.3, "c7Pink")])
-    b.finish("C", [g, cr], radius=10.6)
+    crystals(cr, [((-4.4, 0, 1), (-1.4, 1.4, 8.6), 1.5, "c7Pink"), ((4.4, 0, 3), (1.2, 0.8, 10.2), 1.3, "c7Teal"), ((-4.4, -0.5, 13), (-0.6, 0.6, 10.8), 1.1, "c7Teal"),
+                  ((4.0, 0, 14), (0.8, 0.4, 12), 0.9, "c7Glow"), ((2.2, 0, 0), (1.6, 2.2, 6.0), 1.4, "c7Pink"), ((-1.2, -0.6, 0), (-1.2, -0.4, 4.6), 1.3, "c7Teal"),
+                  ((-4, 0, 17.6), (-7.4, 0.4, 21.6), 1.2, "c7Pink")])
+    b.finish("C", [g, cr], radius=10.6, height=21.2)
 
-    g = Grid(seed=79)  # D: a burst of crystals out of a small dark core
-    o = V((0, 0, 4.6))
-    g.ball(o, (6.2, 6.2, 5.4), body, 0.12)
-    g.pits(o, [(8, 0, 2.2), (-95, -8, 1.9, "c7Violet"), (100, 5, 1.9, "c7Violet"), (175, -5, 2.1)], "c7Band", "c7Glow")
+    g = Grid(seed=79)  # D: a big dark core with crystals punched out through it
+    o = V((0, 0, 6.6))
+    g.ball(o, (8.6, 8.6, 8.4), body, 0.1)
+    g.pits(o, [(4, 4, 2.8), (-52, 30, 2.3), (58, -10, 2.2), (-105, -5, 2.0), (112, 30, 2.2), (175, -5, 2.4), (-20, -22, 1.6)], "c7Band", "c7Pit")
+    for az, el in ((-52, 30),):
+        p = g.surf(o, dirv(az, el))
+        g.paint(lambda q, p=p: (q - p).length < 0.9, "c7Glow", surface=True)
+    for path in (((24, -34), (36, -14), (28, 2)), ((-20, 0), (-34, -14), (-30, -30))):
+        crack(g, o, path, "c7Glow")
     cr = Grid(1.0, 80)
-    crystals(cr, [((0, 0, 6), (-0.6, 0.6, 22.0), 2.4, "c7Violet"), ((1, 0, 6), (12.2, 1.0, 15.4), 2.0, "c7Pink"), ((-1, 0, 6), (-12.4, -0.6, 12.6), 1.9, "c7Teal"),
-                  ((0, 1, 7), (4.6, 8.4, 15.0), 1.6, "c7Teal"), ((0, -1, 7), (5.6, -8.0, 17.2), 1.6, "c7Violet"), ((0, 0, 8), (-8.6, 4.4, 21.0), 1.6, "c7Pink"),
-                  ((0, 0, 8), (8.8, -1.8, 21.6), 1.5, "c7Glow"), ((-1, -1, 6), (-7.2, -8.0, 9.4), 1.4, "c7Pink"), ((-1, 1, 5), (-8.0, 7.4, 8.4), 1.4, "c7Violet"),
-                  ((1, 1, 5), (10.4, 4.6, 6.8), 1.4, "c7Teal")], 0.42)
+    crystals(cr, [((0, 0, 10), (-1, 1, 20.6), 1.8, "c7Pink"), ((4, 0, 9), (12.2, 1.0, 14.8), 1.6, "c7Teal"), ((-4, 0, 9), (-12.4, -0.6, 12.4), 1.6, "c7Pink"),
+                  ((0, 3, 10), (4.4, 9.2, 13.8), 1.3, "c7Teal"), ((0, -3, 10), (5.0, -8.0, 16.6), 1.3, "c7Pink"), ((-2, 1, 10), (-7.6, 4.4, 18.6), 1.3, "c7Teal")], 0.42)
     b.finish("D", [g, cr], radius=9.4, height=16.0)
 
     def bit(m):
         gr = Grid(0.6, 4)
-        for a, c, r, mat in (((-2.6, 1.8, 0), (-4.0, 2.4, 1.4), 0.8, "c7Pink"), ((-2.0, 2.2, 0), (-1.4, 3.4, 1.3), 0.7, "c7Teal"), ((1.8, -1.0, 0), (1.0, -2.4, 1.4), 0.7, "c7Violet")):
+        for a, c, r, mat in (((-2.6, 1.8, 0), (-4.0, 2.4, 1.4), 0.8, "c7Pink"), ((-2.0, 2.2, 0), (-1.4, 3.4, 1.3), 0.7, "c7Teal")):
             gr.shard(a, c, r, mat, 0.5)
         gr.v.emit(m, 0.6, (0, 0, 0.3), floor=0)
     b.rubble(("c7A", "c7B"), "c7Glow", bit)
@@ -1077,140 +1129,122 @@ def stage8(b):
 
 # ------------------------------------------------------------------ 9 Bone Desert
 def stage9(b):
-    sand = lambda p: "s9C" if (z := p.z + wobble(p, 0.12, 3) * 2.4) % 6.4 < 1.5 else "s9B" if z % 6.4 < 3.4 else "s9A"
+    body = mix("s9A", "s9B", "s9C", scale=0.2, seed=5)
+    cratered = lambda g, o, spots: g.pits(o, spots, "s9Rim", "s9Pit")
 
-    g = Grid(seed=91)  # A: a sandstone ball cut flat where a whole dino fossil shows
+    g = Grid(seed=91)  # A: a red-brown ball broken flat where a whole dino fossil shows
     o = V((0, -1, 8.0))
-    g.ball(o, (10.4, 8.6, 9.6), sand, 0.06)
+    g.ball(o, (10.4, 8.6, 9.6), body, 0.08)
     g.remove(lambda p: p.y > 3.2)
-    g.pits(o, [(-80, 20, 2.3), (82, 28, 2.4), (140, 0, 2.4), (-140, 30, 2.2), (185, 35, 2.0)], "s9Rim", "s9Pit")
-    face = lambda p: (p.x / 9.4) ** 2 + ((p.z - 8.2) / 8.4) ** 2
+    cratered(g, o, [(-82, 14, 2.4), (84, 24, 2.5), (-52, 56, 1.9), (40, 62, 1.8), (140, 0, 2.4), (-140, 30, 2.2), (185, 35, 2.2)])
+    face = lambda p: (p.x / 8.4) ** 2 + ((p.z - 8.2) / 7.8) ** 2 + wobble(p, 0.34, 4) * 0.2
     g.paint(lambda p: p.y > 2.0 and face(p) < 1, "s9Pit", surface=True)
-    g.paint(lambda p: p.y > 2.0 and 1 <= face(p) < 1.5, "s9Rim", surface=True)
     bones = Grid(0.7, 92)
     y = 4.0
-    t = lambda pts, r0, r1, m="bone": bones.tube([V((x, y, z)) for x, z in pts], r0, r1, m)
+    t = lambda pts, r0, r1, m="bone": bones.tube([V((x * 0.86, y, 8 + (z - 8) * 0.86)) for x, z in pts], r0, r1, m)
     spine = [(3.4, 2.6), (6.4, 3.4), (7.2, 6.0), (5.6, 8.6), (3.0, 9.8), (0.4, 9.6), (-1.8, 10.2), (-2.8, 12.2)]
-    t(spine[:4], 0.4, 0.75)  # curled tail
-    t(spine[3:], 0.8, 0.8)  # back and neck
+    t(spine[:4], 0.4, 0.65)  # curled tail
+    t(spine[3:], 0.7, 0.7)  # back and neck
     for x, z, drop in ((2.8, 9.4, 4.4), (1.0, 9.2, 4.6), (-0.8, 9.4, 4.0)):  # ribs, with dark stone between
-        t([(x, z), (x - 0.7, z - drop * 0.5), (x - 0.2, z - drop)], 0.42, 0.36)
-    for x, z in ((5.0, 10.6), (3.0, 11.4), (1.0, 11.2), (-0.9, 11.4)):
-        t([(x, z), (x + 0.3, z + 1.3)], 0.36, 0.36, "boneD")
-    t([(5.0, 8.2), (3.4, 5.2), (5.0, 3.6), (2.6, 2.4)], 0.75, 0.45, "boneD")  # hind leg
-    t([(-2.4, 8.8), (-4.4, 7.2), (-3.4, 5.2), (-4.8, 4.6)], 0.55, 0.4)  # arm
-    bones.box((-6.2, 3.7, 11.8), (-2.2, 4.4, 15.6), "bone")  # skull
-    bones.box((-8.8, 3.7, 11.8), (-6.2, 4.4, 14.0), "bone")
-    bones.remove(lambda p: (p.x + 4.4) ** 2 + (p.z - 14.0) ** 2 < 1.15 ** 2)
-    g.paint(lambda p: p.y > 2.0 and (p.x + 4.4) ** 2 + (p.z - 14.0) ** 2 < 1.6 ** 2, "s9Glow", surface=True)
-    t([(-3.0, 11.4), (-5.0, 9.4), (-8.4, 9.4)], 0.6, 0.4, "boneD")  # open jaw
-    for x in (-8.4, -7.0, -5.6):
-        bones.box((x - 0.3, 3.7, 10.8), (x + 0.3, 4.4, 11.8), "bone")
-        bones.box((x + 0.4, 3.7, 9.8), (x + 0.9, 4.4, 10.6), "bone")
-    g.paint(lambda p: abs(wobble(p, 0.19, 8)) < 0.028 and p.y < 1, "s9Glow", surface=True)
-    plates = Grid(0.9, 90)
-    for n, (ang, tall) in enumerate(((-58, 3.2), (-32, 4.4), (-4, 5.4), (24, 4.8), (50, 3.8), (76, 2.8))):
-        a = math.radians(ang)
-        out = V((math.sin(a), 0, math.cos(a)))
-        root = V((out.x * 9.6, -0.6, 8.0 + out.z * 8.8))
-        plates.shard(root, root + out * tall, 2.2, "bone" if n % 2 else "boneD", 0.75)
-    b.finish("A", [g, bones, plates], radius=10.6)
+        t([(x, z), (x - 0.7, z - drop * 0.5), (x - 0.2, z - drop)], 0.4, 0.36)
+    t([(5.0, 8.2), (3.4, 5.2), (5.0, 3.6), (2.6, 2.4)], 0.65, 0.4, "boneD")  # hind leg
+    t([(-2.4, 8.8), (-4.4, 7.2), (-3.4, 5.2), (-4.8, 4.6)], 0.5, 0.4)  # arm
+    bones.box((-5.2, 3.7, 11.4), (-2.0, 4.4, 14.4), "bone")  # skull
+    bones.box((-7.4, 3.7, 11.4), (-5.2, 4.4, 13.0), "bone")
+    bones.remove(lambda p: (p.x + 3.6) ** 2 + (p.z - 13.0) ** 2 < 0.9 ** 2)
+    g.paint(lambda p: p.y > 2.0 and (p.x + 3.6) ** 2 + (p.z - 13.0) ** 2 < 1.1 ** 2, "s9Glow", surface=True)
+    t([(-3.0, 11.4), (-5.0, 9.4), (-8.4, 9.4)], 0.5, 0.36, "boneD")  # open jaw
+    for path in (((46, 40), (62, 24), (56, 8), (70, -6)), ((-60, -24), (-72, -6), (-64, 10))):
+        crack(g, o, path, "s9Glow")
+    b.finish("A", [g, bones], radius=10.6, height=17.5)
 
-    g = Grid(seed=93)  # B: a meteor in the shape of a giant horned skull, snout to the side
-    skin = mix("s9Rim", "s9A", seed=5)
-    g.ball((-2.8, -0.4, 10.0), (7.2, 6.8, 7.2), skin, 0.05)
-    g.add((-2, -5, 5.6), (11, 5, 12.6), lambda p: -2 <= p.x <= 10.6 and abs(p.y) <= 4.8 - max(0, p.x - 4) * 0.22 and 5.6 <= p.z <= 12.6 - max(0, p.x - 1) * 0.36, skin)
-    g.add((-6, -5, 0), (10, 5, 3.8), lambda p: -5.6 <= p.x <= 9.4 - (p.z < 1.2) * 1.6 and abs(p.y) <= 4.4 - max(0, p.x - 4) * 0.2 and p.z <= 3.8, sand)
-    g.add((-8, -4, 2), (-1, 4, 6.4), lambda p: -7.2 <= p.x <= -1.6 and abs(p.y) <= 4.0 and 3.0 <= p.z <= 6.4, "s9B")
-    socket = V((-1.6, 6.4, 11.4))
-    g.paint(lambda p: (p - socket).length < 5.0, "s9C", surface=True)
-    g.remove(lambda p: (p - socket).length < 3.5)
-    g.paint(lambda p: (p - socket).length < 4.5 and p.y < 5.6, "s9Pit", surface=True)
-    g.paint(lambda p: math.hypot(p.x - socket.x, p.z - socket.z) < 1.9 and (p - socket).length < 4.6 and p.y > 1, "s9Glow", surface=True)
-    g.remove(lambda p: (p - V((-1.6, -6.4, 11.4))).length < 2.8)
-    g.paint(lambda p: (p - V((-1.6, -6.4, 11.4))).length < 4.0, "s9Pit", surface=True)
-    g.paint(lambda p: (p - V((7.4, 2.6, 10.2))).length < 1.7, "s9Pit", surface=True)
-    g.pits((-2.8, -0.4, 10), [(-90, 0, 2.2), (-40, 40, 1.7), (-150, 25, 2.0)], "s9Rim", "s9Pit")
-    g.paint(lambda p: abs(wobble(p, 0.2, 13)) < 0.022 and p.x < 1 and p.z > 8 and (p - socket).length > 5.2, "s9Glow", surface=True)
-    horns = Grid(1.0, 94)
+    g = Grid(seed=93)  # B: a cratered boulder with a horned skull lodged in its face
+    o = V((0.4, -1.2, 8.4))
+    g.ball(o, (9.4, 8.4, 8.8), body, 0.1)
+    g.ball((-4.6, -1.0, 4.6), (5.8, 6.4, 5.4), body, 0.1)
+    g.ball((5.0, -2.4, 5.0), (5.4, 5.6, 6.0), body, 0.1)
+    cratered(g, o, [(62, 26, 2.7), (-64, 34, 2.3), (8, 58, 2.2), (96, -8, 2.3), (-100, -4, 2.5), (150, 30, 2.6), (-145, 20, 2.3), (185, -5, 2.0), (42, -28, 1.6)])
+    g.paint(lambda p: p.y > 3.6 and ((p.x + 0.6) / 5.6) ** 2 + ((p.z - 8.6) / 6.0) ** 2 < 1, "s9Pit", surface=True)
+    for path in (((40, 8), (50, -8), (42, -22)), ((-40, -18), (-54, -4), (-48, 12)), ((110, 30), (128, 8))):
+        crack(g, o, path, "s9Glow")
+    skull = Grid(0.8, 94)
+    y0 = 7.2
+    skull.ball((-0.6, y0, 10.2), (3.3, 1.9, 2.8), "bone")
+    skull.add((-3, y0 - 1.6, 4.6), (2, y0 + 2.2, 9), lambda p: abs(p.x + 0.6) <= 1.2 + (p.z - 4.6) * 0.28 and abs(p.y - y0 - 0.4) <= 1.4 and 4.6 <= p.z <= 9, "bone")
     for s in (-1, 1):
-        horns.tube([(-2.4, s * 4.4, 15.2), (0.6, s * 6.0, 18.0), (4.4, s * 6.4, 19.4)], 2.1, 0.9, lambda p: "bone" if p.x > -0.5 else "boneD")
-    horns.tube([(-7.4, 0, 14), (-10.4, 0, 16.4), (-11.4, 0, 19)], 1.6, 0.5, "boneD")
-    horns.cone((6.6, 0, 10), (8.2, 0, 14.4), 1.5, 0.4, "bone")
-    teeth = Grid(0.8, 95)
-    for x in (0.8, 3.2, 5.6, 8.0):
+        skull.remove(lambda p, s=s: math.hypot(p.x + 0.6 - s * 1.6, p.z - 10.0) < 1.05 and p.y > y0 + 0.6)
+        skull.box((-0.6 + s * 1.6 - 0.45, y0, 9.6), (-0.6 + s * 1.6 + 0.45, y0 + 0.9, 10.4), "s9Glow")
+        skull.tube([(-0.6 + s * 2.6, y0, 11.6), (-0.6 + s * 5.0, y0 - 0.2, 12.4), (-0.6 + s * 6.2, y0 - 0.4, 15.4)], 1.0, 0.45, "boneD")
+        skull.box((-0.6 + s * 0.7 - 0.3, y0 + 1.2, 5.2), (-0.6 + s * 0.7 + 0.3, y0 + 1.9, 6.0), "s9Pit")
+    for x in (-1.6, -0.2, 1.0):
+        skull.box((x - 0.35, y0 + 0.6, 3.4), (x + 0.35, y0 + 1.6, 4.6), "boneD")
+    b.finish("B", [g, skull], radius=10.6, height=17.5)
+
+    g = Grid(seed=95)  # C: a tall standing stone with a long backbone fossil up its face
+    g.ball((0, -0.4, 3.0), (9.8, 8.4, 6.0), body, 0.1)
+    axis = lambda z: 1.4 - z * 0.14
+    g.cone((axis(3), -0.6, 3), (axis(18.2), -1.0, 18.2), 7.0, 3.4, body)
+    g.ball((axis(12) + 0.6, -0.8, 12), (5.8, 5.4, 4.4), body, 0.16)
+    for z, az, el, size in ((5, 58, 8, 2.3), (13, 62, 4, 2.0), (8, -66, 6, 2.4), (16.6, -48, 14, 1.6), (6, 112, 4, 2.3), (14, -112, 0, 2.0), (10, 165, 8, 2.4),
+                            (17, 140, 20, 1.7), (5, -150, 10, 2.2)):
+        cratered(g, (axis(z), -0.8, z), [(az, el, size)])
+    spine = Grid(0.7, 96)
+    n = 0
+    z = 4.2
+    while z < 18.4:  # one vertebra at a time, lying on whatever the rock does there
+        p = g.surf((axis(z), -0.8, z), (0, 1, 0))
+        x = axis(z) + math.sin(z * 0.55) * 1.3
+        p = g.surf((x, -0.8, z), (0, 1, 0))
+        w = 1.25 - (z - 4) * 0.035
+        spine.box((x - w, p.y - 0.2, z), (x + w, p.y + 1.1, z + 0.9), "bone")
+        spine.box((x - 0.35, p.y + 0.4, z - 0.6), (x + 0.35, p.y + 1.0, z + 1.4), "boneD")
+        if 7 < z < 14.5:  # ribs
+            for s in (-1, 1):
+                pts = []
+                for dx, dz in ((w, 0.4), (2.6, 0.1), (3.6, -1.4)):
+                    q = g.surf((x + s * dx, -0.8, z + dz), (0, 1, 0))
+                    pts.append(V((x + s * dx, q.y + 0.5, z + dz)))
+                spine.tube(pts, 0.45, 0.4, "boneD")
+        z += 1.9
+        n += 1
+    top = g.surf((axis(19), -0.8, 19.2), (0, 1, 0))
+    spine.box((axis(19) - 1.5, top.y - 0.4, 18.6), (axis(19) + 1.5, top.y + 1.6, 21.0), "bone")
+    spine.box((axis(19) - 1.0, top.y + 1.6, 18.6), (axis(19) + 1.0, top.y + 2.8, 19.8), "bone")
+    for s in (-1, 1):
+        spine.box((axis(19) + s * 0.8 - 0.35, top.y + 1.4, 20.0), (axis(19) + s * 0.8 + 0.35, top.y + 1.9, 20.7), "s9Glow")
+    for o2, path in (((1, -0.6, 6), ((36, -20), (48, 0), (36, 16), (52, 40))), ((0, -0.8, 11), ((-52, -30), (-40, -8), (-58, 12), (-44, 30))),
+                     ((1, -0.6, 7), ((140, -20), (128, 6), (146, 28)))):
+        crack(g, o2, path, "s9Glow")
+    b.finish("C", [g, spine], radius=10.6, height=22.0)
+
+    halves = []  # D: cracked in two, a rib cage still holding the halves together
+    for side, seed in ((-1, 98), (1, 99)):
+        rot = Matrix.Rotation(math.radians(side * 16), 3, "Y") @ Matrix.Rotation(math.radians(-side * 24), 3, "Z")
+        h = Grid(1.25, seed, rot=rot, pos=(side * 3.6, 0, 8.2 - (side > 0) * 1.0))
+        h.add((-9, -9, -11), (9, 9, 12), lambda p, seed=seed, side=side: p.x * side >= -0.4
+              and (p.x / 6.6) ** 2 + (p.y / 7.6) ** 2 + (p.z / 10.4) ** 2 <= 1 + 0.16 * wobble(p, 0.24, seed), body)
+        cratered(h, (side * 2.6, 0, 0), [(side * 62, 22, 2.4), (side * 105, -14, 2.2), (side * 75, 62, 1.9), (side * 140, 14, 2.3), (side * 40, -20, 1.8)])
+        h.paint(lambda p: abs(p.x) < 0.8, lambda p: "s9Pit" if (p.y / 7.6) ** 2 + (p.z / 10.4) ** 2 < 0.66 else "s9Rim")
+        h.paint(lambda p, s=side: abs(p.x) < 0.8 and abs(p.y - abs((p.z * 0.34) % 2 - 1) * 2.4 + 1.2 + s) < 0.55 and abs(p.z) < 6, "s9Glow")
+        crack(h, (side * 2.6, 0, 0), ((side * 30, 30), (side * 52, 4), (side * 40, -18)), "s9Glow")
+        halves.append(h)
+    ribs = Grid(0.8, 97)  # a backbone standing in the crack, ribs curving down from it to both halves
+    for n in range(8):
+        z = 4.0 + n * 1.75
+        ribs.box((-0.8, 6.0, z), (0.8, 7.4, z + 0.9), "bone")
+        ribs.box((-0.3, 6.0, z - 0.85), (0.3, 6.8, z), "boneD")
+    for z, out in ((14.6, 5.0), (11.0, 6.4), (7.4, 5.8)):
         for s in (-1, 1):
-            yy = s * (4.6 - max(0, x - 4) * 0.22)
-            teeth.cone((x, yy, 6.0), (x, yy, 3.6), 0.9, 0.25, "bone")
-            teeth.cone((x + 1.2, yy * 0.96, 3.6), (x + 1.2, yy * 0.96, 5.4), 0.75, 0.25, "boneD")
-    b.finish("B", [g, horns, teeth], radius=10.6)
-
-    g = Grid(1.1, 96)  # C: a coiled ammonite standing on its edge
-    cz, pitch = 9.8, 3.4
-
-    def coil(p):
-        rho = math.hypot(p.x, p.z - cz)
-        th = math.atan2(p.x, p.z - cz)
-        frac = (th / TAU - 0.12) % 1
-        deep = 7.4 + pitch * frac - rho  # how far in from the shell's edge, which steps out once a turn
-        return rho, th, deep
-
-    groove = lambda rho, deep: deep > 2.0 and rho > 2.0 and deep % pitch < 1.25
-    rib = lambda rho, th, deep: (th / TAU * 15) % 1 < 0.3 and rho > 3.0 and 0.2 < deep % pitch - 1.25 < 1.6
-
-    def shell(p):
-        rho, th, deep = coil(p)
-        if deep < (-1.6 if (th / TAU * 15) % 1 < 0.3 else 0):
-            return False
-        thick = 1.8 + 2.6 * min(1, rho / 10) - (1.8 if groove(rho, deep) else 0) + (0.9 if rib(rho, th, deep) else 0)
-        return abs(p.y) <= thick
-
-    def colour(p):
-        rho, th, deep = coil(p)
-        return "s9Pit" if groove(rho, deep) else "s9Rim" if rib(rho, th, deep) else "s9A"
-    g.add((-12, -6, 0), (12, 6, 21), shell, colour)
-    g.paint(lambda p: math.hypot(p.x, p.z - cz) < 2.1, "s9Glow", surface=True)
-    cradle = Grid(1.25, 97)
-    cradle.ball((5.4, 0, 0.6), (5.0, 6.8, 4.8), mix("s9B", "s9C", seed=2), 0.15)
-    cradle.ball((-5.8, 0.6, 0.4), (4.4, 6.0, 3.8), mix("s9B", "s9C", seed=3), 0.15)
-    cradle.pits((5.4, 0, 0.6), [(30, 40, 1.8), (110, 35, 1.6)], "s9Rim", "s9Pit")
-    cradle.pits((-5.8, 0.6, 0.4), [(-40, 45, 1.7), (-160, 40, 1.6)], "s9Rim", "s9Pit")
-    b.finish("C", [g, cradle], radius=10.6, vary=0.12)
-
-    g = Grid(seed=98)  # D: a tall banded butte clasped by huge ribs
-    profile = ((0, 7.6), (3, 6.4), (6, 4.6), (9, 4.4), (11.4, 5.8), (13.6, 4.8), (15.4, 7.8), (19.4, 7.2))
-
-    def radius_at(z):
-        for (za, ra), (zb, rb) in zip(profile, profile[1:]):
-            if z < zb:
-                return ra
-        return profile[-1][1]
-    strata = lambda p: ("s9C", "s9A", "s9B", "s9C", "s9Rim", "s9B", "s9A", "s9C")[max(i for i, (z, _) in enumerate(profile) if z <= p.z)]
-    g.add((-10, -10, 0), (10, 10, 19), lambda p: p.z < 18.8 and math.hypot(p.x, p.y) <= radius_at(p.z) + wobble(p, 0.24, 5) * 1.4, strata)
-    g.pits((0, 0, 2), [(8, 0, 2.4), (-105, -5, 2.0), (120, 0, 2.2)], "s9Rim", "s9Pit")
-    g.pits((0, 0, 16), [(-20, 5, 2.2, "s9Glow"), (100, 10, 1.9, "s9Glow"), (-140, 5, 2.0)], "s9Rim", "s9Pit")
-    g.paint(lambda p: 9.8 < p.z < 11.2 and wobble(p, 0.3, 1) > -0.2, "s9Glow", surface=True)
-    ribs = Grid(0.95, 99)
-    for az in (74, -74, 112, -112):
-        pts = []
-        for n in range(11):
-            a = math.pi * n / 10
-            r = 5.6 + 5.0 * math.sin(a) ** 0.8 if 0 < n < 10 else (6.6 if n == 0 else 7.8)
-            pts.append(dirv(az) * r + V((0, 0, 19.4 - 18.4 * n / 10)))
-        ribs.tube(pts, 1.15, 0.75, lambda p: "boneD" if p.z < 4 else "bone")
-    for n, y_ in enumerate((-6.0, -3.0, 0.0, 3.0)):
-        ribs.box((-1.2, y_ - 0.8, 18.6), (1.2, y_ + 0.8, 20.6), "bone")
-        ribs.box((-0.5, y_ - 0.6, 20.6), (0.5, y_ + 0.6, 21.8 - (n == 0)), "boneD")
-    ribs.box((-2.2, 4.4, 17.8), (2.2, 8.6, 21.0), "bone")  # the skull looks out from the top
-    ribs.box((-1.6, 8.6, 17.8), (1.6, 10.2, 19.4), "bone")
+            ribs.tube([V((s * 0.8, 6.6, z + 0.4)), V((s * out * 0.55, 7.6, z + 0.9)), V((s * out * 0.9, 6.8, z - 0.4)), V((s * out, 4.8, z - 2.8))], 0.62, 0.45, "bone")
+    ribs.box((-1.8, 5.8, 17.4), (1.8, 8.2, 18.8), "bone")
+    ribs.box((-1.0, 8.2, 17.4), (1.0, 9.4, 18.2), "bone")
     for s in (-1, 1):
-        ribs.box((s * 1.4 - 0.5, 8.2, 19.6), (s * 1.4 + 0.5, 9.0, 20.6), "s9Glow")
-    b.finish("D", [g, ribs], radius=10.4)
+        ribs.box((s * 1.0 - 0.3, 8.0, 18.2), (s * 1.0 + 0.3, 8.4, 18.8), "s9Glow")
+    b.finish("D", halves + [ribs], radius=10.4, height=18.8)
 
     def bit(m):
-        m.box((3.2, 0.6, 0.6), (-1.8, 2.8, 0.45), "bone", 1, Matrix.Rotation(0.4, 3, "Z"))
-        for x in (-3.0, -1.9, -0.8):
-            m.box((0.5, 1.6, 0.5), (x, 2.4 + x * 0.4 + 1.2, 0.3), "boneD", 1, Matrix.Rotation(0.4, 3, "Z"))
+        m.box((3.2, 0.6, 0.6), (-1.8, 2.8, 0.45), "boneD", 1, Matrix.Rotation(0.4, 3, "Z"))
+        m.box((0.6, 1.8, 0.5), (-2.4, 3.4, 0.3), "bone", 1, Matrix.Rotation(0.4, 3, "Z"))
     b.rubble(("s9A", "s9B"), "s9Glow", bit)
 
 
@@ -1220,9 +1254,9 @@ STAGES = {
     2: (stage2, "t2Earth", "t2B", ("A98563", "977453")),
     3: (stage3, "f3Earth", "f3B", ("74CF3E", "5CBA30")),
     4: (stage4, "v4Earth", "v4B", ("D3704A", "BC5E3E")),
-    5: (stage5, "g5Ice", "g5B", ("E4F6FF", "C4E8FF")),
+    5: (stage5, "g5B", "g5Deep", ("E4F6FF", "C4E8FF")),
     6: (stage6, "i6Earth", "i6B", ("DA6F32", "BE5A2C")),
-    7: (stage7, "c7B", "c7Violet", ("CDB4F2", "B89BE4")),
+    7: (stage7, "c7B", "c7A", ("CDB4F2", "B89BE4")),
     8: (stage8, "o8Rock", "o8B", ("8C78C8", "7864B4")),
     9: (stage9, "s9B", "s9C", ("FBE09C", "EECD80")),
 }

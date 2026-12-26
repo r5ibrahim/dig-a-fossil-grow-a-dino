@@ -420,7 +420,7 @@
    "solids": []
   },
   "Stage15_Floor": {
-   "tris": 7956,
+   "tris": 9540,
    "low": [
     -60.0,
     -68.0,
@@ -432,7 +432,7 @@
     0.427
    ],
    "glow": {
-    "vr_crack": "FF62F2"
+    "vr_crack": "4FF7DC"
    },
    "parts": [
     "Mesh_Glow_vr_crack",
@@ -441,62 +441,58 @@
    "solids": []
   },
   "Stage15_WallL": {
-   "tris": 4222,
+   "tris": 4462,
    "low": [
     -84.0,
     -68.0,
-    -0.424
+    -0.265
    ],
    "high": [
-    -59.026,
+    -59.707,
     60.0,
-    40.0
+    52.218
    ],
    "glow": {
-    "vr_crack": "FF62F2",
-    "vr_eye": "6CFFF0"
+    "vr_crack": "4FF7DC"
    },
    "parts": [
     "Mesh_Glow_vr_crack",
-    "Mesh_Glow_vr_eye",
     "Mesh"
    ],
    "solids": []
   },
   "Stage15_WallR": {
-   "tris": 4284,
+   "tris": 4446,
    "low": [
-    59.288,
+    58.78,
     -68.0,
-    -0.439
+    -0.265
    ],
    "high": [
     84.0,
     60.0,
-    40.0
+    52.218
    ],
    "glow": {
-    "vr_crack": "FF62F2",
-    "vr_eye": "6CFFF0"
+    "vr_crack": "4FF7DC"
    },
    "parts": [
     "Mesh_Glow_vr_crack",
-    "Mesh_Glow_vr_eye",
     "Mesh"
    ],
    "solids": []
   },
   "Stage15_ChunkA": {
-   "tris": 504,
+   "tris": 328,
    "low": [
-    -10.8,
-    -10.8,
-    -10.8
+    -5.4,
+    -8.9,
+    -10.76
    ],
    "high": [
-    10.8,
-    8.4,
-    3.6
+    5.4,
+    8.9,
+    6.2
    ],
    "glow": {},
    "parts": [
@@ -505,16 +501,16 @@
    "solids": []
   },
   "Stage15_ChunkB": {
-   "tris": 300,
+   "tris": 220,
    "low": [
-    -8.4,
-    -6.0,
-    -10.8
+    -3.9,
+    -4.4,
+    -15.852
    ],
    "high": [
-    8.4,
-    6.0,
-    6.0
+    3.9,
+    4.4,
+    11.7
    ],
    "glow": {},
    "parts": [
@@ -553,7 +549,7 @@
     25.864
    ],
    "glow": {
-    "vr_crack": "FF62F2"
+    "vr_crack": "4FF7DC"
    },
    "parts": [
     "Mesh_Glow_vr_crack",
@@ -583,19 +579,22 @@
    "solids": []
   },
   "Stage15_Shards": {
-   "tris": 180,
+   "tris": 1140,
    "low": [
-    -11.069,
-    -6.167,
-    -5.23
+    -64.338,
+    -1.668,
+    33.48
    ],
    "high": [
-    9.144,
-    4.914,
-    5.504
+    64.452,
+    1.668,
+    53.992
    ],
-   "glow": {},
+   "glow": {
+    "vr_crack": "4FF7DC"
+   },
    "parts": [
+    "Mesh_Glow_vr_crack",
     "Mesh"
    ],
    "solids": []
@@ -613,7 +612,7 @@
     40.049
    ],
    "glow": {
-    "vr_crack": "FF62F2",
+    "vr_crack": "4FF7DC",
     "vr_eye": "6CFFF0"
    },
    "parts": [
@@ -636,7 +635,7 @@
     22.531
    ],
    "glow": {
-    "vr_crack": "FF62F2"
+    "vr_crack": "4FF7DC"
    },
    "parts": [
     "Mesh_Glow_vr_crack",
@@ -2535,123 +2534,123 @@
      "scale": 1.0
     },
     {
-     "asset": "Stage15_ChunkA",
-     "pos": [
-      -68.0,
-      -62.0,
-      28.0
-     ],
-     "rot": -40.0,
-     "scale": 1.0
-    },
-    {
      "asset": "Stage15_ChunkB",
      "pos": [
-      -66.0,
-      -30.0,
+      -72.0,
+      -62.0,
       34.0
      ],
-     "rot": 27.0,
-     "scale": 1.0
-    },
-    {
-     "asset": "Stage15_ChunkA",
-     "pos": [
-      -74.0,
-      -14.0,
-      36.0
-     ],
-     "rot": 94.0,
-     "scale": 1.0
-    },
-    {
-     "asset": "Stage15_ChunkB",
-     "pos": [
-      -65.0,
-      14.0,
-      24.0
-     ],
-     "rot": 161.0,
+     "rot": 14.0,
      "scale": 1.0
     },
     {
      "asset": "Stage15_ChunkA",
      "pos": [
       -70.0,
-      28.0,
-      35.0
+      -16.0,
+      30.0
      ],
-     "rot": 228.0,
+     "rot": 0.0,
+     "scale": 1.0
+    },
+    {
+     "asset": "Stage15_ChunkB",
+     "pos": [
+      -74.0,
+      38.0,
+      34.0
+     ],
+     "rot": -14.0,
+     "scale": 1.0
+    },
+    {
+     "asset": "Stage15_ChunkA",
+     "pos": [
+      -73.0,
+      48.0,
+      34.0
+     ],
+     "rot": 14.0,
      "scale": 1.0
     },
     {
      "asset": "Stage15_ChunkB",
      "pos": [
       -72.0,
-      48.0,
-      26.0
+      -8.0,
+      40.0
      ],
-     "rot": 295.0,
+     "rot": 0.0,
      "scale": 1.0
     },
     {
      "asset": "Stage15_ChunkA",
      "pos": [
-      68.0,
-      -52.0,
-      28.0
+      -76.0,
+      -50.0,
+      36.0
      ],
-     "rot": 40.0,
-     "scale": 1.0
-    },
-    {
-     "asset": "Stage15_ChunkB",
-     "pos": [
-      66.0,
-      -20.0,
-      38.0
-     ],
-     "rot": 107.0,
-     "scale": 1.0
-    },
-    {
-     "asset": "Stage15_ChunkA",
-     "pos": [
-      74.0,
-      -4.0,
-      44.0
-     ],
-     "rot": 174.0,
-     "scale": 1.0
-    },
-    {
-     "asset": "Stage15_ChunkB",
-     "pos": [
-      65.0,
-      24.0,
-      24.0
-     ],
-     "rot": 241.0,
-     "scale": 1.0
-    },
-    {
-     "asset": "Stage15_ChunkA",
-     "pos": [
-      70.0,
-      38.0,
-      39.0
-     ],
-     "rot": 308.0,
+     "rot": -14.0,
      "scale": 1.0
     },
     {
      "asset": "Stage15_ChunkB",
      "pos": [
       72.0,
-      58.0,
+      -54.0,
       34.0
      ],
-     "rot": 375.0,
+     "rot": -14.0,
+     "scale": 1.0
+    },
+    {
+     "asset": "Stage15_ChunkA",
+     "pos": [
+      70.0,
+      -8.0,
+      34.0
+     ],
+     "rot": 0.0,
+     "scale": 1.0
+    },
+    {
+     "asset": "Stage15_ChunkB",
+     "pos": [
+      74.0,
+      46.0,
+      42.0
+     ],
+     "rot": 14.0,
+     "scale": 1.0
+    },
+    {
+     "asset": "Stage15_ChunkA",
+     "pos": [
+      73.0,
+      56.0,
+      34.0
+     ],
+     "rot": -14.0,
+     "scale": 1.0
+    },
+    {
+     "asset": "Stage15_ChunkB",
+     "pos": [
+      72.0,
+      0.0,
+      44.0
+     ],
+     "rot": 0.0,
+     "scale": 1.0
+    },
+    {
+     "asset": "Stage15_ChunkA",
+     "pos": [
+      76.0,
+      -42.0,
+      44.0
+     ],
+     "rot": 14.0,
      "scale": 1.0
     },
     {
@@ -2699,29 +2698,9 @@
      "pos": [
       -61.5,
       -14.0,
-      20.0
+      21.0
      ],
      "rot": 180.0,
-     "scale": 0.9
-    },
-    {
-     "asset": "Stage15_ChainIsle",
-     "pos": [
-      -61.5,
-      36.0,
-      22.0
-     ],
-     "rot": 180.0,
-     "scale": 0.9
-    },
-    {
-     "asset": "Stage15_ChainIsle",
-     "pos": [
-      61.5,
-      -6.0,
-      20.0
-     ],
-     "rot": 0.0,
      "scale": 0.9
     },
     {
@@ -2729,7 +2708,7 @@
      "pos": [
       61.5,
       44.0,
-      22.0
+      21.0
      ],
      "rot": 0.0,
      "scale": 0.9
@@ -2817,42 +2796,22 @@
     {
      "asset": "Stage15_Shards",
      "pos": [
-      -26.0,
-      -22.0,
-      50.0
+      0.0,
+      -14.0,
+      0.0
      ],
-     "rot": -78.0,
+     "rot": 0.0,
      "scale": 1.0
     },
     {
      "asset": "Stage15_Shards",
      "pos": [
-      28.0,
-      4.0,
-      55.0
+      0.0,
+      34.0,
+      0.0
      ],
-     "rot": 84.0,
-     "scale": 1.2
-    },
-    {
-     "asset": "Stage15_Shards",
-     "pos": [
-      -14.0,
-      42.0,
-      52.0
-     ],
-     "rot": -42.0,
-     "scale": 0.8
-    },
-    {
-     "asset": "Stage15_Shards",
-     "pos": [
-      40.0,
-      -48.0,
-      46.0
-     ],
-     "rot": 120.0,
-     "scale": 0.7
+     "rot": 0.0,
+     "scale": 1.0
     },
     {
      "asset": "Stage15_Banner",

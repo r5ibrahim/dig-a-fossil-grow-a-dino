@@ -35,11 +35,11 @@ PALETTE = {
     "sk_grassA": ("grass", "86E05A"), "sk_grassB": ("leaf", "55CC55"), "sk_rockA": ("rock", "D6BE9C"), "sk_rockB": ("rock", "B89CB4"),
     "sk_pathA": ("path", "FFE7A2"), "sk_pathB": ("path", "FFD672"), "sk_goldB": ("metal", "FFAE1C"), "sk_cloudB": ("plain", "CBE4FF"),
     "sk_cloth": ("cloth", "249CEC"),
-    # 15 Void Rift
-    "vr_floorA": ("rock", "6E22C0"), "vr_floorB": ("rock", "9026AC"), "vr_floorC": ("stud", "521C9C"), "vr_crack": ("glow", "FF62F2", "glow"),
-    "vr_pathA": ("path", "EDB4FF"), "vr_pathB": ("path", "D991F7"), "vr_edge": ("stud", "521F9C"),
-    "vr_rockA": ("rock", "5F27A8"), "vr_rockB": ("rock", "892590"), "vr_rim": ("crystal", "CF62FF"), "vr_rift": ("crystal", "FF9CF4"),
-    "vr_eye": ("glow", "6CFFF0", "glow"), "vr_stair": ("tile", "BDA6FF"), "vr_cloth": ("cloth", "B42BD6"), "vr_cyan": ("cloth", "35E6DC"),
+    # 15 Void Rift: violet rock, torn open by mint-white rifts
+    "vr_floorA": ("rock", "4C2496"), "vr_floorB": ("rock", "5E2CAA"), "vr_floorC": ("stud", "2E1466"), "vr_crack": ("glow", "4FF7DC", "glow"),
+    "vr_pathA": ("path", "BEFBE8"), "vr_pathB": ("path", "8FEBD6"), "vr_edge": ("stud", "137C8A"),
+    "vr_rockA": ("rock", "55269C"), "vr_rockB": ("rock", "3D1E84"), "vr_rim": ("crystal", "5FE8D2"), "vr_rift": ("crystal", "C6FFF0"),
+    "vr_eye": ("glow", "6CFFF0", "glow"), "vr_stair": ("tile", "9FEFE0"), "vr_cloth": ("cloth", "8E2FD0"), "vr_cyan": ("cloth", "40D9C4"),
     # 16 Starfall Expanse
     "sf_blueA": ("tile", "3C50C8"), "sf_blueB": ("tile", "3565CC"), "sf_teal": ("tile", "1FB0BC"), "sf_pathA": ("path", "FFDC70"),
     "sf_pathB": ("path", "F9C44A"), "sf_edge": ("stud", "C27C1E"), "sf_rockA": ("rock", "4152B8"), "sf_rockB": ("rock", "2F74AE"),
@@ -811,11 +811,32 @@ def stage14(g):
 def stage15(g):
     st = Stage(g, 15)
     rnd = random.Random(15)
+    tears = []  # jagged tears that start just beside the trail and run out towards the walls
+    for y0, side, dy in ((-60, -1, 9), (-44, 1, -8), (-30, -1, -7), (-14, 1, 9), (2, -1, 10), (16, 1, -6), (32, -1, -8), (46, 1, 6)):
+        x0 = min(st.trail, key=lambda p: abs(p[1] - y0))[0] + side * 10
+        x1 = side * 52
+        tears.append([(x0 + (x1 - x0) * t, y0 + dy * t + jag) for t, jag in ((0, 0), (0.22, 4), (0.45, -2.5), (0.7, 3.5), (1, -1))])
+
+    def tear_edge(x, y):
+        """Distance outside the nearest floor tear (negative inside). The tears are widest in the middle."""
+        best = 1e9
+        for pts in tears:
+            for n, ((ax, ay), (bx, by)) in enumerate(zip(pts, pts[1:])):
+                dx, dy = bx - ax, by - ay
+                t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+                wide = 1.2 + 3.4 * math.sin(math.pi * (n + t) / (len(pts) - 1))
+                best = min(best, math.hypot(x - ax - dx * t, y - ay - dy * t) - wide)
+        return best
 
     def kind(x, y):
         t = trail_cell(st.field, x, y, ("vr_pathA", "vr_pathB"), "vr_edge", 0.6)
         if t:
             return t
+        e = tear_edge(x, y)
+        if e < 0:
+            return "vr_rift", 0.15, 2
+        if e < 2.0:
+            return "vr_floorC", 0.55, 0
         a, b = math.floor((x + y) / 16), math.floor((x - y) / 16)
         if wobble((x // 4 * 4, y // 4 * 4, 0), 0.075, 12.0) > 0.36:
             return "vr_floorC", 0.15, 0
@@ -825,7 +846,11 @@ def stage15(g):
 
     m = st.mesh("Floor")
     floor_tiles(m, kind)
-    for n in range(28):  # jagged glowing cracks
+    for pts in tears:  # a thin line of light down the middle of each tear
+        for a, b in zip(pts, pts[1:]):
+            if st.field(*a) > 3 and st.field(*b) > 3:
+                strip(m, a, b, 0.8, "vr_crack", 0.14)
+    for n in range(8):  # jagged glowing cracks
         for _ in range(50):
             x, y = rnd.uniform(-55, 55), rnd.uniform(-64, 54)
             if st.field(x, y) > 6:
@@ -834,7 +859,7 @@ def stage15(g):
         for k in range(rnd.randint(4, 8)):
             turn = head + rnd.uniform(-1.1, 1.1)
             p = (x + math.cos(turn) * 3.2, y + math.sin(turn) * 3.2)
-            if st.field(*p) < 3.5 or abs(p[0]) > 59 or not -66 < p[1] < 58:
+            if st.field(*p) < 3.5 or tear_edge(*p) < 2 or abs(p[0]) > 59 or not -66 < p[1] < 58:
                 break
             strip(m, (x, y), p, max(0.3, 0.8 - k * 0.07), "vr_crack", 0.23)
             if k % 3 == 1:
@@ -843,71 +868,76 @@ def stage15(g):
             x, y = p
     st.export(m)
 
-    rifts = {-1: (-36, 8, 46), 1: (-52, -14, 30)}
+    rifts = {-1: (-26, 30), 1: (-40, 14)}
+    heights = {-1: (20, 16, 16, 28, 16, 20, 16, 16, 24, 16, 20), 1: (16, 24, 16, 16, 20, 16, 28, 16, 16, 20, 16)}
+    zs = [0, 7, 13, 19, 26, 32, 39, 46, 52]  # the zigzag of a tear: heights, sideways step and half width at each
+    lean = [0, 4, -3, 4.5, -3.5, 3, -2.5, 1.5, 0]
+    wide = [2.0, 4.2, 4.6, 7.0, 5.6, 6.4, 4.0, 2.6, 0.2]
     for s, letter in ((-1, "L"), (1, "R")):
         m = st.mesh(f"Wall{letter}")
-        zig = lambda z, f, s=s: f + 2.6 * wobble((z * 2.2, f, s), 0.12, 3.0) + (1.2 if int(z / 5) % 2 else -1.2)
-        half = lambda z: max(0.5, 6.4 * math.sin(math.pi * max(0.0, min(1.0, (z - 2) / 34))) ** 0.8)
 
         def test(out, y, z, s=s):
-            f = min(rifts[s], key=lambda f: abs(y - f))
-            d = abs(y - f)
-            if out < 8:  # broken teeth at the foot
-                return ("vr_rockB" if wobble((y, z, s), 0.14, 6.0) > 0 else "vr_rockA") if z < 5 + 9 * max(0, wobble((y, out, s), 0.12, 9.0) + 0.25) and d > 8 else None
-            top = 17 + 9 * wobble((y, s * 5, 0), 0.07, 2.0) + max(0, 24 - abs(d - 9) * 2.4)
+            d = min(abs(y - f) for f in rifts[s])
+            if out < 8:  # fallen blocks at the foot
+                return ("vr_rockB" if wobble((y, z, s), 0.14, 6.0) > 0 else "vr_rockA") if z < 3 + 8 * max(0, wobble((y // 8 * 8, out, s), 0.12, 9.0) + 0.2) and d > 8 else None
+            top = heights[s][min(10, int((y + 68) // 12))] + (8 if out > 16 else 0)
             if z > top:
                 return None
-            if d < 10:  # deep plum around the tear, so it shines
+            if d < 11:  # deep plum around the tear, so it shines
                 return "vr_floorC"
-            return "vr_rockA" if wobble((y, z, out), 0.09, 1.0) > -0.04 else "vr_rockB"
+            return "vr_rockA" if int(z // 8) % 2 else "vr_rockB"
 
         v = Vox(15 + s)
-        wall_cells(v, s, 4.0, test, height=48)
-        emit_wall(v, m, s, 4.0, 0.3)
+        wall_cells(v, s, 4.0, test, height=40)
+        emit_wall(v, m, s, 4.0, 0.15)
         apron(m, s, "vr_floorC")
-        for f in rifts[s]:  # the rift itself: a bright tear with glowing lips, in front of the wall face
-            zs = [2 + 3.4 * n for n in range(11)]
-            for za, zb in zip(zs, zs[1:]):
-                mid = (za + zb) / 2
-                m.box((0.8, 2 * half(mid), 3.5), (s * 67.6, zig(mid, f), mid), "vr_rift", 4)
-                if half(mid) > 2:
-                    m.box((0.5, half(mid) * 0.8, 3.4), (s * 67.1, zig(mid, f) + 0.3, mid), "white", 4)
-                if half(mid) > 4:
-                    m.box((0.4, half(mid) * 0.25, 2.6), (s * 66.7, zig(mid, f), mid), "vr_eye", 3)
+        for n, top in enumerate(heights[s]):  # a mint edge along every broken block
+            y = -68 + 12 * n + 6
+            if y < 56 and min(abs(y - f) for f in rifts[s]) > 9:
+                m.box((1.2, 12, 1.0), (s * 67.6, y, top + 0.3), "vr_rim", 4)
+                if top > 20:
+                    m.box((0.6, 4, 4), (s * 67.7, y, top - 6), "vr_rim", 4, Matrix.Rotation(math.radians(45), 3, "X"))
+        for f in rifts[s]:  # the tear: plum backing, mint-white inside, thin glowing lips
+            pts = [(f + side, z) for side, z in zip(lean, zs)]
+            for n, ((ya, za), (yb, zb)) in enumerate(zip(pts, pts[1:])):
+                for k in range(2):  # two steps per leg, so the width changes smoothly
+                    t = (k + 0.5) / 2
+                    y, z = ya + (yb - ya) * t, za + (zb - za) * t
+                    half = wide[n] + (wide[n + 1] - wide[n]) * t
+                    high = (zb - za) / 2 + 0.4
+                    m.box((1.4, 2 * half + 4.4, high), (s * 63.4, y, z), "vr_floorC", 4)
+                    m.box((0.8, 2 * half, high), (s * 62.2, y, z), "vr_rift", 4)
+                    m.box((0.4, half * 0.55, high), (s * 61.7, y + 0.4, z), "white", 4)
                 for edge in (-1, 1):
-                    a = V((s * 66.9, zig(za, f) + edge * half(za), za))
-                    b = V((s * 66.9, zig(zb, f) + edge * half(zb), zb))
-                    m.beam(a, b, 0.9, "vr_crack")
-        for _ in range(16):  # crystal shards along the foot
-            y, h = rnd.uniform(-62, 54), rnd.uniform(3, 9)
-            x = s * rnd.uniform(60.5, 66)
-            turn = Matrix.Rotation(rnd.uniform(-0.4, 0.4), 3, "X") @ Matrix.Rotation(-s * rnd.uniform(0.1, 0.5), 3, "Y")
-            m.box((1.8, 1.8, h), (x, y, h / 2), "vr_rim", 3, turn)
-            m.box((1, 1, h * 0.55), (x + s * 0.6, y + 1.6, h * 0.25), "vr_rift", 2, turn)
+                    m.beam((s * 61.5, ya + edge * wide[n], za), (s * 61.5, yb + edge * wide[n + 1], zb), 0.8, "vr_crack")
+        for _ in range(10):  # square rubble drifting off the wall
+            y, z, q = rnd.uniform(-62, 54), rnd.uniform(1, 30), rnd.uniform(1.0, 2.6)
+            m.box((q, q, q), (s * rnd.uniform(60.5, 66), y, z), rnd.choice(("vr_rockA", "vr_rockB", "vr_rim")), 3,
+                  Matrix.Rotation(rnd.uniform(0, 1.5), 3, "Z") @ Matrix.Rotation(rnd.uniform(-0.5, 0.5), 3, "X"))
         st.export(m)
     st.walls_solid()
 
-    def chunk(name, rx, ry, rz, seed):
-        """A torn floating piece of the world: flat crust on top, ragged spikes below."""
+    def chunk(name, sx, sy, sz, seed):
+        """A square-cut piece torn out of the world, floating: mint edge on top, loose blocks below."""
         m = st.mesh(name)
-        v = Vox(seed)
-        body = lambda i, j, k: "vr_rockA" if wobble((i, j, k), 0.3, seed) > -0.05 else "vr_rockB"
-        v.ellipsoid((0, 0, 0), (rx, ry, rz), body, 0.7)
-        v.cut(lambda i, j, k: k > rz * 0.55)
-        for (i, j, k) in list(v.cells):
-            if (i * 3 + j * 5) % 11 == 0 and (i, j, k - 1) not in v.cells:
-                for n in range(1, 2 + (i + j) % 3):
-                    v.cells[i, j, k - n] = "vr_rockB"
-        v.paint(lambda i, j, k: (i, j, k + 1) not in v.cells and wobble((i, j, k), 0.4, seed + 2) > -0.15 and k >= rz * 0.3, "vr_rim")
-        vemit(v, m, 2.4, vary=0.3)
+        r = random.Random(seed)
+        m.box((sx, sy, sz), (0, 0, 0), "vr_rockA", 4)
+        m.box((sx + 0.8, sy + 0.8, 1.0), (0, 0, sz / 2 + 0.4), "vr_rim", 4)
+        m.box((sx * 0.6, sy * 0.6, 2.4), (0, 0, sz / 2 + 2.0), "vr_rockB", 4)
+        for side in (-1, 1):  # a tear of light through both faces
+            for n, dy in enumerate((-0.8, 0.8, -0.6)):
+                m.box((0.4, 1.6, sz / 3 + 0.2), (side * (sx / 2 + 0.2), dy, sz / 3 - n * sz / 3), "vr_rift", 4)
+        for n, (w, z) in enumerate(((0.62, -sz / 2 - 2.6), (0.34, -sz / 2 - 6.4))):
+            m.box((sx * w, sy * w, sx * w * 0.8), (r.uniform(-1, 1), r.uniform(-1, 1), z), "vr_rockB" if n else "vr_floorC", 4,
+                  Matrix.Rotation(r.uniform(0.2, 0.7), 3, "Z"))
         st.export(m, place=False)
 
-    chunk("ChunkA", 3.4, 4.2, 3.4, 51)
-    chunk("ChunkB", 2.6, 2.4, 3.8, 57)
-    spots = [("ChunkA", 68, -54, 28), ("ChunkB", 66, -22, 36), ("ChunkA", 74, -6, 40), ("ChunkB", 65, 22, 24), ("ChunkA", 70, 36, 37), ("ChunkB", 72, 56, 30)]
+    chunk("ChunkA", 10, 17, 6, 51)
+    chunk("ChunkB", 7, 8, 17, 57)
+    spots = [("ChunkB", 72, -56, 34), ("ChunkA", 70, -10, 32), ("ChunkB", 74, 44, 38), ("ChunkA", 73, 54, 34), ("ChunkB", 72, -2, 42), ("ChunkA", 76, -44, 40)]
     for s in (-1, 1):
         for n, (name, x, y, z) in enumerate(spots):
-            st.put(name, (s * x, y + s * 5 - 3, z + (n % 3) * s * 2), n * 67 + s * 40)
+            st.put(name, (s * x, y + s * 4 - 2, z + (n % 3) * s * 2), (n % 3 - 1) * 14 * s)
 
     # impossible stairs: flights that go up, turn, and come back upside down
     m = st.mesh("Stairs")
@@ -950,7 +980,7 @@ def stage15(g):
         chain(m, (-3, a * 4, -2), (-4, a * 5, -13), 0.4, "vr_stair", 2.2)
     st.export(m, place=False)
     for s in (-1, 1):
-        for y, z in ((-10, 20), (40, 22)):
+        for y, z in ((-10 if s < 0 else 40, 21),):
             st.put("ChainIsle", (s * 61.5, y + s * 4, z), 0 if s > 0 else 180, 0.9)
 
     # an eye of light in a torn socket, looking at the lane (-x)
@@ -979,14 +1009,20 @@ def stage15(g):
             st.put("Eye", (s * 60.5, y + s * 3, z + s * 2), 0 if s > 0 else 180, k)
 
     m = st.mesh("Shards")
-    for (x, y, z), (a, h) in zip(((0, 0, 0), (7, 3, -3), (-6, -2, 2), (3, -5, 4), (-10, 4, -2)), ((2.8, 8), (1.6, 4.6), (1.8, 5.4), (1.0, 3), (0.9, 2.6))):
-        turn = Matrix.Rotation(x * 0.08 + 0.2, 3, "Y") @ Matrix.Rotation(y * 0.1, 3, "X") @ Matrix.Rotation(0.7, 3, "Z")
-        m.box((a, a, h * 0.6), (x, y, z), "vr_rim", 4, turn)
-        for e in (-1, 1):
-            m.box((a * 0.62, a * 0.62, h * 0.25), V((x, y, z)) + turn @ V((0, 0, e * h * 0.42)), "vr_rift", 4, turn)
+    pts = [(-63, 40), (-48, 36), (-36, 45), (-22, 37), (-8, 46), (8, 38), (20, 47), (34, 37), (48, 44), (63, 39)]
+    for n, ((xa, za), (xb, zb)) in enumerate(zip(pts, pts[1:])):
+        a, b = V((xa, 0, za)), V((xb, 0, zb))
+        turn = (b - a).to_track_quat("Z", "Y").to_matrix()
+        thick = 2.2 + 2.2 * math.sin(math.pi * (n + 0.5) / 9)
+        length = (b - a).length
+        m.box((1.2, thick + 1.8, length + 1.6), (a + b) / 2 + V((0, 0.8, 0)), "vr_floorC", 4, turn)
+        m.box((0.8, thick, length + 0.8), (a + b) / 2, "vr_rift", 4, turn)
+        m.box((0.4, 0.6, length), (a + b) / 2 - V((0, 0.7, 0)), "vr_crack", 4, turn)
+    for x, z, q in ((-44, 37, 1.8), (-18, 52, 2.4), (14, 36, 1.4), (30, 52, 2.0), (52, 37, 1.6)):
+        m.box((q, q, q), (x, 0, z), "vr_rim", 3, Matrix.Rotation(0.7, 3, "Y") @ Matrix.Rotation(0.6, 3, "Z"))
     st.export(m, place=False)
-    for x, y, z, k in ((-26, -22, 50, 1.0), (28, 4, 55, 1.2), (-14, 42, 52, 0.8), (40, -48, 46, 0.7)):
-        st.put("Shards", (x, y, z), x * 3, k)
+    for y in (-14, 34):
+        st.put("Shards", (0, y, 0))
 
     def post15(m, x, y, s):
         m.box((5, 5, 2.4), (x, y, 1.2), "vr_rockA", 2.5)
@@ -1006,7 +1042,7 @@ def stage15(g):
             return ("dark", True) if r < 1.2 else ("vr_eye", True) if r < 2.3 else "white"
         emblem_cells(v, pick)
 
-    banner(st, "vr_cloth", "vr_floorC", "torn", post15, "vr_rockA", emblem15, ["vr_cloth", "vr_cyan", "vr_pathA"])
+    banner(st, "vr_cloth", "vr_cyan", "torn", post15, "vr_rockA", emblem15, ["vr_cloth", "vr_cyan", "vr_pathA"])
 
     def pole15(m, s, y, n):
         x = s * 57
@@ -1594,4 +1630,5 @@ def main():
             print("rendered", name)
 
 
-main()
+if __name__ == "__main__":
+    main()

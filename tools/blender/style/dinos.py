@@ -473,21 +473,23 @@ def amber_raptor():
 
 
 # ------------------------------------------------------------------ Uncommon
-def frond(p, root, lean, length, mat, tip, spread=1.0):
-    """A fern frond: a curving stalk with separate paired leaflets that shrink to the tip. lean: (x, y) per cell of rise."""
-    root = V(root)
-    n = max(3, round(length / 1.15))
-    for k in range(n):
-        u = (k + 0.5) / n
-        at = root + V((lean[0] * u * length * (0.6 + 0.6 * u), lean[1] * u * length * (0.6 + 0.6 * u), length * (u - 0.14 * u * u)))
-        w = spread * (2.5 * (1 - u) ** 0.6 + 0.5)
-        rot = (-math.atan(lean[1]) * 0.8, math.atan(lean[0]) * 0.8, 0)
-        p.cube(at, (0.5, 0.55, length / n * 1.2), "fernD", rot)
-        for s in (-1, 1):
-            p.cube(at + V((s * w * 0.2, s * w * 0.46, 0.2)), (0.4, w * 0.8, 0.5), tip if k >= n - 1 else mat,
-                   (rot[0] + s * 0.45, rot[1], s * 0.4))
-    top = root + V((lean[0] * length * 1.2, lean[1] * length * 1.2, length * 0.92))
-    p.cube(top, (0.55, 0.55, 0.9), tip, (-math.atan(lean[1]), math.atan(lean[0]), 0))
+def fern_leaf(p, s, y, base, w, h, x=1.2, lean=0.25):
+    """One plate of a stego row, made of fern: the same pointed blade as a stego plate, with a midrib, herringbone
+    veins and a notched edge. s: which row (-1 left, +1 right). w, h: width along the back and height, in cells."""
+    core, vein, t = ("mossL", "fernA", 0.56) if s > 0 else ("fernL", "fernD", 0.66)
+    at, rot = back_plate(p, s, y, base, w, h, core, "yellow", t, x, lean)
+    p.cube(at + rot @ V((0, 0, h * 0.45)), (t + 0.24, 0.26, h * 0.86), "fernD", rot)
+
+    def half(v):  # the blade's half width at this fraction of its height
+        return w / 2 * next(f for a, b, f in PLATE if v <= b)
+    for v in (0.14, 0.34, 0.54, 0.7):
+        long = half(v + 0.14) * 1.05
+        for e in (-1, 1):
+            at2 = at + rot @ V((0, e * long / 2 * math.cos(0.7), h * v + long / 2 * math.sin(0.7)))
+            p.cube(at2, (t + 0.16, long, 0.3), vein, rot @ Matrix.Rotation(e * 0.7, 3, "X"))
+    for v in (0.29, 0.5, 0.68, 0.83):  # teeth along the edge, so it still reads as a fern
+        for e in (-1, 1):
+            p.cube(at + rot @ V((0, e * half(v), h * v)), (t - 0.12, 0.5, 0.5), core, rot @ Matrix.Rotation(0.785, 3, "X"))
 
 
 def fern_stego():
@@ -498,10 +500,9 @@ def fern_stego():
     b.rbox((-2, 2), (-4, 1), (2, 4), skin)
     b.rbox((-2, 2), (-3, 0), (4, 5), skin)
     belly(b, "cream", 1, z=2)
-    for y, ly, ln, lx in ((0.4, 0.55, 4.0, 0.0), (-1.2, 0.12, 5.3, 0.55), (-1.4, -0.02, 5.3, -0.55), (-2.8, -0.42, 4.8, 0.0)):
-        frond(b, (lx * 2, y, 5.4), (lx, ly), ln, "fernL", "yellow")
-    for s in (-1, 1):
-        frond(b, (s * 1.9, -3.4, 4.6), (s * 0.7, -0.55), 2.8, "mossL", "yellow", 0.75)
+    # two staggered rows of fern plates, tallest over the hips
+    for side_, y, base, w, h in ((1, 0.6, 5.5, 2.3, 3.2), (-1, -1.05, 6.1, 2.8, 4.3), (1, -2.85, 5.7, 3.3, 5.45), (-1, -4.65, 5.0, 2.6, 3.9)):
+        fern_leaf(b, side_, y, base, w, h)
     b.cube((0, 1.4, 5.8), (1.0, 0.5, 1.0), "orange")
     for dx, dz in ((-0.8, 0), (0.8, 0), (0, -0.8), (0, 0.8)):
         b.cube((dx, 1.35, 5.8 + dz), (0.75, 0.4, 0.75), "yellow", shade=2)
@@ -514,8 +515,8 @@ def fern_stego():
         h.cube((s * 2.7, 2.6, 3.6), (0.4, 1.9, 1.2), "fernL", (0.5, 0, 0))
         h.cube((s * 2.9, 2.0, 2.8), (0.4, 1.6, 0.8), "fernA", (-0.3, 0, 0))
         # curled sprout antennae
-        for n, (x, y, z, r) in enumerate(((1.0, 3.0, 6.5, 0.55), (1.3, 2.7, 7.3, 0.55), (1.6, 2.9, 7.95, 0.55), (1.6, 3.6, 7.9, 0.5), (1.55, 3.7, 7.3, 0.45))):
-            h.cube((s * x, y, z), (r, r, r * 1.4 if n < 2 else r), "fernL")
+        for x, y, z, sy, sz in ((1.0, 3.0, 6.3, 0.55, 1.1), (1.2, 2.85, 7.15, 0.55, 1.0), (1.35, 3.0, 7.8, 0.75, 0.55), (1.45, 3.55, 7.65, 0.6, 0.6), (1.45, 3.65, 7.15, 0.45, 0.6)):
+            h.cube((s * x, y, z), (0.55, sy, sz), "fernL")
         h.cube((s * 2.6, 4.0, 2.7), (0.2, 0.9, 0.6), "pink")
     nostrils(h, 0.65, 5.55, 3.4, 0.35)
     jaw(d("Jaw"), 1, 2, 5, 1, "cream", False)
@@ -524,8 +525,7 @@ def fern_stego():
     curl = [(0, -6.4, 2.9, 1.5), (0, -7.0, 3.8, 1.35), (0, -7.0, 5.0, 1.25), (0, -6.2, 5.9, 1.15), (0, -5.2, 5.8, 1.0), (0, -4.8, 5.0, 0.9), (0, -5.4, 4.5, 0.8)]
     for n, (x, y, z, r) in enumerate(curl):
         t.cube((x, y, z), (r * 0.9, r, r), "fernL" if n % 2 else "fernD", (n * 0.5, 0, 0))
-    for s in (-1, 1):
-        frond(t, (s * 1.0, -4.2, 4.0), (s * 0.5, -0.45), 2.2, "fernL", "yellow", 0.6)
+    fern_leaf(t, 1, -5.95, 3.6, 1.9, 2.9, x=0.95, lean=0.35)
     for n, s, y in (("FL", -1, (0, 1)), ("FR", 1, (0, 1)), ("BL", -1, (-4, -2)), ("BR", 1, (-4, -2))):
         leg = d("Leg" + n)
         leg4(leg, s, 2, 3, y, 2 if n[0] == "F" else 3, skin, "fernD", "yellow")
@@ -640,51 +640,65 @@ def shield_trike():
     return d
 
 
+PLATE = ((0.0, 0.16, 0.5), (0.16, 0.42, 1.0), (0.42, 0.6, 0.78), (0.6, 0.76, 0.54), (0.76, 0.9, 0.32), (0.9, 1.0, 0.14))
+
+
+def back_plate(p, s, y, base, w, h, mat, tip, t, x=1.1, lean=0.2):
+    """A pointed stego plate standing on the back. s: which row (-1 left, +1 right), leaning outward."""
+    rot = Matrix.Rotation(s * lean, 3, "Y")
+    at, up = V((s * x, y, base)), rot @ V((0, 0, 1))
+    for n, (a, b, f) in enumerate(PLATE):
+        p.cube(at + up * (h * (a + b) / 2), (t - 0.015 * n, w * f, h * (b - a) + 0.04), tip if n == len(PLATE) - 1 else mat, rot)
+    return at, rot
+
+
+def painted_sun(p, s, at, rot, h, t, k):
+    """A setting sun on the outer face of a plate: horizon, half disc with a glowing heart, three rays."""
+    def put(u, v, du, dv, mat, depth, turn=0.0):
+        p.cube(at + rot @ V((s * (t / 2 + depth), u * k, z + v * k)), (0.16, du * k, dv * k), mat, rot @ Matrix.Rotation(turn, 3, "X"))
+    z = h * 0.2
+    put(0, 0, 2.7, 0.36, "violet", 0.07)
+    for dz, du, dv in ((0.48, 2.3, 0.62), (1.05, 1.8, 0.55), (1.5, 1.0, 0.4)):
+        put(0, dz, du, dv, "yellow", 0.04)
+    put(0, 0.62, 1.15, 0.75, "detailStar", 0.1)
+    for a in (-0.82, 0.0, 0.82):
+        put(math.sin(a) * 1.75, 1.1 + math.cos(a) * 1.55, 0.36, 0.85, "yellow", 0.04, -a)
+
+
 def sunset_stego():
-    """A setting sun stands on its back; the hide runs from dusk violet at the feet to orange on top."""
+    """A stegosaurus at sunset: two rows of plates, yellow at the neck through orange and pink to purple on the
+    tail, the setting sun painted on the two biggest, the biggest of all over the hips, and four tail spikes."""
     d = Dino("SunsetStego")
 
     def dusk(i, j, k):
         kk = k + (1 if wobble((i, j, 0), 0.6, 4.0) > 0.15 else 0)
-        return "violet" if kk <= 1 else "magenta" if kk <= 2 else "coral" if kk <= 4 else "orange"
+        return "violet" if kk <= 1 else "magenta" if kk <= 3 else "coral"
     b = d("Body")
     b.rbox((-2, 2), (-4, 1), (2, 5), dusk)
+    b.rbox((-2, 2), (-3, 0), (6, 6), dusk)  # the arched back, highest at the hips
     belly(b, "peach", 1, z=2)
-    cy, cz = -1.6, 7.6
-    for j in range(-6, 3):
-        for k in range(4, 11):
-            r = math.hypot(j - cy, k + 0.5 - cz)
-            if r <= 3.15 and k >= 5:
-                b.box(0, j, k, "yellow")
-    for s in (-1, 1):  # raised faces of the disc
-        for r, col, t in ((2.3, "orange", 0.62), (1.4, "detailStar", 0.74)):
-            b.cube((s * t / 2 + s * 0.2, cy, cz), (t, r * 1.5, r * 1.5), col)
-            b.cube((s * (t - 0.05) / 2 + s * 0.2, cy, cz), (t - 0.05, r * 2.0, r * 0.8), col)
-            b.cube((s * (t - 0.1) / 2 + s * 0.2, cy, cz), (t - 0.1, r * 0.8, r * 2.0), col)
-    for n, a in enumerate((-8, 24, 56, 90, 124, 156, 188)):
-        a = math.radians(a)
-        dirv = V((0, math.cos(a), math.sin(a)))
-        long = 2.3 if n % 2 == 1 else 1.55
-        b.shard(V((0, cy, cz)) + dirv * 3.15, dirv, long, 1.25, "coral" if n % 2 else "orange", "magenta" if n % 2 else "yellow", 2, 0.65)
+    back_plate(b, 1, 0.5, 5.4, 1.9, 3.7, "orange", "yellow", 0.72)
+    for s, y, base, w, h, mat, tip, k in ((-1, -1.05, 6.3, 2.3, 5.0, "coral", "yellow", 0.56), (1, -2.8, 6.3, 2.9, 7.0, "pink", "peach", 0.68)):
+        at, rot = back_plate(b, s, y, base, w, h, mat, tip, 0.86)
+        painted_sun(b, s, at, rot, h, 0.86, k)
+    back_plate(b, -1, -4.65, 5.2, 2.2, 4.6, "magenta", "pink", 0.72)
     h = d("Head")
-    h.box((-1, 1), (1, 2), (3, 4), dusk)
-    h.rbox((-2, 2), (2, 4), (3, 6), lambda i, j, k: "orange" if k >= 6 else "coral")
-    h.rbox((-1, 1), (5, 5), (3, 4), "coral", 3)
+    h.box((-1, 1), (1, 2), (2, 3), dusk)
+    h.rbox((-2, 2), (2, 4), (2, 5), lambda i, j, k: "orange" if k >= 5 else "coral")
+    h.rbox((-1, 1), (5, 5), (2, 3), "coral", 3)
     for s in (-1, 1):
-        eye(h, s, 2.5, 4.5, 4.3, 1.4, 1.75, "purple", "magenta", 1.7, 0.14)
-    nostrils(h, 0.65, 5.55, 4.4, 0.35)
-    for i in range(7):  # half-sun tiara, seen from the front
-        a = math.pi * i / 6
-        dirv = V((math.cos(a), -0.1, math.sin(a)))
-        h.shard(V((0, 3.0, 6.7)) + dirv * 1.4, dirv, 2.0 if i % 2 else 1.35, 0.8, "yellow" if i % 2 else "orange", steps=2, flat=0.6)
-    h.cube((0, 3.0, 7.3), (2.4, 0.9, 1.3), "yellow")
-    h.cube((0, 3.3, 7.4), (1.1, 0.5, 0.7), "detailStar")
-    jaw(d("Jaw"), 1, 2, 5, 2, "peach", False)
+        eye(h, s, 2.5, 4.5, 3.3, 1.4, 1.75, "purple", "magenta", 1.7, 0.14)
+    nostrils(h, 0.65, 5.55, 3.4, 0.35)
+    h.cube((0, 4.62, 5.25), (0.8, 0.3, 0.8), "detailStar", (0, 0.785, 0))  # a little sun on the brow
+    back_plate(h, -1, 3.25, 5.7, 1.5, 2.3, "yellow", "peach", 0.66, x=0.9)
+    back_plate(h, 1, 1.85, 4.8, 1.8, 3.4, "yellow", "peach", 0.66, x=0.9)
+    jaw(d("Jaw"), 1, 2, 5, 1, "peach", False)
     t = d("Tail")
     segs(t, [(1, -5, -3, 2, 4), (1, -6, -5, 2, 3), (0, -7, -6, 2, 3)], dusk)
-    for y, z, l, col in ((-4.4, 5.2, 1.9, "yellow"), (-5.9, 4.3, 1.6, "orange")):
-        t.shard((0, y, z - 0.3), (0, -0.45, 1), l, 1.2, col, steps=2, flat=1.2)
-    star(t, (0, -7.6, 3.2), 1.25, "orange", "yellow", 0.7, "yz")
+    back_plate(t, 1, -6.0, 3.6, 1.8, 3.4, "purple", "pink", 0.66, x=0.85)
+    for s in (-1, 1):  # tail spikes
+        t.shard((s * 0.5, -6.6, 3.2), (s * 0.72, -0.5, 0.95), 3.4, 0.95, "bone", "yellow", 3)
+        t.shard((s * 0.4, -7.2, 2.6), (s * 0.6, -1.0, 0.36), 3.1, 0.9, "bone", "yellow", 3)
     for n, s, y in (("FL", -1, (0, 1)), ("FR", 1, (0, 1)), ("BL", -1, (-4, -2)), ("BR", 1, (-4, -2))):
         leg = d("Leg" + n)
         leg4(leg, s, 1, 2, y, 3, dusk, "violet", "yellow")

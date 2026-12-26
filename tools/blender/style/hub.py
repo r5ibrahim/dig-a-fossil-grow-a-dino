@@ -1082,19 +1082,19 @@ def gate_mesh(m):
         m.box((74, 2.4, 3), (0, y, 28), "wood", 4)
     for x in (-37.6, 37.6):
         m.box((1.6, 7.6, 3.6), (x, 0, 28), "woodD", 4)
-    m.box((55, 1.6, 2.0), (0, 0, 25.2), "woodL", 4)
+    m.box((55, 1.6, 2.0), (0, 0, 28.2), "woodL", 4)
     for n in range(7):
         m.box((2, 6, 1.6), (-27 + n * 9, 0, 30.2), "woodD", 2)
-    for x in (-8.5, 8.5):  # chains
-        for q in range(2):
-            m.box((0.5, 0.9, 0.9) if q % 2 else (0.9, 0.5, 0.9), (x, 0, 23.8 - q * 0.6), "metal", 1)
-    m.box((22, 1.4, 5.6), (0, 0, 20), "woodL", 2.8)  # blank sign, the game writes on both sides
-    for z in (16.8, 23.2):
+    for x in (-8.5, 8.5):  # chain links
+        m.box((0.9, 0.5, 0.6), (x, 0, 26.95), "metal", 1)
+    # blank sign, the game writes on both sides. Kept high: the stage 1 banner must show under it from the spawn.
+    m.box((22, 1.4, 5.6), (0, 0, 23), "woodL", 2.8)
+    for z in (19.8, 26.2):
         m.box((24, 2, 1), (0, 0, z), "woodD", 4)
     for x in (-11.5, 11.5):
-        m.box((1.2, 2, 5.6), (x, 0, 20), "woodD", 4)
+        m.box((1.2, 2, 5.6), (x, 0, 23), "woodD", 4)
         for y in (-1.1, 1.1):
-            for z in (18.2, 21.8):
+            for z in (21.2, 24.8):
                 m.box((0.5, 0.3, 0.5), (x, y, z), "gold", 1)
     v = Vox(2)  # horned skull on top, looking into the hub
     v.ellipsoid((0, 3, 5), (5, 4.4, 4.6), "bone")
@@ -1112,10 +1112,10 @@ def gate_mesh(m):
     emit(v, m, 1.0, (0, -1.2, 32.4), tile=2, vary=0.06)
     m.box((12, 7, 0.9), (0, 0, 30.1), "woodD", 4)
     for s in (-1, 1):
-        lights(m, (s * 27.5, -4.2, 27), (0, -4.2, 26.6), 2.6, 8)
-        lights(m, (s * 27.5, 4.2, 27), (0, 4.2, 26.6), 2.6, 7)
+        lights(m, (s * 27.5, -4.2, 29.4), (0, -4.2, 29.0), 1.4, 8)
+        lights(m, (s * 27.5, 4.2, 29.4), (0, 4.2, 29.0), 1.4, 7)
         for y in (-4.2, 4.2):
-            m.box((0.5, 2.4, 0.5), (0, y * 0.75, 26.7), "woodD", 2)
+            m.box((0.5, 2.4, 0.5), (0, y * 0.75, 29.1), "woodD", 2)
 
 
 # ------------------------------------------------------------------ filling
@@ -1346,8 +1346,8 @@ def build(g):
     for s in (-1, 1):
         a.solid((s * 31.5, GATE[1], 16), (9, 9, 32))
 
-    signs = [{"name": "Gate_Hub", "pos": [0, GATE[1] - 0.72, 20], "rot": 180, "size": [21.6, 5.2]},
-             {"name": "Gate_Lane", "pos": [0, GATE[1] + 0.72, 20], "rot": 0, "size": [21.6, 5.2]}]
+    signs = [{"name": "Gate_Hub", "pos": [0, GATE[1] - 0.72, 23], "rot": 180, "size": [21.6, 5.2]},
+             {"name": "Gate_Lane", "pos": [0, GATE[1] + 0.72, 23], "rot": 0, "size": [21.6, 5.2]}]
 
     fns = {"Tools": stall_tools, "Trails": stall_trails, "Mounts": stall_mounts, "Traps": stall_traps}
     for label, _, (x, y), rot in STALLS:
@@ -1387,22 +1387,21 @@ def build(g):
         # +Y of the model looks into the hub
         rot = (n % 3 - 1) * 14 + (-90 if x < -128 else 90 if x > 128 else 0 if y < -248 else 180)
         put("Tree" + k, (x, y, z - 0.3), rot, 0.9 + (n % 4) * 0.08)
-    ground_trees = [(-51, -114, "C", 0.62), (51, -94, "C", 0.62), (0, -171, "B", 0.6)]
-    for n, (x, y, k, s) in enumerate(ground_trees):
-        put("Tree" + k, (x, y, 0), n * 90 + 30, s)
-        a.solid((x, y, 6), (3.6, 3.6, 12))
+    put("TreeB", (0, -171, 0), 210, 0.6)  # the only tree on the floor: others would hide the base signs
+    a.solid((0, -171, 6), (3.6, 3.6, 12))
 
     # ---- lamps and bunting
     make("Lamp", lamp)
-    lamps = [(-18.5, -69), (18.5, -69), (-47, -62), (46, -58.5), (-44, -90), (44, -118), (-19, -119), (19, -119), (-15, -171), (15, -171)]
+    lamps = [(-18.5, -69), (18.5, -69), (-47, -62), (46, -58.5), (-44, -90), (44, -90), (-19, -119), (19, -119), (-15, -171), (15, -171)]
     for x, y in lamps:
         put("Lamp", (x, y, 0))
         a.solid((x, y, 8), (1.8, 1.8, 16))
 
     def strings(m):
         top = 16.6
-        for (p, q) in (((-47, -62), (-18.5, -69)), ((46, -58.5), (18.5, -69)), ((-47, -62), (-44, -90)), ((46, -58.5), (44, -118)), ((-44, -90), (-19, -119)),
-                       ((19, -119), (44, -118)), ((-19, -119), (-15, -171)), ((19, -119), (15, -171)), ((-15, -171), (15, -171))):
+        # no strings across the middle of the hub sides: their flags would cover the middle bases' signs
+        for (p, q) in (((-47, -62), (-18.5, -69)), ((46, -58.5), (18.5, -69)), ((-47, -62), (-44, -90)), ((46, -58.5), (44, -90)),
+                       ((-19, -119), (-15, -171)), ((19, -119), (15, -171)), ((-15, -171), (15, -171))):
             d = math.hypot(q[0] - p[0], q[1] - p[1])
             bunting(m, (*p, top), (*q, top), 2.2 + d * 0.03, FLAGS, size=1.7, segs=max(5, int(d / 4.6)))
         for s in (-1, 1):  # from the front lamps up to the gate posts
@@ -1459,7 +1458,11 @@ def build(g):
     make("FlowersB", flowers, "fb", ("yellow", "red", "orange", "white"))
     make("Tufts", tufts, "tufts")
 
-    taken = [(x, y, 2.0) for x, y in lamps]
+    low_spots = [(-51, -114), (51, -94)]  # beside the middle bases' arches: bushes only, a tree hides the sign
+    for n, (x, y) in enumerate(low_spots):
+        put(("BushA", "BushB")[n], (x, y, 0), 90 * n + 30, 1.25)
+
+    taken = [(x, y, 2.0) for x, y in lamps] + [(x, y, 3.0) for x, y in low_spots]
     taken += [(HEART[0], HEART[1], 19.5), (SPAWN[0], SPAWN[1], 12.0), (0, -153, 12.5), (-10, -153, 8), (10, -153, 8)]
     taken += [(x, y, 9.5) for _, _, (x, y), _ in STALLS] + [(x, y + s * 9, 3.5) for _, _, (x, y), _ in STALLS for s in (-1, 1)]
     taken += [(x, y - 1, 10) for _, (x, y), _ in FRAMES] + [(s * 31.5, -24, 6) for s in (-1, 1)]

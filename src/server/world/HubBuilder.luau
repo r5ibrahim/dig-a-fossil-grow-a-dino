@@ -23,7 +23,7 @@ local TITLE = rgb(255, 226, 120)
 local PAD_GREEN = rgb(140, 255, 158)
 
 -- Where the Blender scenery has its sign faces, stall counters and glowing pads.
-local GATE_SIGN_Y, GATE_SIGN_Z, GATE_SIGN_OUT = 20, 24, 0.72
+local GATE_SIGN_Y, GATE_SIGN_Z, GATE_SIGN_OUT = 23, 24, 0.72
 local STALL_SIGN_X, STALL_SIGN_Y = 44.08, 13.8
 local STALL_PROMPT_X = 41
 local FRAME_SIGN = Vector3.new(47.896, 17, 9.538)

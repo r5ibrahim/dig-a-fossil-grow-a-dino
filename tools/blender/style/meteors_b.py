@@ -30,23 +30,23 @@ def glow(c):
 
 EXTRA = {
     # 10 Mushroom Marsh
-    "m10a": rockm("7A548F"), "m10b": rockm("66447D"), "m10pit": rockm("4A2A68"), "m10rim": rockm("AC8CC2"), "m10earth": rockm("9C6442"),
+    "m10a": rockm("352E60"), "m10b": rockm("2A244E"), "m10pit": rockm("2A2254"), "m10rim": rockm("8078BC"), "m10earth": rockm("9C6442"),
     "m10cap": ("leaf", "FF4272"), "m10capB": ("leaf", "FF9A2E"), "m10stem": ("bone", "FFEDC9"), "m10glow": glow("5CFFD2"),
     # 11 Sunken Reef
-    "m11a": rockm("5670B8"), "m11b": rockm("465AA2"), "m11pit": rockm("2C3A7C"), "m11rim": rockm("93AEE6"), "m11earth": rockm("F6DC9A"),
+    "m11a": rockm("56284A"), "m11b": rockm("44203C"), "m11pit": rockm("3E1C38"), "m11rim": rockm("A8668C"), "m11earth": rockm("F6DC9A"),
     "m11coral": ("leaf", "FF6E5C"), "m11coralB": ("leaf", "FFC02E"), "m11shell": ("bone", "FFD3E8"), "m11glow": glow("8CFFF2"),
     # 12 Thunder Plateau
-    "m12a": rockm("4E4478"), "m12pit": rockm("2A2250"), "m12rim": rockm("9C92C2"), "m12earth": rockm("7C89B8"), "m12plate": ("metal", "93ADF0"),
+    "m12a": rockm("3A355C"), "m12pit": rockm("2A2648"), "m12rim": rockm("736E9C"), "m12earth": rockm("4C4870"), "m12plate": ("metal", "93ADF0"),
     "m12plateB": ("metal", "5C6CB6"), "m12copper": ("metal", "F5983E"), "m12glow": glow("FFEC33"), "m12glowC": glow("58F0FF"),
     # 13 Molten Core
     "m13a": rockm("48193E"), "m13b": rockm("36102F"), "m13pit": rockm("220818"), "m13rim": rockm("A24258"), "m13earth": rockm("8E3424"),
     "m13hot": rockm("E03A18"), "m13hotB": ("crystal", "FF7A14"), "m13glow": glow("FFC11C"),
     # 14 Sky Ruins
-    "m14a": rockm("8189D0"), "m14b": rockm("6B72BA"), "m14pit": rockm("4C52A0"), "m14rim": rockm("B4BDF2"), "m14earth": rockm("D6BE9C"),
+    "m14a": rockm("362E90"), "m14b": rockm("2A2472"), "m14pit": rockm("161244"), "m14rim": rockm("8278DC"), "m14earth": rockm("534AA0"),
     "m14marble": ("tile", "FDF8FF"), "m14marbleB": ("tile", "D3CCF2"), "m14gold": ("metal", "FFC32A"), "m14glow": glow("54EEFF"),
     # 15 Void Rift
-    "m15a": rockm("3E2670"), "m15b": rockm("2F1B5A"), "m15pit": rockm("1E0F42"), "m15rim": rockm("A58CEC"), "m15earth": rockm("8434C0"),
-    "m15core": ("crystal", "3A1C78"), "m15glow": glow("E646FF"), "m15glowB": glow("63F2FF"),
+    "m15a": rockm("20203E"), "m15b": rockm("181830"), "m15pit": rockm("18163A"), "m15rim": rockm("8E82BC"), "m15earth": rockm("322C5C"),
+    "m15core": ("crystal", "2A1656"), "m15glow": glow("E646FF"), "m15glowB": glow("63F2FF"),
     # 16 Starfall Expanse
     "m16a": rockm("2A3280"), "m16b": rockm("212768"), "m16pit": rockm("151A4A"), "m16rim": rockm("8494EE"), "m16earth": rockm("3C50B8"),
     "m16star": ("crystal", "FFD232"), "m16trail": ("crystal", "4CC4FF"), "m16white": ("crystal", "E6F7FF"), "m16glow": glow("9CF6FF"),
@@ -239,6 +239,30 @@ def bit(m, pos, size, mat, turn=(20, 30, 15)):
     m.box((size, size, size), pos, mat, 2.5, rot(*turn))
 
 
+def edges(b, tag, chance=0.3, corners=-9.0):
+    """Lights the corners of a dark rock, so its broken shape reads from far off."""
+    rock = (tag + "a", tag + "b")
+    found = []
+    for k, mat in b.v.cells.items():
+        if mat in rock:
+            bare = sum((k[0] + n[0], k[1] + n[1], k[2] + n[2]) not in b.v.cells for n, _, _ in SIDES)
+            if bare >= 2 and wobble(b.pos(k), 0.45, b.seed + 5) > (corners if bare >= 3 else chance):
+                found.append(k)
+    for k in found:
+        b.v.cells[k] = tag + "rim"
+
+
+def shell(b, at, turn, size):
+    """A small scallop fan stuck on the rock, ribbed pink and coral."""
+    at = V(at)
+
+    def fan(q):
+        a = math.atan2(q.x, q.z + size * 0.5)
+        return (math.hypot(q.x, q.z + size * 0.5) <= size * (1.25 + 0.18 * abs(math.sin(a * 6))) and abs(a) < 1.0
+                and q.z > -size * 0.35 and abs(q.y) <= b.c * 0.75)
+    b.shape(at, turn, size * 2.4, fan, lambda q: "m11shell" if math.cos(math.atan2(q.x, q.z + size * 0.5) * 9) > -0.2 else "m11coral")
+
+
 # ------------------------------------------------------------------ 10 Mushroom Marsh
 def toadstool(b, base, top, r, high, cap, spots, turn, gills=True):
     """A mushroom: stem from base to top, then a domed cap with spots and gills, turned by `turn`."""
@@ -256,9 +280,9 @@ def toadstool(b, base, top, r, high, cap, spots, turn, gills=True):
         if q.z < 0:
             if math.hypot(q.x, q.y) > r - b.c * 1.1:
                 return cap
-            return "m10glow" if gills and int((math.atan2(q.y, q.x) / TAU + 1) * 18) % 3 == 0 else "m10stem"
+            return "m10glow" if gills and int((math.atan2(q.y, q.x) / TAU + 1) * 30) % 5 == 0 else "m10stem"
         n = V((q.x / r, q.y / r, q.z / high)).normalized()
-        return "m10stem" if any(n.angle(V(s).normalized()) < a for s, a in spots) else cap
+        return "m10stem" if n.length > 0.5 and any(n.angle(V(s).normalized()) < a for s, a in spots) else cap
     b.shape(top, turn, r + 2, inside, colour)
 
 
@@ -267,18 +291,19 @@ SPOTS = [((0, 0, 1), 0.27), ((0.9, 0.2, 0.55), 0.22), ((-0.75, 0.55, 0.5), 0.24)
 
 
 def m10_A(name):
-    """Giant toadstool growing out of a squat crater rock."""
+    """Big cratered boulder with a toadstool sprouting from its top and another from its flank."""
     b = Blocks(seed=101)
-    b.ball((0, 0, 2.6), (9.4, 8.8, 6.8), body("m10", 1), 0.14)
-    b.craters((0, 0, 3), [((1, 0.6, 0.35), 2.4), ((-0.9, 0.7, 0.1), 2.2), ((0.1, -1, 0.3), 2.5), ((-1, -0.4, 0.55), 2.0), ((0.3, 1, -0.05), 1.7), ((1, -0.6, 0.1), 1.9)], "m10", "m10b")
-    b.crack((0, 0, 3), [(0.6, 1, 0.6), (0.2, 1, 0.15), (0.45, 1, -0.2)], "m10glow", 0.8)
-    b.crack((0, 0, 3), [(-1, 0.1, 0.7), (-1, -0.2, 0.2), (-1, 0.05, -0.1)], "m10glow", 0.8)
-    toadstool(b, (-0.4, 0, 6), (1.2, 0.5, 14.6), 10.4, 6.6, "m10cap", SPOTS, rot(x=-9, y=8))
+    b.ball((0.6, 0, 7.2), (10.0, 9.4, 9.6), body("m10", 1), 0.11)
+    b.ball((4.4, 1, 3), (6.2, 6.6, 5.4), body("m10", 6), 0.14)
+    edges(b, "m10")
+    b.craters((0, 0, 7), [((1, 0.7, 0.15), 2.5), ((-0.35, 1, -0.2), 2.6), ((0.4, 1, 0.65), 2.0), ((-1, -0.2, 0.2), 2.4), ((0.2, -1, 0.25), 2.7), ((1, -0.5, 0.5), 2.0)], "m10")
+    b.crack((0, 0, 7), [(0.25, 1, 0.55), (-0.05, 1, 0.2), (0.35, 1, -0.05), (0.15, 1, -0.4)], "m10glow", 0.65)
+    b.crack((0, 0, 7), [(-1, 0.5, 0.45), (-1, 0.35, 0.0), (-1, 0.6, -0.3)], "m10glow", 0.65)
+    toadstool(b, (-3.2, 0, 13.5), (-5.8, 0.6, 18.4), 5.4, 3.4, "m10cap", SPOTS, rot(x=-10, y=-22))
     m = Mesh(b.kit, name)
     b.emit(m)
     f = Blocks(0.8, 102)
-    toadstool(f, (-6, 3.5, 4.5), (-7.6, 4.6, 8.6), 2.6, 2.2, "m10capB", SPOTS, rot(y=-22, x=-14), False)
-    toadstool(f, (6.2, 3.6, 4), (7.6, 4.8, 7), 1.9, 1.7, "m10capB", SPOTS, rot(y=26, x=-18), False)
+    toadstool(f, (8.4, 3, 7), (10.4, 4, 10.8), 2.5, 2.1, "m10capB", SPOTS, rot(y=30, x=-18), False)
     f.emit(m)
     return m
 
@@ -290,7 +315,7 @@ def m10_B(name):
     b.craters((0, 0, 7), [((-1, -0.2, 0.3), 2.6), ((1, -0.4, 0.15), 2.4), ((0.2, -1, 0.35), 2.6), ((-0.5, -0.8, -0.4), 2.0)], "m10", "m10b")
     mouth = lambda p: ((p.x - 0.4) / 6.8) ** 2 + ((p.y - 6.6) / 9.2) ** 2 + ((p.z - 7.2) / 6.2) ** 2
     b.carve(lambda p: mouth(p) <= 1, "m10b")
-    b.paint(lambda p: 1 < mouth(p) <= 1.55 and p.y > 3.4, "m10stem")  # pale lip round the mouth
+    b.paint(lambda p: 1 < mouth(p) <= 1.55 and p.y > 3.4, "m10rim")  # broken lip round the mouth
     # gills: thin curtains hanging inside, alternately glowing
     for i in range(-5, 6):
         x = i * b.c
@@ -298,11 +323,11 @@ def m10_B(name):
             for j in range(-4, 6):
                 p = b.pos((i, j, k))
                 if mouth(p) <= 1 and p.y < 2.4 and (p.z > 9.2 - 0.04 * x * x or p.y < -0.6):
-                    b.v.cells[i, j, k] = "m10glow" if i % 2 == 0 else "m10stem" if p.y > 0.6 else "m10pit"
+                    b.v.cells[i, j, k] = "m10glow" if i % 3 == 0 else "m10b" if p.y > 0.6 else "m10pit"
     b.crack((0, 0, 7), [(-1, 0.4, 0.8), (-1, 0.5, 0.2), (-0.8, 0.6, -0.4)], "m10glow")
     # a second, smaller gill mouth at the back
     back = lambda p: ((p.x + 1.6) / 4.4) ** 2 + ((p.y + 8.4) / 5.2) ** 2 + ((p.z - 8.4) / 3.8) ** 2
-    b.paint(lambda p: 1 < back(p) <= 1.7 and p.y < -4.5, "m10stem")
+    b.paint(lambda p: 1 < back(p) <= 1.7 and p.y < -4.5, "m10rim")
     b.carve(lambda p: back(p) <= 1, "m10pit")
     b.paint(lambda p: back(p) <= 1.6 and p.y > -6.5 and round(p.x / b.c) % 2 == 0, "m10glow", only=("m10pit",))
     m = Mesh(b.kit, name)
@@ -316,32 +341,29 @@ def m10_B(name):
 
 
 def m10_C(name):
-    """Leaning rock stump with shelf fungus climbing it like steps."""
+    """Tall leaning crag with small shelf fungus climbing its sides."""
     b = Blocks(seed=121)
-    b.ball((-1.2, 0, 3.4), (8.6, 8.2, 6.4), body("m10", 3), 0.12)
-    b.ball((0.6, 0, 10), (5.8, 5.8, 5.6), body("m10", 4), 0.12)
-    b.ball((2.6, -0.3, 15.6), (4.4, 4.4, 5.6), body("m10", 5), 0.14)
-    b.craters((0, 0, 4), [((1, 0.2, -0.05), 2.4), ((-0.2, 1, 0.1), 2.3), ((-0.7, -0.8, 0.2), 2.4), ((0.6, -1, 0), 1.9)], "m10", "m10b")
-    b.crater((2, 0, 14), (0.2, 1, 0.4), 1.7, "m10rim", "m10glow")
-    b.crater((2, 0, 14), (-0.1, -1, 0.3), 1.7, "m10rim", "m10glow")
-    for centre, r, toward in (((-5.2, 0.4, 7.4), 6.0, (-1, 0, 0)), ((4.4, 3.2, 9.6), 5.0, (0.7, 0.75, 0)), ((-1.6, -3.4, 13), 5.0, (-0.45, -0.9, 0)),
-                              ((5.4, -0.6, 15.6), 4.8, (1, -0.2, 0)), ((-0.2, 1.4, 18.2), 4.4, (-0.8, 0.6, 0))):
+    b.ball((-1.4, 0, 4.2), (9.4, 8.8, 7.6), body("m10", 3), 0.12)
+    b.ball((0.8, 0, 11), (7.0, 6.6, 6.6), body("m10", 4), 0.13)
+    b.ball((3.2, -0.3, 17), (5.0, 4.8, 5.2), body("m10", 5), 0.16)
+    edges(b, "m10")
+    b.craters((0, 0, 5), [((1, 0.2, -0.1), 2.4), ((-0.15, 1, 0.05), 2.6), ((-0.7, -0.8, 0.2), 2.5), ((0.6, -1, 0), 2.0), ((-1, 0.5, -0.2), 1.8)], "m10")
+    b.crater((2, 0, 13), (0.15, 1, 0.3), 2.0, "m10rim", "m10pit")
+    b.crack((1, 0, 12), [(-0.6, 0.8, 0.5), (-0.2, 1, 0.1), (-0.45, 0.9, -0.3)], "m10glow", 0.65)
+    b.crack((1, 0, 12), [(0.5, -1, 0.5), (0.2, -1, 0), (0.5, -0.9, -0.3)], "m10glow", 0.65)
+    for centre, r, toward in (((-8.0, 1.6, 8.2), 3.8, (-1, 0.3, 0)), ((5.8, 3.8, 11.6), 3.3, (0.7, 0.7, 0)), ((-3.4, 3.8, 15.4), 2.9, (-0.6, 0.8, 0)),
+                              ((7.0, -1, 17), 2.8, (1, -0.2, 0))):
         c = V(centre)
         d = V(toward).normalized()
         flat = lambda p, c=c, r=r: math.hypot(p.x - c.x, p.y - c.y) / r
-        b.fill((c.x - r, c.y - r, c.z - 2.6), (c.x + r, c.y + r, c.z + 1.4),
-               lambda p, c=c, d=d, r=r, flat=flat: (V((p.x - c.x, p.y - c.y, 0))).dot(d) > -1.5 and
-               ((flat(p) <= 1 and c.z - 0.4 <= p.z <= c.z + 0.9) or (flat(p) <= 0.62 and c.z - 1.7 <= p.z < c.z - 0.4)),
-               lambda x, y, z, c=c, r=r: "m10stem" if z < c.z - 0.4 or math.hypot(x - c.x, y - c.y) > r - 1.3 else "m10capB")
-        for t in (-0.55, 0.55):  # glowing drops under the lip
-            a = math.atan2(d.y, d.x) + t
-            m_at = (c.x + math.cos(a) * r * 0.72, c.y + math.sin(a) * r * 0.72, c.z - 1.6)
-            b.fill((m_at[0] - 0.7, m_at[1] - 0.7, m_at[2] - 0.7), (m_at[0] + 0.7, m_at[1] + 0.7, m_at[2] + 0.3),
-                   lambda p, a=V(m_at): (p - a).length <= 1.0, "m10glow")
+        b.fill((c.x - r, c.y - r, c.z - 2.2), (c.x + r, c.y + r, c.z + 1.2),
+               lambda p, c=c, d=d, flat=flat: V((p.x - c.x, p.y - c.y, 0)).dot(d) > -1.3 and
+               ((flat(p) <= 1 and c.z - 0.4 <= p.z <= c.z + 0.8) or (flat(p) <= 0.6 and c.z - 1.6 <= p.z < c.z - 0.4)),
+               lambda x, y, z, c=c, r=r: "m10stem" if z < c.z - 0.4 or math.hypot(x - c.x, y - c.y) > r - 1.2 else "m10capB")
     m = Mesh(b.kit, name)
     b.emit(m)
     f = Blocks(0.8, 122)
-    toadstool(f, (3, -0.5, 19.6), (3.8, -0.8, 21.2), 2.2, 1.9, "m10cap", SPOTS, rot(y=14), False)
+    toadstool(f, (3.2, -0.5, 20.4), (3.8, -0.8, 21.6), 2.3, 1.8, "m10cap", SPOTS, rot(y=14), False)
     f.emit(m)
     return m
 
@@ -366,14 +388,15 @@ def coral(b, base, tip, fat, seed, forks=2, mat="m11coral", tipmat="m11coralB", 
 def m11_A(name):
     """Standing reef stone with three holes right through it, coral round the rims."""
     b = Blocks(seed=131)
-    b.ball((0, 0, 8.4), (10.4, 5.6, 10.6), body("m11", 1), 0.12)
+    b.ball((0, 0, 8.4), (10.4, 5.8, 10.6), body("m11", 1), 0.13)
     b.ball((-4, 0, 3), (6, 6.4, 5), body("m11", 2), 0.1)
-    b.craters((0, 0, 9), [((1, 0.3, -0.45), 2.3), ((-1, 0.2, 0.35), 2.2), ((0.3, -1, 0.85), 1.8), ((-0.5, 1, -0.6), 1.7)], "m11", "m11b")
+    edges(b, "m11")
+    b.craters((0, 0, 9), [((1, 0.3, -0.45), 2.3), ((-1, 0.2, 0.35), 2.2), ((0.3, 1, 0.85), 1.9), ((-0.5, 1, -0.6), 1.8)], "m11")
     for (x, z, r) in ((1.6, 10.6, 4.3), (-5.4, 5.6, 2.3), (-3.6, 16, 2.0)):
         d = lambda p, x=x, z=z: math.hypot(p.x - x, p.z - z) + 0.7 * wobble(p, 0.3, 7)
-        b.paint(lambda p, d=d, r=r: d(p) <= r + 1.7, two("m11coral", "m11rim", 3, 0.3, -0.1))
-        b.carve(lambda p, d=d, r=r: d(p) <= r, "m11coralB")
-        b.paint(lambda p, d=d, r=r: d(p) <= r + 1.2 and abs(p.y) < 1.3, "m11glow")
+        b.paint(lambda p, d=d, r=r: d(p) <= r + 1.2 and wobble(p, 0.35, 3) > -0.1, "m11coral")
+        b.carve(lambda p, d=d, r=r: d(p) <= r, "m11pit")
+        b.paint(lambda p, d=d, r=r: d(p) <= r + 1.0 and abs(p.y) < 0.6, "m11glow")
     m = Mesh(b.kit, name)
     b.emit(m)
     f = Blocks(0.9, 132)
@@ -386,244 +409,165 @@ def m11_A(name):
 
 
 def m11_B(name):
-    """Giant clam of meteor rock, gaping, with a glowing pearl."""
+    """Leaning rock shard crusted with scallop shells and coral sprigs."""
     b = Blocks(seed=141)
-
-    def scallop(q):
-        a = math.atan2(q.y, q.x)
-        return 1 + 0.085 * math.cos(a * 11)
-
-    def ribbed(q):
-        a = math.atan2(q.y + 8, q.x)  # ribs run from the hinge
-        return "m11rim" if math.cos(a * 15) > 0.35 else "m11a" if wobble(q, 0.2, 3) > -0.05 else "m11b"
-
-    # lower shell: a bowl sunk in the ground
-    bowl = lambda q: (q.x / 9.8) ** 2 + (q.y / 9.2) ** 2 + (q.z / 7.6) ** 2
-    b.shape((0, 0.4, 7.2), Matrix.Identity(3), 12,
-            lambda q: q.z <= 0.6 + 0.9 * math.cos(math.atan2(q.y, q.x) * 11) and bowl(q) <= scallop(q) ** 2,
-            lambda q: "m11shell" if bowl(q) > 0.66 and q.z > -0.8 else ribbed(q))
-    b.carve(lambda p: ((p.x) / 8) ** 2 + ((p.y - 0.4) / 7.6) ** 2 + ((p.z - 8.4) / 4.6) ** 2 <= 1, "m11coral")
-    # upper shell: a scalloped fan standing up from the hinge
-    turn = rot(x=72)
-    hinge = V((0, -7.0, 6.8))
-
-    def fan(q):
-        """q.y runs from the hinge (-8) to the lip (8); the shell opens into six round lobes."""
-        along = (q.y + 8) / 16
-        a = math.atan2(q.x, q.y + 8)
-        lobes = 1 + 0.19 * abs(math.sin(a * 6.0)) ** 0.7
-        return math.hypot(q.x, q.y + 8) <= 13.4 * lobes and abs(a) < 0.82 and along >= -0.05
-
-    bulge = lambda q: 2.6 * max(0, 1 - (q.x / 10) ** 2 - ((q.y - 1) / 9.5) ** 2)
-    b.shape(hinge + turn @ V((0, 8, 0)), turn, 17,
-            lambda q: fan(q) and bulge(q) - 1.4 <= q.z <= bulge(q) + 1.0,
-            lambda q: ("m11shell" if math.cos(math.atan2(q.x, q.y + 8) * 17) > -0.1 else "m11coral") if q.z < bulge(q) - 0.2
-            else "m11shell" if math.hypot(q.x, q.y + 8) > 13.6 else ribbed(q))
-    b.ball((0, -6.6, 6), (5, 3.4, 4.6), body("m11", 4))  # hinge lump
-    b.craters((0, 0, 4), [((1, 0.25, -0.1), 2.0), ((-1, 0.1, 0.0), 2.2), ((-0.3, -1, 0.1), 2.3)], "m11", "m11b")
-    b.ball((0, 1.8, 7.6), 3.6, "m11glow")
+    b.ball((0, 0, 2.8), (9.6, 8.6, 6.2), body("m11", 3), 0.13)
+    b.tube([(-2.6, 0, 3), (0.6, 0, 11), (4.6, 0, 17), (7.4, 0, 21.4)], [8.0, 5.8, 3.4, 0.8], body("m11", 4))
+    b.tube([(-4, 0, 4), (-8, 1, 13.6)], [4.0, 0.9], body("m11", 5))
+    edges(b, "m11")
+    b.craters((0, 0, 7), [((1, 0.6, -0.3), 2.3), ((-0.2, 1, 0.15), 2.4), ((-1, 0.3, -0.25), 2.2), ((0.1, -1, 0.3), 2.6), ((-0.7, -0.7, 0.3), 2.0)], "m11")
+    b.crack((0, 0, 10), [(0.45, 1, 0.55), (0.05, 1, 0.25), (0.3, 1, -0.15), (0.0, 1, -0.45)], "m11glow", 0.65)
+    b.crack((0, 0, 10), [(-0.5, -1, 0.4), (-0.1, -1, 0.1), (-0.3, -1, -0.3)], "m11glow", 0.65)
+    for start, toward, turn, size in (((-2, 0, 6), (-0.6, 1, -0.05), rot(z=30, x=-12), 3.6), ((1.5, 0, 13), (0.7, 1, 0.1), rot(y=28, z=-32), 3.0),
+                                      ((0, 0, 7), (0.5, -1, 0.1), rot(z=28), 3.0)):
+        p = b.surface(start, toward)
+        shell(b, p + V(toward).normalized() * 0.5, turn, size)
     m = Mesh(b.kit, name)
     b.emit(m)
     f = Blocks(0.9, 142)
-    coral(f, (-8.2, -3, 3), (-9.6, -3.6, 9), 1.0, 4, tips="m11coralB")
-    coral(f, (8.4, -2, 3), (9.6, -2.4, 8), 0.9, 9, tips="m11coralB")
-    coral(f, (-2.6, -5.6, 14), (-5, -8.6, 18.6), 1.1, 11)
-    coral(f, (3.2, -6.4, 9), (6.4, -9.4, 13), 1.0, 12, tips="m11coralB")
+    coral(f, (-7.6, 2, 6), (-10.6, 3, 11), 0.9, 4, tips="m11coralB")
+    coral(f, (5.4, 2, 14.4), (9.8, 3.4, 16.6), 0.8, 9, tips="m11coralB")
+    coral(f, (7.4, -2, 3), (10, -3, 8), 0.9, 12, tips="m11coralB")
     f.emit(m)
     return m
 
 
 def m11_C(name):
-    """Wide brain coral dome on a meteor foot, with glowing furrows."""
+    """Wide cratered boulder wearing a patch of brain coral on one shoulder."""
     b = Blocks(1.15, 151)
-    b.ball((0, 0, 2.6), (9.6, 9.2, 6), body("m11", 6), 0.1)
-    b.craters((0, 0, 3), [((1, 0.5, 0), 2.1), ((-0.8, 0.9, 0), 2.0), ((-1, -0.5, 0), 2.2), ((0.3, -1, 0), 2.0), ((0.2, 1, -0.1), 1.6)], "m11", "m11b")
-    centre = V((0, 0, 7.4))
-    b.ball(centre, (10.6, 10.2, 7.8), "m11coral", 0.03)
-    b.carve(lambda p: p.z < 5.2 and ((p.x / 9.6) ** 2 + (p.y / 9.2) ** 2 + ((p.z - 2.6) / 6) ** 2) > 1.05)
-    # winding furrows: stripes bent by noise
-    stripe = lambda p: math.sin(wobble(p, 0.15, 5) * 17)
-    top = [k for k in b.v.cells if b.v.cells[k] == "m11coral"]
-    exposed = [k for k in top if any((k[0] + n[0], k[1] + n[1], k[2] + n[2]) not in b.v.cells for n, _, _ in SIDES)]
-    for k in exposed:
-        p = b.pos(k)
-        s = stripe(p)
-        if s > 0.3:
-            b.v.cells[k] = "m11coralB"
-        elif s < -0.5:
-            under = (k[0] - (1 if p.x > 3 else -1 if p.x < -3 else 0), k[1] - (1 if p.y > 3 else -1 if p.y < -3 else 0), k[2] - 1)
-            del b.v.cells[k]
-            if under in b.v.cells:
-                b.v.cells[under] = "m11glow" if wobble(p, 0.11, 2) > 0.02 else "m11b"
-    b.paint(lambda p: abs(p.z - 4.6) < 0.8 + wobble(p, 0.3, 1), "m11rim", only=("m11coral", "m11coralB"))
+    b.ball((0, 0, 6.8), (10.8, 10.0, 9.0), body("m11", 6), 0.11)
+    b.ball((5.6, -1, 3), (5.8, 7.2, 5.4), body("m11", 8), 0.14)
+    edges(b, "m11")
+    b.craters((0, 0, 6), [((1, 0.55, 0.05), 2.5), ((0.05, 1, -0.05), 2.7), ((-0.85, 0.8, -0.1), 2.3), ((-1, -0.5, 0.2), 2.3), ((0.3, -1, 0.2), 2.6), ((0.8, 0.5, 0.75), 1.9)], "m11")
+    b.crack((0, 0, 7), [(0.65, 1, 0.35), (0.45, 1, -0.05), (0.6, 1, -0.3)], "m11glow", 0.65)
+    # the coral: one layer over the upper left shoulder, ridged in two colours
+    cap = lambda p: p.z - 0.45 * -p.x + 1.3 * wobble(p, 0.22, 9) > 12.2
+    b.paint(cap, lambda x, y, z: "m11coralB" if math.sin(wobble((x, y, z), 0.17, 5) * 17) > 0.2 else "m11coral")
+    top = [k for k, mat in b.v.cells.items() if mat in ("m11coral", "m11coralB") and (k[0], k[1], k[2] + 1) not in b.v.cells]
+    for i, j, k in top:
+        if b.v.cells[i, j, k] == "m11coralB":
+            b.v.cells[i, j, k + 1] = "m11coralB"
     m = Mesh(b.kit, name)
     b.emit(m)
     f = Blocks(0.8, 152)
-    for x, y, h, fat in ((-3, -1.5, 17.6, 1.2), (-1.2, -3.2, 16.4, 0.9), (-4.6, 0.4, 15.6, 0.9)):
-        f.tube([(x, y, 12), (x * 1.12, y * 1.1, h)], [fat, fat], "m11shell")
-        f.ball((x * 1.12, y * 1.1, h + 0.4), fat * 0.85, "m11glow")
+    for x, y, h, fat in ((-3.6, -1.5, 19.0, 1.1), (-1.6, -3.2, 17.6, 0.9), (-5.4, 0.6, 17.4, 0.9)):
+        f.tube([(x, y, 13), (x * 1.12, y * 1.1, h)], [fat, fat], "m11shell")
+        f.ball((x * 1.12, y * 1.1, h + 0.4), fat * 0.75, "m11glow")
     f.emit(m)
     return m
 
 
 def m11_D(name):
-    """A crown of branching coral rising out of a low crater rock."""
+    """Round cratered boulder with coral antlers growing from its crown and flank."""
     b = Blocks(seed=161)
-    b.ball((0, 0, 2.6), (8.8, 8.6, 6.2), body("m11", 7), 0.14)
-    b.craters((0, 0, 3), [((1, 0.6, 0.25), 2.2), ((-1, 0.6, 0.2), 2.0), ((-0.5, -1, 0.3), 2.4), ((0.9, -0.7, 0.3), 1.9), ((0.05, 1, 0.1), 1.9)], "m11", "m11b")
-    b.ball((0, 0, 7.6), 2.6, "m11glow")
+    b.ball((0, 0, 8.2), (9.6, 9.2, 9.6), body("m11", 7), 0.12)
+    b.ball((-4.6, 0, 2.6), (6.0, 6.6, 4.8), body("m11", 9), 0.14)
+    edges(b, "m11")
+    b.craters((0, 0, 8), [((0.75, 1, -0.15), 2.6), ((-0.55, 1, 0.3), 2.3), ((0.1, 1, -0.55), 1.9), ((-1, -0.3, 0.0), 2.4), ((0.2, -1, 0.2), 2.7), ((1, -0.4, 0.3), 2.0)], "m11")
+    b.crack((0, 0, 8), [(-0.15, 1, 0.55), (0.1, 1, 0.2), (-0.1, 1, -0.15)], "m11glow", 0.65)
+    b.crack((0, 0, 8), [(1, 0.3, 0.35), (1, 0.1, -0.05), (1, 0.3, -0.35)], "m11glow", 0.65)
     m = Mesh(b.kit, name)
     b.emit(m)
     f = Blocks(1.0, 162)
-    coral(f, (-3.5, 0, 6), (-9.4, 1, 16.4), 1.8, 1)
-    coral(f, (3.5, 1, 6), (9.2, 3, 14.6), 1.7, 2)
-    coral(f, (0.5, -2.5, 7), (2, -5.5, 19), 1.8, 5)
-    coral(f, (-1, 2.5, 7), (-3, 6.4, 13.6), 1.4, 6)
-    coral(f, (1, 0, 8), (0.6, 0.8, 20), 1.9, 7)
-    coral(f, (4, -2, 5), (8.4, -5, 9), 1.1, 4, forks=0)
+    coral(f, (-3.2, 0, 15), (-8.6, 0.6, 20.6), 1.4, 1)
+    coral(f, (1.6, -1, 16), (3.0, -2, 22.0), 1.3, 5)
+    coral(f, (6.8, 1.6, 12.6), (11.4, 3, 16.8), 1.2, 2)
     f.emit(m)
     return m
 
 
 # ------------------------------------------------------------------ 12 Thunder Plateau
-def plates(a="m12plate", b="m12plateB", size=3.6):
-    return lambda x, y, z: a if (math.floor(x / size) + math.floor(y / size) + math.floor(z / size)) % 2 else b
-
-
 def m12_A(name):
-    """Lightning coil tower: copper rings on a mast with a charged ball on top."""
+    """Tall storm crag with thin copper coils round its peak and a spark at the tip."""
     b = Blocks(seed=171)
-    b.ball((0, 0, 2.4), (9.2, 9.2, 6), body("m12", 1), 0.14)
-    b.craters((0, 0, 3), [((1, 0.7, 0.2), 2.2), ((-1, 0.5, 0.2), 2.3), ((-0.3, -1, 0.3), 2.4), ((1, -0.6, 0.25), 2.0), ((0, 1, 0.15), 2.0)], "m12", "m12a")
-    b.box((0, 0, 7.6), (4.6, 4.6, 1.3), plates(), rot(z=45))
-    b.tube([(0, 0, 8), (0, 0, 17.5)], [2.0, 1.5], "m12plateB")
-    b.ball((0, 0, 19.6), 2.7, "m12glow")
+    b.ball((0, 0, 3), (9.8, 9.2, 6.6), body("m12", 1), 0.14)
+    b.tube([(0, 0, 4), (0.6, 0, 11.5), (-0.2, 0, 19)], [7.4, 4.8, 1.8], body("m12", 8))
+    b.ball((-3.4, 1, 8.4), 4.6, body("m12", 9), 0.14)
+    edges(b, "m12")
+    b.craters((0, 0, 4), [((1, 0.7, 0.15), 2.3), ((-0.3, 1, 0.2), 2.4), ((-1, -0.3, 0.2), 2.3), ((0.2, -1, 0.3), 2.5), ((1, -0.6, 0.25), 2.0)], "m12")
+    b.crack((0, 0, 8), [(0.35, 1, 0.75), (0.1, 1, 0.3), (0.4, 1, 0.0), (0.2, 1, -0.3)], "m12glowC", 0.65)
+    b.crack((0, 0, 8), [(-1, 0.35, 0.3), (-1, 0.55, -0.05), (-1, 0.3, -0.3)], "m12glow", 0.65)
+    for side in (-1, 1):  # two rock spurs to spark against
+        b.tube([(side * 6, 0, 4), (side * 8.6, 0, 12.6)], [2.6, 0.7], body("m12", 10))
+    b.ball((-0.2, 0, 20.4), 1.3, "m12glow")
     m = Mesh(b.kit, name)
     b.emit(m)
-    f = Blocks(0.9, 172)
-    for z, r in ((10.0, 6.4), (13.7, 5.0), (17.0, 3.7)):
-        f.fill((-r - 1, -r - 1, z - 1), (r + 1, r + 1, z + 1),
-               lambda p, z=z, r=r: math.hypot(math.hypot(p.x, p.y) - r + 0.8, p.z - z) <= 0.95, "m12copper")
-        f.fill((-r, -r, z - 0.6), (r, r, z + 0.6),
-               lambda p, z=z, r=r: abs(p.z - z) < 0.55 and math.hypot(p.x, p.y) < r - 0.8 and min(abs(p.x), abs(p.y)) < 0.5, "m12plate")
+    f = Blocks(0.7, 172)
+    for z, x, r in ((12.6, 0.55, 5.0), (16.4, 0.15, 3.5)):
+        f.fill((-r - 1.5, -r - 1.5, z - 1), (r + 1.5, r + 1.5, z + 1),
+               lambda p, z=z, x=x, r=r: math.hypot(math.hypot(p.x - x, p.y) - r, p.z - z) <= 0.55, "m12copper")
     f.emit(m)
-    for n in range(3):
-        a = TAU * n / 3 + 0.5
-        foot, tip = V((math.cos(a) * 7, math.sin(a) * 7, 4)), V((math.cos(a) * 8.8, math.sin(a) * 8.8, 14.5))
-        m.beam(foot, tip, 1.4, "m12plate", 2)
-        m.box((2, 2, 1.6), tip + V((0, 0, 0.6)), "m12copper", 2)
-        m.box((1.2, 1.2, 1.2), tip + V((0, 0, 1.9)), "m12glowC", 2)
-        bolt(m, tip + V((0, 0, 1.9)), (math.cos(a) * 1.6, math.sin(a) * 1.6, 19.6), "m12glowC", 0.55, 1.4, 5, 10 + n)
+    for side, seed in ((-1, 10), (1, 11)):
+        bolt(m, (side * 8.6, 0, 12.8), (-0.2 + side * 0.6, 0, 20.2), "m12glow" if side < 0 else "m12glowC", 0.45, 1.2, 4, seed)
     return m
 
 
 def m12_B(name):
-    """Plated ball split in two, lightning standing in the gap."""
+    """Boulder split in two by a lightning bolt."""
     b = Blocks(seed=181)
     lean = lambda p: p.x + (p.z - 9) * 0.22 + 1.1 * wobble((0, p.y, p.z), 0.35, 4)
     for side in (-1, 1):
         c = V((side * 2.2, 0, 8.4 + side * 0.8))
         r = V((8.4, 8.4, 9.4))
         b.fill(c - r, c + r, lambda p, c=c, r=r, side=side: (lean(p) - side * 0.2) * side > 1.5 and
-               sum(((p[a] - c[a]) / r[a]) ** 2 for a in range(3)) <= 1 + 0.08 * wobble(p, 0.25, 6), body("m12", 2))
+               sum(((p[a] - c[a]) / r[a]) ** 2 for a in range(3)) <= 1 + 0.12 * wobble(p, 0.25, 6), body("m12", 2))
     b.ball((0, 0, 1.4), (7.6, 7.6, 3.6), body("m12", 3), 0.1)
-    # armour plates over the outer skin, with rock showing between them
-    armour = lambda p: (abs(p.z - 13.6) < 2.1 or abs(p.z - 7) < 1.9) and abs(math.sin(math.atan2(p.y, p.x) * 4)) > 0.28
-    b.paint(armour, plates(size=5))
-    b.paint(lambda p: abs(p.z - 10.4) < 0.7 and abs(lean(p)) > 3, "m12copper")
-    b.craters((0, 0, 8), [((1, 0.2, -0.45), 2.2), ((-1, 0.3, 0.25), 2.2), ((0.45, -1, 0.3), 2.0), ((-0.6, -0.5, -0.6), 2.0)], "m12", "m12a")
-    b.carve(lambda p: abs(lean(p)) < 1.5 and p.z > 3.4)
-    b.paint(lambda p: abs(lean(p)) < 3.0 and p.z > 3.4 and math.hypot(p.y, p.z - 9) < 4.4, "m12glow")
-    b.ball((0, 0, 9), 2.4, "m12glow")
+    edges(b, "m12")
+    b.craters((0, 0, 8), [((1, 0.2, -0.45), 2.4), ((1, 0.8, 0.3), 2.0), ((-0.9, 0.7, 0.2), 2.3), ((-1, 0.2, -0.3), 2.0), ((0.45, -1, 0.3), 2.2), ((-0.6, -0.8, -0.3), 2.2)], "m12")
+    b.carve(lambda p: abs(lean(p)) < 1.5 and p.z > 3.4, "m12pit")
+    b.paint(lambda p: abs(lean(p)) < 3.0 and p.z > 3.4 and abs(p.y - 1.4 * math.sin(p.z * 0.8)) < 0.6, "m12glow")
+    b.crack((0, 0, 9), [(-0.8, 0.7, 0.5), (-1, 0.5, 0.1), (-0.75, 0.75, -0.2)], "m12glowC", 0.65)
+    b.paint(lambda p: abs(p.z - 13.6 - 0.25 * p.x) < 0.6 and lean(p) > 1.5 and p.y > -1, "m12copper")
     m = Mesh(b.kit, name)
     b.emit(m)
-    bolt(m, (0.5, 0, 10), (-1.2, 0.5, 21.4), "m12glowC", 1.0, 2.2, 5, 3)
-    bolt(m, (0.2, 2.5, 8), (-3, 5.5, 18.5), "m12glow", 0.55, 1.3, 4, 8)
-    bolt(m, (0, -2, 9), (2.6, -5, 19), "m12glow", 0.55, 1.3, 4, 12)
-    for side, seed in ((-1, 40), (1, 41)):  # arcs leaping over each flank, so the sides are not blank
-        path = [(side * 4, -3, 17.4), (side * 10.6, 0.5, 13.4), (side * 11, 2, 8), (side * 8.6, 3, 3)]
-        for u, w in zip(path, path[1:]):
-            bolt(m, u, w, "m12glowC" if side > 0 else "m12glow", 0.55, 0.9, 3, seed)
-    for p, s in (((2.5, 2, 20), 1.3), ((-4.2, -1, 20.6), 1.0)):
-        bit(m, p, s, "m12glowC")
+    bolt(m, (0.5, 0.4, 7), (-1.4, 0.6, 21.4), "m12glowC", 0.7, 2.2, 6, 3)
+    bolt(m, (0.2, 4, 9), (-4, 7.4, 17.6), "m12glow", 0.4, 1.2, 4, 8)
+    for p, s in (((2.5, 2, 20), 1.0), ((-4.2, -1, 20.6), 0.8)):
+        bit(m, p, s, "m12rim")
     return m
 
 
 def m12_C(name):
-    """Toothed iron wheel of stars, rammed into the ground at a lean."""
+    """Boulder bristling with rock spikes, sparks jumping between the copper-tipped ones."""
     b = Blocks(seed=191)
-    turn = rot(x=14, z=4)
-    centre = V((0, 0, 11.0))
-
-    def inside(q):
-        r = math.hypot(q.x, q.z)
-        a = (math.atan2(q.x, q.z) / TAU + 1) * 8 + 0.27
-        edge = 11.4 if a % 1 < 0.54 else 7.9
-        if r > edge or abs(q.y) > (2.4 if r > 6.4 else 1.9 if r > 3.6 else 3.2):
-            return False
-        for n in range(5):
-            h = TAU * (n + 0.5) / 5
-            if math.hypot(q.x - math.sin(h) * 5.2, q.z - math.cos(h) * 5.2) < 1.2:
-                return False
-        return True
-
-    def colour(q):
-        r = math.hypot(q.x, q.z)
-        if r < 2.6:
-            return "m12glowC"
-        if r < 4.2:
-            return "m12copper"
-        if r > 7.9:
-            return "m12plate"
-        if r > 6.6:
-            return "m12copper" if abs(q.y) > 1 else "m12plateB"
-        return "m12plate" if abs((math.atan2(q.x, q.z) / TAU * 5) % 1 - 0.0) < 0.12 or abs((math.atan2(q.x, q.z) / TAU * 5) % 1 - 1.0) < 0.12 else "m12plateB"
-    b.shape(centre, turn, 13, inside, colour)
-    b.ball((-5.2, -0.5, 0.6), (4.0, 5.4, 3.2), body("m12", 4), 0.2)
-    b.ball((5.2, 0.5, 0.6), (3.8, 5.0, 3.0), body("m12", 5), 0.2)
-    b.ball((0, -3.4, 1.2), (4.6, 4.4, 3.8), body("m12", 6), 0.15)
-    b.craters((0, 0, 2), [((1, 0.6, 0.3), 1.8), ((-1, 0.5, 0.35), 1.8), ((0.2, -1, 0.35), 2.0)], "m12", "m12a")
+    c = V((0, 0, 9.4))
+    b.ball(c, (8.0, 7.6, 7.8), body("m12", 4), 0.12)
+    b.ball((0, 0, 1.6), (8.8, 8.6, 4.4), body("m12", 5), 0.16)
+    spikes = [V(d).normalized() for d in ((0.05, 0.1, 1), (0.8, 0.25, 0.62), (-0.72, 0.2, 0.7), (1, 0.3, -0.08), (-1, 0.35, 0.05),
+                                          (0.3, -0.8, 0.6), (-0.45, -0.85, 0.15), (0.72, -0.7, -0.05))]
+    for n, d in enumerate(spikes):
+        long = 12.6 if n < 5 else 11.0
+        b.tube([c + d * 5.5, c + d * long], [2.9, 0.6], body("m12", 6 + n))
+    edges(b, "m12")
+    b.craters(c, [((0.35, 1, -0.2), 2.6), ((-0.45, 1, 0.3), 2.2), ((-0.15, 1, -0.65), 1.7), ((0.55, 1, 0.55), 1.7), ((0.1, -1, -0.1), 2.6)], "m12")
+    b.crack(c, [(-0.15, 1, 0.65), (0.1, 1, 0.2), (-0.2, 1, -0.2), (0.05, 1, -0.45)], "m12glowC", 0.65)
     m = Mesh(b.kit, name)
     b.emit(m)
-    at = lambda x, y, z: centre + turn @ V((x, y, z))
-    bolt(m, at(-2, 2.6, 2), at(-8, 3, 7.4), "m12glow", 0.55, 1.2, 4, 21)
-    bolt(m, at(2, -2.6, -1), at(8.6, -3, 3.6), "m12glow", 0.55, 1.2, 4, 22)
-    bolt(m, at(1.5, 2.6, -2), at(5.6, 3.4, -7), "m12glow", 0.55, 1.0, 3, 23)
+    tips = [c + d * 12.4 for d in spikes[:3]]
+    for p, d in zip(tips, spikes):
+        m.box((1.3, 1.3, 1.3), p, "m12copper", 2, rot(20, 30, 15))
+    bolt(m, tips[2], tips[0], "m12glow", 0.45, 1.3, 5, 21)
+    bolt(m, tips[0], tips[1], "m12glow", 0.45, 1.3, 5, 22)
+    bolt(m, tips[1], c + spikes[3] * 12.0, "m12glowC", 0.4, 1.1, 4, 23)
     return m
 
 
 def m12_D(name):
-    """Iron horseshoe magnet in a rock, sparks arcing between its two horns."""
+    """Forked boulder: two rock horns with lightning arcing between them."""
     b = Blocks(seed=201)
-
-    def inside(q):
-        r = math.hypot(q.x, q.z)
-        if abs(q.y) > 3:
-            return False
-        return (5.0 <= r <= 10.2 and q.z <= 0) or (q.z > 0 and 5.0 <= abs(q.x) <= 10.2 and q.z <= (9.2 if q.x > 0 else 7.4))
-
-    def colour(q):
-        top = 9.2 if q.x > 0 else 7.4
-        if q.z > top - 2.7:
-            return "m12copper"
-        if q.z > top - 3.9:
-            return "m12rim"
-        a = q.z if q.z > 0 else math.atan2(q.z, q.x) * 8
-        return "m12plate" if int((a + 40) / 3.2) % 2 else "m12plateB"
-    turn = rot(y=-7)
-    centre = V((0, 0, 11.6))
-    b.shape(centre, turn, 16, inside, colour)
-    b.ball((0, 0, 1.0), (8.6, 7.4, 3.6), body("m12", 7), 0.2)
-    b.craters((0, 0, 2), [((1, 0.5, 0.2), 2.1), ((-1, 0.6, 0.15), 2.2), ((0.15, 1, 0.3), 2.3), ((-0.2, -1, 0.3), 2.3), ((0.8, -0.8, 0.2), 1.7)], "m12", "m12a")
+    b.ball((0, 0, 3.4), (8.8, 7.2, 6.0), body("m12", 7), 0.18)
+    b.tube([(-3, 0, 4), (-7.0, 0, 9.6), (-6.4, 0, 14), (-5.4, 0, 18)], [4.6, 3.4, 2.6, 1.3], body("m12", 11))
+    b.tube([(3, 0, 4), (7.2, 0, 10.6), (6.6, 0, 16), (5.0, 0, 21.2)], [4.8, 3.6, 2.8, 1.3], body("m12", 12))
+    edges(b, "m12")
+    b.craters((0, 0, 3), [((1, 0.6, 0.2), 2.1), ((-1, 0.6, 0.15), 2.2), ((0.15, 1, 0.25), 2.5), ((-0.2, -1, 0.3), 2.4), ((0.8, -0.8, 0.2), 1.8)], "m12")
+    b.crack((0, 0, 4), [(-0.3, 1, 0.55), (0.05, 1, 0.1), (-0.15, 1, -0.3)], "m12glowC", 0.65)
+    b.paint(lambda p: p.z > 12 and (abs(p.z - 15.4) < 0.6 if p.x < 0 else abs(p.z - 17.6) < 0.6), "m12copper")
+    b.ball((-5.4, 0, 18.8), 0.9, "m12glow")
+    b.ball((5.0, 0, 21.2), 0.9, "m12glow")
     m = Mesh(b.kit, name)
     b.emit(m)
-    at = lambda x, y, z: centre + turn @ V((x, y, z))
-    for side, top in ((1, 9.2), (-1, 7.4)):
-        for y in (-1.6, 1.6):
-            m.box((1.3, 1.3, 1.6), at(side * 7.6, y, top + 1), "m12glow", 2, turn)
-    bolt(m, at(-7.6, 0, 8.4), at(7.6, 0, 10.2), "m12glowC", 0.85, 1.6, 7, 31)
-    bolt(m, at(-5.4, 0.8, 5), at(5.4, -0.8, 6.6), "m12glow", 0.55, 1.4, 6, 33)
-    bolt(m, at(-5.2, -0.6, 1.6), at(5.2, 0.6, 0.4), "m12glow", 0.55, 1.2, 6, 34)
+    bolt(m, (-5.4, 0, 18.8), (5.0, 0, 21.0), "m12glowC", 0.6, 1.7, 7, 31)
+    bolt(m, (-5.6, 0.8, 11.6), (5.6, -0.8, 13), "m12glow", 0.45, 1.4, 6, 33)
     return m
 
 
@@ -764,124 +708,71 @@ def m13_D(name):
 
 
 # ------------------------------------------------------------------ 14 Sky Ruins
-def marble(x, y, z):
-    return "m14marbleB" if wobble((x, y, z), 0.21, 2) < -0.12 else "m14marble"
-
-
-def column(b, x, y, z0, z1, r=1.2, cap=True):
-    b.tube([(x, y, z0), (x, y, z1)], r, marble)
-    b.box((x, y, z0 + 0.6), (r + 0.55, r + 0.55, 0.7), "m14marbleB")
-    if cap:
-        b.box((x, y, z1), (r + 0.65, r + 0.65, 0.7), "m14gold")
-
-
 def m14_A(name):
-    """Broken temple dome on a meteor, its light showing through the gap."""
+    """Round deep-blue boulder with a slab cleaved off, gold seams showing in the break."""
     b = Blocks(seed=251)
-    b.ball((0, 0, 3), (9.6, 9.6, 7.2), body("m14", 1), 0.12)
-    b.carve(lambda p: p.z > 8.6)
-    b.craters((0, 0, 3), [((1, 0.6, 0.1), 2.4), ((-1, 0.6, 0.0), 2.2), ((0.15, 1, 0.05), 2.0), ((-0.3, -1, 0.15), 2.5), ((1, -0.6, 0.2), 2.0)], "m14", "m14b")
-    b.fill((-9, -9, 7.5), (9, 9, 9.4), lambda p: 7.4 < p.z < 9.4 and math.hypot(p.x, p.y) < 8.2, "m14marbleB")
+    c = V((0, 0, 10.4))
+    b.ball(c, (10.0, 9.6, 10.8), body("m14", 1), 0.1)
+    b.ball((-4.6, 1, 3), (6, 6.4, 4.6), body("m14", 2), 0.14)
+    edges(b, "m14")
+    b.craters(c, [((-1, 0.6, 0.1), 2.6), ((-0.2, 1, -0.45), 2.4), ((1, 0.2, -0.45), 2.2), ((-0.3, -1, 0.15), 2.8), ((1, -0.6, 0.2), 2.2), ((-0.75, 0.3, 0.75), 2.0)], "m14")
+    cut = V((0.5, 0.66, 0.56)).normalized()
+    across = cut.cross(V((0, 0, 1))).normalized()
+    up = cut.cross(across)
+    depth = lambda p: (p - c).dot(cut) - 6.0 - 0.8 * wobble(p, 0.3, 4)
+    b.carve(lambda p: depth(p) > 0)
+    b.paint(lambda p: depth(p) > -1.1, lambda x, y, z: "m14gold" if abs(((V((x, y, z)) - c).dot(up) + 1.6 * wobble((x, y, z), 0.2, 6)) % 7.2 - 3.6) < 0.5 else "m14pit")
+    b.paint(lambda p: depth(p) > -1.1 and (p - c - cut * 6).length < 1.3, "m14glow")
+    band = V((0.3, -0.1, 1)).normalized()
+    b.paint(lambda p: abs((p - c).dot(band) + 2.6) < 0.62 and depth(p) <= -1.1, "m14gold")
+    b.crack(c, [(-0.75, 0.8, 0.55), (-0.5, 1, 0.15), (-0.65, 0.85, -0.1)], "m14glow", 0.65)
     m = Mesh(b.kit, name)
-    f = Blocks(0.9, 252)
-    for n in range(8):
-        a = TAU * (n + 0.5) / 8
-        x, y = math.cos(a) * 6.2, math.sin(a) * 6.2
-        if n == 1:
-            column(f, x, y, 9, 11.4, 0.9, False)  # snapped off
-        else:
-            column(f, x, y, 9, 14.6, 0.9)
-    f.fill((-8, -8, 14.8), (8, 8, 16.2), lambda p: 14.6 < p.z < 16.2 and 5.0 < math.hypot(p.x, p.y) < 7.4
-           and not (1.0 < math.atan2(p.y, p.x) < 2.0), "m14gold")
-    f.ball((0, 0, 11.6), 2.4, "m14glow")
-    f.tube([(0, 0, 8.6), (0, 0, 10)], 1.3, "m14gold")
-    centre = V((0, 0, 16))
-    gap = lambda q: 0.65 < math.atan2(q.y, q.x) + 0.18 * wobble(q, 0.5, 3) < 2.35 and q.z < 4.8 + wobble(q, 0.4, 5) * 2
-
-    def dome(q):
-        d = V((q.x, q.y, q.z * 1.18)).length
-        return q.z >= -0.2 and 5.3 <= d <= 7.0 and not gap(q)
-
-    def paint(q):
-        a = (math.atan2(q.y, q.x) / TAU * 8) % 1
-        return "m14gold" if q.z < 1 or abs(a - 0.5) < 0.09 else "m14marble" if int(math.atan2(q.y, q.x) / TAU * 8 + 8) % 2 else "m14marbleB"
-    f.shape(centre, Matrix.Identity(3), 9, dome, paint)
-    f.tube([(0, 0, 21.4), (0, 0, 21.8)], 1.6, "m14gold")
-    # the piece that broke away
-    f.shape((9.2, 6.6, 12), rot(x=34, y=28, z=-30), 5,
-            lambda q: 4.2 <= (q + V((0, 0, 5.2))).length <= 5.9 and abs(q.x) < 2.8 and abs(q.y) < 2.4,
-            lambda q: "m14gold" if abs(q.x) < 0.7 else "m14marble")
     b.emit(m)
-    f.emit(m)
-    m.box((0.9, 0.9, 1.4), (0, 0, 22.4), "m14glow", 2)
-    for p, s in (((7.6, 2, 17.6), 1.3), ((6, 8.6, 17), 0.9), ((10.4, 3, 9.6), 1.0)):
-        bit(m, p, s, "m14marble")
+    for p, s, mat in (((7.6, 6, 18.4), 1.5, "m14a"), ((9.6, 4, 15.4), 1.0, "m14gold"), ((6, 9, 17), 0.9, "m14marble"), ((-9.4, 2, 17.6), 0.8, "m14marble")):
+        bit(m, p, s, mat)
     return m
 
 
 def m14_B(name):
-    """Ring of temple columns round a glowing crystal."""
+    """Tall leaning shard of blue rock, wound with gold bands."""
     b = Blocks(seed=261)
-    b.ball((0, 0, 1.6), (9.8, 9.8, 5.6), body("m14", 3), 0.14)
-    b.craters((0, 0, 2), [((1, 0.6, 0.25), 2.0), ((-1, 0.7, 0.25), 2.0), ((0.1, 1, 0.2), 2.2), ((-0.4, -1, 0.3), 2.2), ((1, -0.55, 0.25), 1.9)], "m14", "m14b")
-    b.fill((-9, -9, 5), (9, 9, 7.6), lambda p: 4.8 < p.z < 7.4 and math.hypot(p.x, p.y) < 8.4, "m14marbleB")
-    b.paint(lambda p: p.z > 6 and 3.6 < math.hypot(p.x, p.y) < 5.0, "m14gold", only=("m14marbleB",))
+    b.ball((0, 0, 2.6), (10.0, 9.2, 6.0), body("m14", 3), 0.14)
+    b.tube([(-2.2, 0, 3), (0, 0, 10), (2.6, 0, 16), (4.2, 0, 20.6)], [7.6, 5.6, 3.4, 0.8], body("m14", 4))
+    b.tube([(4, -1, 3), (8.4, -2, 12)], [4.0, 0.9], body("m14", 5))
+    b.tube([(-4, 1.6, 3), (-8.4, 2.4, 10.4)], [3.4, 0.9], body("m14", 6))
+    edges(b, "m14")
+    b.craters((0, 0, 6), [((1, 0.7, -0.2), 2.3), ((-0.35, 1, 0.15), 2.4), ((-1, 0.2, -0.2), 2.0), ((0.1, -1, 0.25), 2.6), ((0.55, 1, 0.1), 1.6)], "m14")
+    b.paint(lambda p: p.z > 5.4 and (abs(p.z - 8.6 - 0.45 * p.x) < 0.62 or abs(p.z - 14.6 + 0.35 * p.x) < 0.62), "m14gold")
+    b.crack((0, 0, 8), [(0.1, 1, 0.55), (-0.15, 1, 0.2), (0.1, 1, -0.15)], "m14glow", 0.65)
+    b.crack((0, 0, 8), [(-0.2, -1, 0.5), (0.1, -1, 0.1)], "m14glow", 0.65)
     m = Mesh(b.kit, name)
     b.emit(m)
-    f = Blocks(1.0, 262)
-    heights = (21.0, 19.0, 14.0, 17.0, 17.0, 10.0, 21.0)
-    for n, h in enumerate(heights):
-        a = TAU * n / 7 + math.pi / 2 + 0.45
-        column(f, math.cos(a) * 7.6, math.sin(a) * 7.6, 6.5, h, 1.15, h > 14.5)
-    for n0, n1, z in ((6, 0, 21.4), (3, 4, 17.4)):  # lintels still standing
-        a, c = (TAU * n / 7 + math.pi / 2 + 0.45 for n in (n0, n1))
-        f.tube([(math.cos(a) * 7.6, math.sin(a) * 7.6, z), (math.cos(c) * 7.6, math.sin(c) * 7.6, z)], 1.0, "m14marble")
-    f.shape((0, 0, 13.4), rot(z=45), 8, lambda q: (abs(q.x) + abs(q.y)) / 3.4 + abs(q.z) / 5.4 <= 1, "m14glow")
-    f.tube([(0, 0, 6), (0, 0, 8.6)], 2.0, "m14gold")
-    for z in (13.4,):  # golden band round the crystal
-        f.fill((-6, -6, z - 1), (6, 6, z + 1), lambda p, z=z: abs(p.z - z) < 0.55 and 3.9 < abs(p.x) + abs(p.y) < 6.2, "m14gold")
-    f.emit(m)
-    for p, s, mat in (((3, 2, 20.4), 1.4, "m14marble"), ((-3.4, -3, 19), 1.1, "m14gold"), ((10.2, -1, 13), 1.0, "m14marble")):
+    for p, s, mat in (((-2.4, 2, 19.4), 1.5, "m14a"), ((8.4, 1, 17.6), 1.2, "m14gold"), ((-5.6, -2, 16), 1.0, "m14b"), ((7.6, 3, 20.4), 0.9, "m14marble")):
         bit(m, p, s, mat)
     return m
 
 
 def m14_C(name):
-    """Marble dino head with a golden crest, breaking out of its meteor."""
+    """Broken crater bowl: jagged blue peaks round a small shining heart."""
     b = Blocks(seed=271)
-    b.ball((0, -2, 2.8), (9.2, 8.4, 6.8), body("m14", 4), 0.15)
-    b.craters((0, -2, 4), [((1, 0.3, 0.05), 2.4), ((-1, 0.3, 0.1), 2.3), ((-0.3, -1, 0.3), 2.6), ((0.8, -0.8, 0.45), 2.0), ((0.25, 1, -0.15), 1.9)], "m14", "m14b")
+    b.ball((0, 0, 4.6), (10.4, 10.0, 8.2), body("m14", 7), 0.1)
+    peaks = ((90, 12.0, 6.4), (162, 19.4, 7.2), (234, 15.0, 6.6), (306, 17.4, 6.8), (18, 22.0, 7.4))  # degrees round, height, reach
+    for n, (a, high, reach) in enumerate(peaks):
+        d = V((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
+        b.tube([d * 5.6 + V((0, 0, 6)), d * reach + V((0, 0, (high + 8) / 2)), d * (reach - 0.6) + V((0, 0, high))], [3.8, 2.3, 0.6], body("m14", 8 + n))
+    b.carve(lambda p: (p.x / 5.8) ** 2 + (p.y / 5.8) ** 2 + ((p.z - 13.4) / 6.4) ** 2 < 1, "m14pit")
+    edges(b, "m14")
+    b.craters((0, 0, 4), [((1, 0.6, 0.0), 2.4), ((-0.8, 0.8, -0.05), 2.3), ((0.1, 1, -0.1), 2.5), ((-1, -0.4, 0.1), 2.2), ((0.3, -1, 0.15), 2.6)], "m14")
+    for n, (a, high, reach) in enumerate(peaks):
+        d = V((math.cos(math.radians(a)), math.sin(math.radians(a)), 0)) * (reach - 0.6)
+        b.paint(lambda p, d=d, high=high: (p - d - V((0, 0, high))).length < 2.0, "m14gold")
+    b.paint(lambda p: abs(p.z - 8.8 - 0.7 * wobble(p, 0.25, 2)) < 0.6 and math.hypot(p.x, p.y) > 7.6, "m14gold")
+    b.tube([(0, 0, 6), (0, 0, 9.4)], 1.4, "m14gold")
+    b.ball((0, 0, 10.8), 1.5, "m14glow")
+    b.crack((0, 0, 5), [(-0.35, 1, 0.3), (-0.05, 1, 0.0), (-0.3, 1, -0.3)], "m14glow", 0.65)
     m = Mesh(b.kit, name)
     b.emit(m)
-    h = Blocks(0.9, 272)
-    turn = rot(z=-66)  # near profile from the front, so the open jaws show
-    at = lambda x, y, z: turn @ V((x, y, z + 1.6))
-
-    def block(c, half, mat, tip=0.0, round_=0.8):
-        h.box(at(*c), half, mat, turn @ rot(x=tip), round_)
-
-    def limb(pts, radii, mat):
-        h.tube([at(*q) for q in pts], radii, mat)
-    limb([(0, -3, 5.4), (0, -2.4, 13)], [4.2, 3.4], marble)  # neck
-    block((0, -1.4, 16), (4.6, 4.2, 3.6), marble, 0, 2.0)  # skull
-    block((0, 5.4, 16.2), (3.0, 5.2, 2.0), marble, 4, 1.0)  # upper jaw
-    block((0, 9.6, 17.6), (2.2, 1.4, 1.0), "m14marbleB")  # nose
-    block((0, 4.0, 8.4), (2.5, 5.2, 1.0), "m14marbleB", -19, 0.6)  # lower jaw, wide open
-    limb([(0, -1.4, 8), (0, -2, 13)], 2.2, "m14marbleB")
-    h.shape(at(0, 0.2, 11.8), turn, 4, lambda q: abs(q.x) < 2.0 and abs(q.y) < 1.2 and abs(q.z) < 1.6, "m14glow")
-    for s in (-1, 1):
-        h.hole(at(s * 4.4, 0.8, 17), 1.8, "m14pit")
-        h.ball(at(s * 3.7, 0.8, 17), 1.2, "m14glow")
-        limb([(s * 2.2, 2.6, 19.4), (s * 4.6, -1, 19.8)], 1.0, "m14gold")  # brow
-        limb([(s * 3.2, -3.4, 19), (s * 5.8, -6, 20.8), (s * 6.0, -7.4, 22.4)], [1.5, 0.9, 0.4], "m14gold")  # horns
-        for y, z in ((3.0, 14.4), (5.8, 14.6), (8.8, 14.6)):
-            limb([(s * 2.5, y, z), (s * 2.5, y + 0.3, z - 2.6)], [0.75, 0.3], "m14gold")
-        for y, z in ((4.8, 8.6), (7.8, 7.6)):
-            limb([(s * 2.1, y, z), (s * 2.1, y, z + 2.2)], [0.7, 0.3], "m14gold")
-    for y, z in ((2, 20.4), (-0.8, 20.6), (-3.6, 19.8), (-5.6, 17.6)):
-        block((0, y, z), (0.7, 0.9, 1.1), "m14gold", 0, 0)
-    h.emit(m)
-    for p, s, mat in (((-8.4, 3, 14.4), 1.6, "m14marble"), ((8.8, -1, 18), 1.2, "m14marbleB"), ((7.6, 4, 11), 0.9, "m14gold")):
+    for p, s, mat in (((-3, 5, 17), 1.2, "m14a"), ((2.6, -2, 20), 0.9, "m14gold"), ((9.6, 3, 13), 0.8, "m14marble")):
         bit(m, p, s, mat)
     return m
 
@@ -900,14 +791,15 @@ def m15_A(name):
         q = p - centre
         a = math.atan2(q.x, q.z)
         r = math.hypot(q.x, q.z)
-        return math.hypot(r - 8.4, q.y * 0.9) <= 2.2 + 0.7 * wobble(p, 0.3, 2) and gap(a + 0.12 * wobble(p, 0.5, 1)) is None
+        return math.hypot(r - 8.4, q.y * 0.9) <= 2.3 + 0.8 * wobble(p, 0.3, 2) and gap(a + 0.12 * wobble(p, 0.5, 1)) is None
     b.fill((-12, -4, 0), (12, 4, 23), ring, body("m15", 1))
-    b.paint(lambda p: math.hypot(p.x, p.z - 11.4) < 7.1 and wobble(p, 0.22, 7) > -0.02, "m15glow", only=("m15a", "m15b"))
     b.ball((0, 0, 1.8), (7.6, 6.4, 4.2), body("m15", 2), 0.2)
     b.tube([(0, 0, 3), (0, 0, 9)], [3.2, 2.0], body("m15", 3))
-    b.craters((0, 0, 2), [((1, 0.6, 0.15), 1.8), ((-1, 0.5, 0.2), 1.8), ((0.1, -1, 0.3), 1.9), ((0.1, 1, 0.2), 1.6)], "m15", "m15b")
+    edges(b, "m15", 0.55, 0.05)
+    b.craters((0, 0, 2), [((1, 0.6, 0.15), 1.8), ((-1, 0.5, 0.2), 1.8), ((0.1, -1, 0.3), 1.9), ((0.1, 1, 0.2), 1.6)], "m15")
+    b.paint(lambda p: math.hypot(p.x, p.z - 11.4) < 7.1 and abs(p.y) < 0.6 and p.z > 8, "m15glow", only=("m15a", "m15b", "m15rim"))
     b.ball(centre, 4.6, "m15core")
-    b.paint(lambda p: (p - centre).length < 5.4 and abs(wobble(p, 0.27, 5)) < 0.09, "m15glow", only=("m15core",))
+    b.paint(lambda p: (p - centre).length < 5.4 and abs(wobble(p, 0.27, 5)) < 0.022, "m15glow", only=("m15core",))
     m = Mesh(b.kit, name)
     b.emit(m)
     at = lambda a, r: centre + V((math.sin(a) * r, 0, math.cos(a) * r))
@@ -918,28 +810,26 @@ def m15_A(name):
 
 
 def m15_B(name):
-    """A great cube tipped on its corner, torn open, pieces drifting off."""
+    """A squared-off boulder tipped on its corner, torn open, pieces drifting off."""
     b = Blocks(seed=291)
     turn = rot(y=40, z=16)
     centre = V((-0.6, 0, 10.2))
-    half = 6.2
+    half = 6.4
     torn = (turn.transposed() @ V((0.6, 0.55, 0.6))).normalized()  # the missing corner points up and forward
     reach = half * sum(abs(c) for c in torn)
     tear = lambda q: q.dot(torn) - reach + 1.4 * wobble(q, 0.35, 4)  # how deep into the lost corner
 
     def colour(q):
-        t = tear(q)
-        if t > -5.4:
-            return "m15glow" if wobble(q, 0.4, 8) > 0.02 else "m15core"
-        edges = sum(abs(c) > half - 1.25 for c in q)
-        if edges >= 2:
+        if tear(q) > -5.4:
+            return "m15glow" if abs(wobble(q, 0.3, 8)) < 0.035 else "m15core"
+        if sum(abs(c) > half - 1.5 for c in q) >= 2:
             return "m15rim"
-        if sorted(abs(c) for c in q)[1] < 0.7 and t < -6.5:  # a slot cut across each face
-            return "m15glow"
         return "m15a" if wobble(q, 0.2, 2) > -0.04 else "m15b"
-    b.shape(centre, turn, half * 1.75, lambda q: max(abs(c) for c in q) <= half and tear(q) <= -3.8, colour)
-    b.craters(centre, [((-0.5, 1, 0.0), 1.5), ((-0.3, -1, 0.2), 1.7)], "m15", "m15b", lift=False)
+    b.shape(centre, turn, half * 1.75, lambda q: max(abs(c) for c in q) <= half + 0.8 * wobble(q, 0.3, 6)
+            and q.length <= half * 1.5 and tear(q) <= -3.8, colour)
+    b.craters(centre, [((-0.5, 1, 0.0), 1.9), ((-0.3, -1, 0.2), 2.0), ((0.3, 1, -0.55), 1.6), ((-1, 0.2, 0.3), 1.7)], "m15", lift=False)
     b.ball((0, 0, 0.6), (6.6, 7.0, 2.6), body("m15", 4), 0.3)
+    b.crack(centre, [(-0.2, 1, 0.5), (0.05, 1, 0.1), (-0.25, 1, -0.2), (0.0, 1, -0.5)], "m15glow", 0.65)
     m = Mesh(b.kit, name)
     b.emit(m)
     off = V((0.62, 0.2, 0.76)).normalized()
@@ -947,35 +837,30 @@ def m15_B(name):
         p = centre + off * d + V(side)
         p.z = min(p.z, 21)
         m.box((s, s, s), p, ("m15a", "m15b", "m15rim", "m15a")[n], 1.25, turn @ rot(n * 14, n * 9, 0))
-    bit(m, centre + off * 8.2 + V((1.6, -1.4, 0.4)), 1.1, "m15glowB")
+    bit(m, centre + off * 8.2 + V((1.6, -1.4, 0.4)), 0.9, "m15glowB")
     return m
 
 
 def m15_C(name):
-    """Shards spiralling up a thread of void light."""
+    """Corkscrew rock, twisted by the void, with a thin crack winding up it."""
     b = Blocks(seed=301)
-    b.ball((0, 0, 1.8), (8.8, 8.8, 5.4), body("m15", 5), 0.16)
-    b.craters((0, 0, 2), [((1, 0.6, 0.35), 2.0), ((-1, 0.6, 0.3), 2.1), ((0.1, 1, 0.3), 2.0), ((-0.3, -1, 0.35), 2.2), ((1, -0.6, 0.3), 1.8)], "m15", "m15b")
-    b.tube([(0, 0, 5), (0, 0, 18)], [1.8, 0.8], "m15core")
-    b.paint(lambda p: p.z > 6 and abs((p.z * 0.33 - math.atan2(p.y, p.x) / TAU) % 1 - 0.5) < 0.17, "m15glow", only=("m15core",))
-    def helix(t):
-        """t from 0 to 1: a widening spiral seen from the top down to the ground."""
-        a = t * TAU * 2.35
-        rad = 9.4 - 6.2 * t
-        return V((math.cos(a) * rad, math.sin(a) * rad, 4.4 + 15.2 * t))
-    count = 9
-    for n in range(count):
-        t0, t1 = n / count, (n + 0.78) / count
-        big = 2.0 - n * 0.12
-        pts = [helix(t0 + (t1 - t0) * i / 4) for i in range(5)]
-        b.tube(pts, [0.5, big * 0.8, big, big * 0.8, 0.5], body("m15", 6 + n))
-        for i in range(1, 4):  # pale upper edge, so the winding shows
-            b.paint(lambda p, q=pts[i], big=big: (p - q).length < big + 0.6 and p.z > q.z + big * 0.35, "m15rim")
-    b.ball((0, 0, 19.6), 2.0, "m15glow")
+    b.ball((0, 0, 2.6), (9.4, 9.4, 6.0), body("m15", 5), 0.14)
+    steps = 9
+    for n in range(steps):  # lumps that climb and turn, getting smaller
+        t = n / (steps - 1)
+        a = t * TAU * 1.55
+        swing = 4.2 - 2.4 * t
+        b.ball((math.cos(a) * swing, math.sin(a) * swing, 4.6 + 14.4 * t), (6.6 - 4.2 * t, 6.6 - 4.2 * t, 4.4 - 2.2 * t), body("m15", 6 + n), 0.1)
+    edges(b, "m15", 0.55, 0.05)
+    b.craters((0, 0, 4), [((1, 0.6, 0.0), 2.1), ((-1, 0.6, -0.05), 2.2), ((0.1, 1, -0.1), 2.0), ((-0.3, -1, 0.05), 2.3), ((1, -0.6, 0.0), 1.8)], "m15")
+    b.paint(lambda p: 4.5 < p.z < 18.5 and abs((p.z * 0.105 - math.atan2(p.y, p.x) / TAU) % 1 - 0.5) < 0.026,
+            "m15glow", only=("m15a", "m15b", "m15rim"))
     m = Mesh(b.kit, name)
     b.emit(m)
-    for p, s in (((4.6, -3, 19), 1.0), ((-4, 3, 20.8), 0.8)):
-        bit(m, p, s, "m15glowB")
+    for n, (p, size) in enumerate((((5.4, -1.6, 17.2), 1.7), ((0.6, 5.0, 20.0), 1.3), ((-4.6, -0.6, 20.6), 1.0))):
+        bit(m, p, size, ("m15a", "m15rim", "m15a")[n], (n * 30, 25, n * 50))
+    for p, size in (((4.6, -3, 20), 0.7), ((-6.6, 3, 16.6), 0.6)):
+        bit(m, p, size, "m15glowB")
     return m
 
 
@@ -984,7 +869,6 @@ def m15_D(name):
     b = Blocks(seed=311)
     b.ball((0, 0, 1.4), (7.8, 7.2, 4.6), body("m15", 7), 0.2)
     b.tube([(-1.4, 0, 3), (1.2, 0, 6), (0, 0, 9)], [4.0, 2.8, 3.0], body("m15", 8))
-    b.craters((0, 0, 2), [((1, 0.6, 0.2), 1.8), ((-1, 0.6, 0.2), 1.9), ((0.2, -1, 0.35), 2.0)], "m15", "m15b")
     c = V((0, 0, 13))
     R, h = 12.2, 5.6  # the lens is where two circles overlap
     lens = lambda x, z: max(math.hypot(x, z - h), math.hypot(x, z + h))
@@ -993,21 +877,19 @@ def m15_D(name):
         q = p - c
         d = lens(q.x, q.z)
         return d <= R and abs(q.y) <= 4.6 - max(0, abs(q.x) - 5) * 0.55
-
-    def colour(x, y, z):
-        d = lens(x, z - 13)
-        if d > R - 1.7:
-            return "m15a" if wobble((x, y, z), 0.2, 3) > -0.04 else "m15b"
-        return "m15rim"
-    b.fill((-12, -5, 6), (12, 5, 20), inside, colour)
-    for s in (-1, 1):  # iris on both sides
-        face = lambda p, s=s: p.y * s > 0.5 and abs(p.z - 13) < 6
-        b.carve(lambda p: face(p) and abs(p.y) > 3.2 and lens(p.x, p.z - 13) < R - 1.9)
-        b.paint(lambda p: face(p) and math.hypot(p.x, p.z - 13) < 4.6 and lens(p.x, p.z - 13) <= R - 1.7, "m15glow")
-        b.paint(lambda p: face(p) and math.hypot(p.x * 2.6, p.z - 13) < 4.0, "m15core")
-        b.paint(lambda p: face(p) and math.hypot(p.x - 2.0, p.z - 15) < 1.1, "m15glowB")
+    b.fill((-12, -5, 6), (12, 5, 20), inside, body("m15", 3))
     for x, z, dx, dz in ((0, 19.2, 0, 2.8), (-4.6, 18, -1.4, 3.0), (4.6, 18, 1.4, 3.0), (-8.6, 15.4, -2.2, 2.2), (8.6, 15.4, 2.2, 2.2), (10.2, 13, 1.4, 0.2), (-10.2, 13, -1.4, 0.2)):
         b.tube([(x, 0, z - 0.8), (x + dx * 0.7, 0, z + dz * 0.85)], [1.4, 0.45], body("m15", 9))
+    edges(b, "m15", 0.55, 0.05)
+    b.craters((0, 0, 2), [((1, 0.6, 0.2), 1.8), ((-1, 0.6, 0.2), 1.9), ((0.2, -1, 0.35), 2.0)], "m15")
+    for s in (-1, 1):  # the eye on both sides: lilac lids, a dark iris, a thin burning slit
+        face = lambda p, s=s: p.y * s > 0.5 and abs(p.z - 13) < 6.6
+        b.carve(lambda p: face(p) and abs(p.y) > 3.2 and lens(p.x, p.z - 13) < R - 1.9)
+        b.paint(lambda p: face(p) and R - 2.6 < lens(p.x, p.z - 13) <= R - 1.0, "m15rim")
+        b.paint(lambda p: face(p) and lens(p.x, p.z - 13) <= R - 2.6, "m15core")
+        b.paint(lambda p: face(p) and 3.0 <= math.hypot(p.x, p.z - 13) <= 4.2 and lens(p.x, p.z - 13) <= R - 2.6 and abs(p.x) < 3.3, "m15glow")
+        b.paint(lambda p: face(p) and abs(p.x) < 0.7 and abs(p.z - 13) < 2.4, "m15glow")
+        b.paint(lambda p: face(p) and math.hypot(p.x - 2.0, p.z - 15) < 1.0, "m15glowB")  # glint
     m = Mesh(b.kit, name)
     b.emit(m)
     for p, s in (((8.6, 2, 7.6), 1.4), ((-9, -1, 8.4), 1.0), ((7.4, -2, 20.6), 0.9)):
@@ -1284,9 +1166,9 @@ def chips(m, items):
 RUBBLE = {
     10: [(-2.6, 1.8, 1.55, 0.7, "m10stem"), (-2.6, 1.8, 1.7, 0.4, "m10stem"), (1.4, -2.8, 1.15, 0.6, "m10glow"), (4, -0.4, 0.45, 0.9, "m10capB")],
     11: [(-2.6, 1.8, 1.55, 0.7, "m11coral"), (-2.1, 1.6, 1.8, 0.45, "m11coralB"), (1.4, -2.8, 1.35, 0.65, "m11glow"), (4, -0.4, 0.45, 0.9, "m11shell"), (0, 4.2, 0.35, 0.7, "m11coral")],
-    12: [(-2.6, 1.8, 1.55, 0.9, "m12plate"), (2.8, 2.2, 1.3, 0.55, "m12glow"), (1.4, -2.8, 1.4, 0.8, "m12copper"), (4, -0.4, 0.4, 0.8, "m12plateB")],
+    12: [(-2.6, 1.8, 1.55, 0.6, "m12copper"), (2.8, 2.2, 1.3, 0.55, "m12glow"), (1.4, -2.8, 1.4, 0.8, "m12copper"), (4, -0.4, 0.4, 0.6, "m12plateB")],
     13: [(-2.6, 1.8, 1.55, 0.7, "m13glow"), (2.8, 2.2, 1.2, 0.8, "m13hotB"), (1.4, -2.8, 1.4, 0.7, "m13hot"), (4, -0.4, 0.4, 0.8, "m13hot")],
-    14: [(-2.6, 1.8, 1.55, 0.9, "m14marble"), (2.8, 2.2, 1.25, 0.6, "m14gold"), (1.4, -2.8, 1.35, 0.55, "m14glow"), (4, -0.4, 0.5, 1.1, "m14marbleB")],
+    14: [(-2.6, 1.8, 1.55, 0.7, "m14gold"), (2.8, 2.2, 1.25, 0.5, "m14gold"), (1.4, -2.8, 1.35, 0.55, "m14glow"), (4, -0.4, 0.45, 0.8, "m14marble")],
     15: [(-2.6, 1.8, 1.55, 0.7, "m15glow"), (2.8, 2.2, 1.3, 0.8, "m15core"), (1.4, -2.8, 1.45, 0.7, "m15rim"), (4, -0.4, 0.4, 0.8, "m15core")],
     16: [(-2.6, 1.8, 1.6, 0.8, "m16star"), (2.8, 2.2, 1.25, 0.55, "m16glow"), (1.4, -2.8, 1.45, 0.7, "m16trail"), (4, -0.4, 0.4, 0.8, "m16white")],
     17: [(-2.6, 1.8, 1.55, 0.75, "m17pink"), (2.8, 2.2, 1.2, 0.55, "m17glow"), (1.4, -2.8, 1.4, 0.7, "m17cyan"), (4, -0.4, 0.4, 0.8, "m17violet")],
@@ -1421,10 +1303,34 @@ def fitted(meshes, radius, height):
     return low, foot, top, lit
 
 
+# (radius, height) these meteors were first exported with; the game's layout relies on them
+KEEP = {"10_A": (11.0, 21.0), "10_B": (11.0, 19.2), "10_C": (10.4, 21.9), "11_A": (11.0, 19.9), "11_B": (11.0, 20.0), "11_C": (11.0, 19.0),
+        "11_D": (11.0, 21.7), "12_A": (11.0, 21.2), "12_B": (11.0, 21.4), "12_C": (10.8, 21.9), "12_D": (9.3, 21.9), "14_A": (10.8, 21.9),
+        "14_B": (11.0, 20.0), "14_C": (10.9, 21.9), "15_A": (9.4, 21.9), "15_B": (7.8, 21.9), "15_C": (11.0, 20.2), "15_D": (9.4, 21.9)}
+
+
+def exactly(m, name, radius, height):
+    """Stretches the finished shape (a little) so its collision cylinder is radius by height."""
+    wide = tall = 1.0
+    for _ in range(8):
+        low, _, top, _, _ = measure([m])
+        x, z = (radius - 0.02) / low, height / top
+        if abs(x - 1) < 0.001 and abs(z - 1) < 0.001:
+            break
+        for verts, _ in m.parts.values():
+            verts[:] = [(a * x, b * x, c * z) for a, b, c in verts]
+        wide, tall = wide * x, tall * z
+    print(f"SCALE {name}: width {wide:.2f} height {tall:.2f}")
+
+
 def make(g, stage, letter, build, report):
     tag, name = f"m{stage}", f"Meteor_{stage}_{letter}"
     m = build(name)
-    low, foot, top, lit = fitted([m], 10.95, 21.95)
+    if f"{stage}_{letter}" in KEEP:
+        exactly(m, name, *KEEP[f"{stage}_{letter}"])
+        low, foot, top, lit, _ = measure([m])
+    else:
+        low, foot, top, lit = fitted([m], 10.95, 21.95)
     radius = round(max(7.5, low + 0.05), 1)
     height = round(min(22.0, max(12.0, top)), 1)
     rocks.thrown_earth(m, max(foot + 0.6, 7.6), (tag + "earth", tag + "a"), name, 15)
