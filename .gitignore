@@ -4,3 +4,4 @@
 sourcemap.json
 *.blend1
 __pycache__/
+/assets/rebuild/packs/

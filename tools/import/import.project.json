@@ -1,0 +1,14 @@
+{
+  "name": "import",
+  "tree": {
+    "$className": "DataModel",
+    "ServerStorage": {
+      "Import": {
+        "$className": "Folder",
+        "Assemble": { "$path": "Assemble.luau" },
+        "Packs": { "$path": "../../assets/rebuild/packs" }
+      }
+    },
+    "ReplicatedStorage": { "Assets": { "$className": "Folder" } }
+  }
+}
