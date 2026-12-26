@@ -420,7 +420,7 @@ def tar_trap(m):
 
 
 # ------------------------------------------------------------------ eggs
-def egg_cells(cell, radius, height, mat, seed=0):
+def egg_cells(cell, radius, height, mat, seed=0, taper=0.13):
     """Voxel egg standing on z = 0, narrower at the top. mat(x, y, z, u) in studs; u is 0 at the bottom, 1 at the top."""
     v = Vox(seed)
     n = int(radius / cell) + 2
@@ -428,7 +428,7 @@ def egg_cells(cell, radius, height, mat, seed=0):
         z = (k + 0.5) * cell
         u = z / height
         s = 2 * u - 1
-        r = radius * math.sqrt(max(0, 1 - s * s * 0.97)) * (1 - 0.13 * s) * 1.02
+        r = radius * math.sqrt(max(0, 1 - s * s * 0.97)) * (1 - taper * s) * 1.02
         for i in range(-n, n + 1):
             for j in range(-n, n + 1):
                 if math.hypot(i, j) * cell <= r:
@@ -629,26 +629,42 @@ def egg9(m):  # spino: a tall striped sail, glowing spots along its rim
     patch(m, R, H, 0, 1.92, (1.2, 0.3, 0.3), "e9", 0.1)
 
 
-def egg10(m):  # t-rex: a jaw full of teeth and fierce eyes
-    R, H = 1.55, 4.2
-    egg_emit(m, egg_cells(C, R, H, lambda x, y, z, u: "boneD" if u < 0.22 else "e10" if wobble((x, y, z), 0.9, 10.0) > -0.2 else "woodD", 10), C, 0.15)
-    for az in range(-75, 76, 25):  # mouth with two rows of teeth
-        patch(m, R, H, az, 1.82, (0.72, 0.22, 0.82), "red", 0.08, 0.6)
-        patch(m, R, H, az, 2.32, (0.74, 0.42, 0.26), "e10", 0.12, 0.4)
-        patch(m, R, H, az, 1.32, (0.74, 0.42, 0.26), "boneD", 0.12, 0.4)
-    for n, az in enumerate(range(-75, 76, 19)):
-        long = 0.5 if n % 2 == 0 else 0.34
-        spike(m, on_egg(R, H, az, 2.2, 0.27), (0, 0, -1), long, 0.3, "white", 2, 0.3)
-        spike(m, on_egg(R, H, az + 9, 1.44, 0.27), (0, 0, 1), 0.42 if n % 2 else 0.3, 0.26, "white", 2, 0.3)
+def egg10(m):  # t-rex: a tall egg with a thin toothy grin, fierce eyes and a king's crest
+    R, H, taper, cell = 1.5, 4.55, 0.2, 0.34
+
+    def at(az, z, out=0.0):
+        s = 2 * z / H - 1
+        r = R * math.sqrt(max(0, 1 - s * s * 0.97)) * (1 - taper * s) + out
+        a = math.radians(az)
+        return V((math.sin(a) * r, math.cos(a) * r, z))
+
+    def stick(az, z, size, mat, out=0.05, roll=0.0):
+        box(m, size, at(az, z, out), mat, max(size), rz(-az) @ ry(roll))
+
+    egg_emit(m, egg_cells(cell, R, H, lambda x, y, z, u: "boneD" if y > 0.5 and u < 0.33 and abs(x) < 0.9 else
+                          "e10" if wobble((x, y, z), 0.9, 10.0) > -0.2 else "woodD", 10, taper), cell, 0.15)
+    for az in range(-80, 81, 20):  # a thin mouth, curling up at the corners
+        lift = (abs(az) / 80) ** 2 * 0.32
+        stick(az, 1.86 + lift, (0.56, 0.2, 0.3), "bug", 0.07)
+        stick(az, 2.05 + lift, (0.57, 0.3, 0.13), "red", 0.09)
+        stick(az, 1.67 + lift, (0.55, 0.3, 0.13), "red", 0.09)
+    for n, az in enumerate(range(-70, 71, 20)):
+        lift = (abs(az) / 80) ** 2 * 0.32
+        spike(m, at(az, 2.01 + lift, 0.21), (0, 0, -1), 0.36 if n in (2, 5) else 0.24, 0.2, "white", 2, 0.3)
+        if az < 70:
+            spike(m, at(az + 10, 1.71 + lift, 0.21), (0, 0, 1), 0.2, 0.17, "white", 2, 0.3)
     for s in (-1, 1):
-        patch(m, R, H, s * 32, 3.0, (0.6, 0.22, 0.5), "bulb", 0.14)
-        patch(m, R, H, s * 32, 2.98, (0.16, 0.2, 0.44), "dark", 0.22)
-        patch(m, R, H, s * 32, 3.34, (0.85, 0.42, 0.24), "woodD", 0.2, 0.4, s * 22)
-        patch(m, R, H, s * 9, 2.62, (0.18, 0.2, 0.16), "dark", 0.14)
-        spike(m, on_egg(R, H, s * 78, 1.1, 0.0), (s, 0.8, 0.1), 0.6, 0.34, "e10", 2, 0.4)  # tiny arms
-        spike(m, on_egg(R, H, s * 78, 1.1, 0.0) + V((s * 0.42, 0.35, 0)), (0.0, 0.5, -1), 0.4, 0.22, "white", 2, 0.3)
-    for y, z in ((0.1, 4.2), (-0.45, 4.05), (-0.95, 3.65), (-1.3, 3.05)):
-        spike(m, (0, y, z - 0.25), (0, -0.6, 1), 0.65, 0.36, ("orange", "yellow"), 3, 0.4)
+        stick(s * 30, 2.93, (0.5, 0.2, 0.4), "bulb", 0.14)
+        stick(s * 29, 2.91, (0.13, 0.2, 0.36), "dark", 0.22)
+        stick(s * 30, 3.22, (0.72, 0.36, 0.2), "woodD", 0.18, s * 22)
+        stick(s * 9, 2.42, (0.15, 0.2, 0.13), "dark", 0.14)
+        spike(m, at(s * 76, 1.15), (s * 0.7, 0.8, 0.1), 0.45, 0.3, "e10", 2, 0.4)  # tiny arms
+        spike(m, at(s * 76, 1.15) + V((s * 0.26, 0.31, 0)), (0.0, 0.5, -1), 0.32, 0.18, "white", 2, 0.3)
+        for k in (-1, 0, 1):  # toes
+            box(m, (0.22, 0.36, 0.2), (s * 0.62 + k * 0.26, 1.02 - abs(k) * 0.1, 0.1), "white", 0.3)
+        box(m, (0.82, 0.62, 0.34), (s * 0.62, 0.66, 0.2), "woodD", 0.5)
+    for y, z, h in ((0.45, 4.3, 0.55), (0.0, 4.5, 0.75), (-0.45, 4.32, 0.7), (-0.82, 3.95, 0.62), (-1.12, 3.4, 0.55), (-1.3, 2.75, 0.45)):
+        spike(m, (0, y, z - 0.2), (0, -0.45 if y < 0.2 else 0.1, 1), h, 0.34, ("orange", "yellow"), 3, 0.4)
 
 
 def egg11(m):  # frost rex: ice shell, frost spikes, snow and icicles
@@ -798,7 +814,7 @@ def egg17(m):  # celestial: white and gold, wings and a halo
 
 
 # eggs whose decorations reach further than today's are shrunk to match
-EGG_FIT = {6: 0.9, 7: 0.9, 10: 0.92, 11: 0.9, 13: 0.9}
+EGG_FIT = {6: 0.9, 7: 0.9, 11: 0.9, 13: 0.9}
 EGGS = [egg1, egg2, egg3, egg4, egg5, egg6, egg7, egg8, egg9, egg10, egg11, egg12, egg13, egg14, egg15, egg16, egg17]
 
 
@@ -1136,6 +1152,27 @@ def views(g, out, only):
     for view, turn in (("redo_front", 0), ("redo_side", 90), ("redo_quarter", 40)):
         if view in only:
             scene(pair(turn), view, (0, 10, 3.9), (0, 0, 2.55), 45, 1200, 900)
+    def alone(name, turn, extra=()):
+        def make():
+            stage(g, -16, 16, -16, 12)
+            put(g, name, (0, 0, 0), turn)
+            for other, x in extra:
+                put(g, other, (x, 0, 0), turn)
+        return make
+
+    for view, name, turn in (("bear", "BearTrap", 30), ("tar", "TarTrap", 0)):
+        if view in only:
+            scene(alone(name, turn), view, (0, 9.5, 7.5), (0, 0, 0.5), 46, 1200, 900)
+        if view + "_eye" in only:  # as a walking player sees it
+            scene(alone(name, turn), view + "_eye", (0, 17, 5.5), (0, 0, 0.6), 34, 1200, 700)
+    if "egg10" in only:
+        scene(alone("Egg_10", 20, (("Egg_9", 5.0), ("Egg_11", -5.0))), "egg10", (0, 15, 6.5), (0, 0, 2.3), 52, 1600, 800)
+    if "egg10_sides" in only:
+        def make():
+            stage(g, -16, 16, -16, 12)
+            for x, turn in ((4.6, 0), (0.0, 45), (-4.6, 100)):
+                put(g, "Egg_10", (x, 0, 0), turn)
+        scene(make, "egg10_sides", (0, 15, 5.0), (0, 0, 2.3), 52, 1600, 800)
     if want("tools"):
         scene(tools, "tools", (0.2, 27, 7), (0.2, 0, 2.3), 56, 1900, 700)
     if want("hand"):

@@ -332,7 +332,9 @@ def banner(st, colour, trim, emblem, posts, teeth, bar="woodL", stripes=None, fl
             m.quad([p[1], p[0], p[3], p[2]], mat, 1)
     v = Vox(1)
     emblem(v)
-    v.emit(m, 0.95, (-22, y - 1.8, 24.4), vary=0)
+    layers = max(j for _, j, _ in v.cells) + 1
+    k = min(1.0, 1.275 / (0.95 * layers))  # squeeze a backed icon so it stops in front of the cloth, not through it
+    v.emit(m, 0.95, (-22, y - 2.275 + 0.475 * k, 24.4), vary=0, rot=Matrix.Diagonal((1, k, 1)))
     st.model(m, place=True)
 
 
