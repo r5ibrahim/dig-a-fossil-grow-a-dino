@@ -36,7 +36,7 @@ EXTRA = {
     "lavaB": ("tile", "73253A"), "ashA": ("path", "E3BD93"), "ashB": ("path", "D2A67F"), "lava": ("glow", "FF6A12", "glow"),
     "crust": ("rock", "E2512A"), "smokeA": ("leaf", "9C86AE"), "smokeB": ("leaf", "7F6A95"),
     # 5 Glacier Cavern
-    "iceA": ("tile", "66BEEC"), "iceB": ("tile", "3C97DC"), "iceW": ("tile", "BFE3FA"), "snow": ("leaf", "DCEBFC"),
+    "iceA": ("tile", "66BEEC"), "iceB": ("tile", "3C97DC"), "iceW": ("crystal", "A6DCF8"), "iceCap": ("crystal", "94D0F6"),
     "frostA": ("path", "A9CBF2"), "frostB": ("path", "95BAEC"), "iceDeep": ("rock", "2F74C4"), "frozen": ("rock", "4B3670"), "clear": ("crystal", "A4DDFA"),
     "shard": ("crystal", "7FF0FF"), "shardV": ("crystal", "9DA8FF"), "iceGlow": ("glow", "7DF4FF", "glow"),
     # 6 Meteor Crater
@@ -1092,7 +1092,7 @@ def shard(m, base, size, h, mat, tx=0.0, ty=0.0, turn=45):
     b = V(base)
     m.box((size, size, h), b + r @ V((0, 0, h / 2)), mat, 4, r)
     m.box((size * 0.68, size * 0.68, size * 0.9), b + r @ V((0, 0, h + size * 0.45)), mat, 3, r, shade=2)
-    m.box((size * 0.34, size * 0.34, size * 0.8), b + r @ V((0, 0, h + size * 1.25)), "white", 2, r)
+    m.box((size * 0.34, size * 0.34, size * 0.8), b + r @ V((0, 0, h + size * 1.25)), "iceCap", 2, r)
 
 
 def icicle(m, c, n, length, width):
@@ -1178,14 +1178,14 @@ def stage5(st):
 
     floor_mesh(m, field, ground_fn, checker("frostA", "frostB"), "iceDeep", 0.4)
     cracks(m, rnd, field, 26, "white", 0.35, (3, 6), 0.06)
-    for s in (-1, 1):  # low snow drifts along the walls
+    for s in (-1, 1):  # low ledges of ice along the walls
         for k in range(26):
             y = -66 + k * 4.9 + rnd.uniform(-1, 1)
             w, d, h = rnd.uniform(3, 6), rnd.uniform(3.6, 6.4), rnd.uniform(0.6, 1.8)
-            m.box((w, d, h), (s * (60.5 - w / 2), y, h / 2), "snow", 4, rz(rnd.uniform(-12, 12)), skip="b")
+            m.box((w, d, h), (s * (60.5 - w / 2), y, h / 2), "iceCap", 4, rz(rnd.uniform(-12, 12)), skip="b")
     for x, y in scatter(rnd, field, 26, 5):
         shard(m, (x, y, -0.2), rnd.uniform(0.6, 1.0), rnd.uniform(0.4, 1.1), ("shard", "shardV")[int(x) % 2], rnd.uniform(-25, 25), rnd.uniform(-25, 25))
-    pebbles(m, rnd, scatter(rnd, field, 18, 4), ("snow", "iceB"), (1.0, 2.2))
+    pebbles(m, rnd, scatter(rnd, field, 18, 4), ("iceCap", "iceB"), (1.0, 2.2))
     st.model(m, place=True)
 
     niches = {-1: ((-22, "a"), (34, "b")), 1: ((-24, "b"), (30, "a"))}
@@ -1213,10 +1213,10 @@ def stage5(st):
                         jut = r.choice((0, 0, 0, 0.6, -0.4)) if rank == 0 else r.choice((0, 0.8, -0.8))
                         mat = ("iceB", "iceA", "iceA", "iceW")[(n + k * 2 + int(y)) % 4] if k < courses - 1 else "iceW"
                         d = depth - jut
-                        prism(c, (s * (x0 + jut + d / 2), (a + b) / 2, z), (d, b - a - 0.14, 3.86), mat, "snow" if k == courses - 1 else "iceW")
+                        prism(c, (s * (x0 + jut + d / 2), (a + b) / 2, z), (d, b - a - 0.14, 3.86), mat, "iceCap" if k == courses - 1 else "iceW")
                 top = courses * 4
                 tops[s, rank].append((mid, w, top))
-                m.box((depth + 0.8, w - 0.2, 1.2), (s * (x0 + depth / 2 - 0.4), mid, top + 0.5), "snow", 4, skip="b" + face)
+                m.box((depth + 0.8, w - 0.2, 1.2), (s * (x0 + depth / 2 - 0.4), mid, top + 0.5), "iceCap", 4, skip="b" + face)
                 if rank < 2:
                     for q in range(int(w / 2.6)):
                         iy = y + 1.4 + q * 2.6
@@ -1233,7 +1233,7 @@ def stage5(st):
     wall_solid(st)
 
     def posts(m, x, y, s):
-        m.box((5.4, 5.4, 2.4), (x, y, 1.2), "snow", 4, skip="b")
+        m.box((5.4, 5.4, 2.4), (x, y, 1.2), "iceCap", 4, skip="b")
         for k in range(8):
             w = 3.0 if k % 2 else 3.6
             m.box((w, w, 3.9), (x, y, 2 + k * 3.9), ("iceB", "iceW")[k % 2], 4, rz(45 if k % 2 else 0))
@@ -1253,7 +1253,7 @@ def stage5(st):
     m = st.mesh("Poles")  # ice pillars with crystal caps and hanging ice diamonds
     for s in (-1, 1):
         for y in POLES_Y:
-            m.box((3.0, 3.0, 1.6), (s * 57, y, 0.8), "snow", 3, skip="b")
+            m.box((3.0, 3.0, 1.6), (s * 57, y, 0.8), "iceCap", 3, skip="b")
             for k in range(4):
                 w = 1.2 if k % 2 else 1.6
                 m.box((w, w, 4.4), (s * 57, y, 3 + k * 4.2), ("iceW", "iceB")[k % 2], 4)
@@ -1279,7 +1279,7 @@ def stage5(st):
     for x, y, size, h, tx, ty in ((0, 0, 4.0, 11, 0, 0), (3.6, 0.8, 2.6, 7, -8, 26), (-3.4, 0.4, 2.8, 8, 4, -22), (1.0, 3.0, 2.0, 5, -28, 8), (-0.8, -2.8, 2.2, 6, 24, -6)):
         shard(m, (x, y, -0.3), size, h, "shard" if size > 2.4 else "shardV", tx, ty)
     m.box((1.2, 1.2, 1.2), (2.2, 2.6, 0.6), "iceGlow", 2, rz(45), skip="b")
-    pebbles(m, rnd, [(-3.8, 2.2), (4.4, -0.8)], ("snow", "iceB"), (1.6, 2.6))
+    pebbles(m, rnd, [(-3.8, 2.2), (4.4, -0.8)], ("iceCap", "iceB"), (1.6, 2.6))
     spikes = st.model(m)
     for s in (-1, 1):
         for n, (y, w, top) in enumerate(tops[s, 1]):

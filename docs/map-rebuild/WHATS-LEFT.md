@@ -1,6 +1,6 @@
 # Map rebuild: what's left
 
-Paused on 26 December 2026 at the owner's request. All work is on the `map-rebuild` branch. `main` still has the old map.
+Work started again on 26 December 2026. All work is on the `map-rebuild` branch. `main` still has the old map.
 
 **Nothing from the rebuild is in Roblox yet.** No model has been uploaded, and nothing has been tested in Studio. Everything so far was checked in Blender pictures and in simulated tests on the PC.
 
@@ -10,25 +10,13 @@ Paused on 26 December 2026 at the owner's request. All work is on the `map-rebui
 - World code: narrow lane, 16 meteors per stage, a clear path home at least 12 studs wide, digging range measured from the surface, boss, traps, stall prompts.
 - Effects code: meteor rarity effects, cracks and shaking, and swing, hit and break effects for each tool.
 - Import tools: `tools/blender/style/pack.py` joins the models into 9 files, `tools/import/Assemble.luau` splits them again in Studio.
-- One review of the whole map. Two of its fixes are done: the tier 10 egg, and the stage 2 to 6 banner icons that showed through on the back.
+- Two reviews of the whole map, with every must-fix item done.
 
-## 1. Fixes from the review (not started unless noted)
+## 1. Fixes from the review (all done)
 
-| Part | Script | What to change |
-|---|---|---|
-| Meteors 1 | `meteors_a.py` | Glow is one flat orange blob, worst on `Meteor_01_B`. Make the amber mostly textured, with glow only as thin veins (5 to 8%). |
-| Meteors 3 | `meteors_a.py` | Look like bushes on a green floor. Dark plum or charcoal rock, lime cracks, moss at most 15%. No tree top, no waterfall. |
-| Meteors 5 | `meteors_a.py` | Ice on ice. Navy rock core, ice at most a third. `B` must not look like an aquarium. |
-| Meteors 7 | `meteors_a.py` | Lilac on lilac. Deep indigo or dark teal core. |
-| Meteors 9 | `meteors_a.py` | Tan on sand. Dark red-brown rock, bone as trim. |
-| Meteors 10 A, C and 11 B, D | `meteors_b.py` | Look like mushrooms, a clam and coral. Rock must be two thirds of the shape. |
-| Meteors 12 | `meteors_b.py` | Blue-grey on blue-grey. Near-black or slate-indigo rock, coils only as small trim. |
-| Meteors 14 | `meteors_b.py` | Look like white temples on a white floor. Deep blue or violet rock, gold bands, no columns. |
-| Meteors 15 | `meteors_b.py` | Cut the flat magenta glow to about a third. |
-| Hub trees | `hub.py` | `Hub_TreeC` at game (-51, 0, 114) and (51, 0, 94) stands in front of the signs of bases 2 and 7. Move or remove both. |
-| Hub gate | `hub.py` | The hanging board covers the stage 1 banner from spawn. Raise it about 8 studs or make it smaller, and update `areas.Hub.signs`. |
-| Stage 15 | `stages_c.py` | Too close to stage 8. Add a strong second colour, such as cyan-white rift tears. |
-| SunsetStego | `dinos.py` | Has no clear back plates. Add a double row in sunset colours. FernStego's fronds could also read more like plates. |
+A second review found nothing that must still be fixed. Stage 5 was also changed from white caps to pale blue ice, so nothing looks like snow.
+
+The layout test can report a 1-cell "enclosed pocket" in stage 9 beside the skull. It is a gap about 4 studs wide that the 1 stud grid rounds shut, so players can walk through it.
 
 Rule for all meteors: a dark space rock first, the stage's theme second, and a colour that stands out from that stage's floor and walls. Glow turns into one flat colour in Roblox, so keep it to thin cracks and small cores.
 

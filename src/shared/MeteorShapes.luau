@@ -23,7 +23,7 @@ MeteorShapes.Zones = {
 	[3] = {
 		{ variant = "A", radius = 10.2, height = 13.8 },
 		{ variant = "B", radius = 9.8, height = 15 },
-		{ variant = "C", radius = 10.8, height = 14 },
+		{ variant = "C", radius = 10.8, height = 20 },
 	},
 	[4] = {
 		{ variant = "A", radius = 10, height = 21.2 },

@@ -30,8 +30,8 @@ EXTRA = {
     "v4A": ("rock", "66455F"), "v4B": ("rock", "523754"), "v4Rim": ("rock", "9C6B7E"), "v4Ash": ("rock", "BC5A48"),
     "v4Lava": ("glow", "FF5410", "glow"), "v4Hot": ("glow", "FFC41E", "glow"), "v4Earth": ("rock", "7C3A34"),
     # 5 Glacier Cavern
-    "g5A": ("rock", "33408C"), "g5B": ("rock", "283270"), "g5Ice": ("crystal", "A6E6FF"), "g5Deep": ("crystal", "4FA8EE"),
-    "g5Frost": ("tile", "EEFAFF"), "g5Glow": ("glow", "46F2FF", "glow"), "g5Dino": ("leaf", "35B36B"), "g5Belly": ("leaf", "D8F27A"),
+    "g5A": ("rock", "33408C"), "g5B": ("rock", "283270"), "g5Ice": ("crystal", "5EBAF8"), "g5Deep": ("crystal", "3A8AE0"),
+    "g5Frost": ("crystal", "8FDCFF"), "g5Glow": ("glow", "46F2FF", "glow"), "g5Dino": ("leaf", "35B36B"), "g5Belly": ("leaf", "D8F27A"),
     # 6 Meteor Crater
     "i6A": ("metal", "6F86A8"), "i6B": ("metal", "556B8E"), "i6Rim": ("metal", "B9CCE4"), "i6Pit": ("rock", "28305C"),
     "i6Steel": ("crystal", "D8E2F6"), "i6SteelB": ("crystal", "8C9AC8"), "i6Glow": ("glow", "2FF3FF", "glow"), "i6Earth": ("rock", "AC4E26"),
@@ -267,7 +267,7 @@ def wide_glow(grids, kit):
 
 class BrightMesh(Mesh):
     def quad(self, pts, mat, shade=1, rect=(0, 0, 1, 1)):
-        if mat in ("a1Amber", "a1Honey", "a1Deep"):
+        if mat in ("a1Amber", "a1Honey", "a1Deep", "g5Ice", "g5Frost"):
             shade = 1
         super().quad(pts, mat, shade, rect)
 
@@ -342,7 +342,7 @@ class Builder:
         """Four or five little rocks within 6 studs, under 2 high."""
         name = f"Meteor_{self.stage:02d}_Rubble"
         r = random.Random(zlib.crc32(name.encode()))
-        m = Mesh(self.g.kit, name)
+        m = BrightMesh(self.g.kit, name)
         spots = [(0.3, -0.2, 1.7), (-3.4, 1.2, 1.25), (2.6, 3.0, 1.1), (3.2, -2.6, 1.3), (-1.4, -3.6, 0.9)]
         for n, (x, y, s) in enumerate(spots):
             gr = Grid(0.6, self.stage * 10 + n)
@@ -661,27 +661,28 @@ def stage3(b):
     chip.pits((6.8, 2.6, 1.6), [(40, 35, 1.5)], "f3Rim", "f3Pit")
     b.finish("B", [g, chip], radius=9.8, height=15.0)
 
-    g = Grid(seed=33)  # C: a wide low meteor broken into three great chunks
-    g.ball((0, 0, 3.0), (10.6, 9.4, 9.2), body, 0.09)
-    g.remove(lambda p: p.x < 0.6 and p.z > 12.6 + p.x * 0.25)
-    g.remove(lambda p: p.x > 2.4 and p.z > 11.2 - (p.x - 2.4) * 0.35)
-    split1 = lambda p: abs(p.x - 1.6 - (p.z - 5) * 0.2 - wobble((0, p.y, p.z), 0.34, 6) * 1.6)
-    split2 = lambda p: abs(p.y + 0.6 - (p.z - 5) * 0.24 - wobble((p.x, 0, p.z), 0.34, 9) * 1.6) if p.x < 1.6 else 99.0
-    wide = lambda p: max(1.0, (p.z - 1.0) * 0.3)
-    broken = lambda p, s=0.0: split1(p) < wide(p) + s or split2(p) < wide(p) + s
-    g.remove(lambda p: broken(p) and p.z > 1.3)
-    g.paint(lambda p: broken(p, 1.2), "f3Pit", surface=True)
-    g.paint(lambda p: broken(p, 0.2) and p.z < 2.6, "f3Glow", surface=True)
-    g.pits((-5, 4, 3), [(-20, 20, 2.6), (-85, 30, 2.3)], "f3Rim", "f3Pit")
-    g.pits((-5, -4, 3), [(-150, 34, 2.3), (-100, 45, 1.7)], "f3Rim", "f3Pit")
-    g.pits((6, 0, 3), [(40, 28, 2.5), (100, 36, 2.2), (150, 18, 2.3)], "f3Rim", "f3Pit")
-    for o, path in (((-5, 3, 3), ((4, -6), (-18, 8), (-10, 24))), ((6, 1, 3), ((14, -4), (28, 14), (48, 8)))):
+    g = Grid(seed=33)  # C: a tall crag split into two leaning spires
+    g.ball((0, 0, 1.4), (10.4, 9.0, 4.4), body, 0.08)
+    g.cone((3.8, -0.4, 2), (5.6, -1.0, 17.8), 5.8, 2.3, body)
+    g.ball((5.0, -0.2, 9.4), (4.8, 5.0, 4.0), body, 0.16)
+    g.cone((-4.4, 0.6, 2), (-8.0, 1.0, 12.4), 4.6, 1.8, body)
+    g.ball((-5.4, 0.2, 5.6), (4.2, 4.6, 3.4), body, 0.16)
+    gapx = lambda p: -0.6 + wobble((0, p.y, p.z), 0.3, 8) * 1.1
+    cleft = lambda p, s=0.0: p.z > 2.6 and abs(p.x - gapx(p)) < 1.2 + (p.z - 2.6) * 0.3 + s
+    g.remove(cleft)
+    g.paint(lambda p: cleft(p, 1.2), "f3Pit", surface=True)
+    g.paint(lambda p: abs(p.x - gapx(p)) < 0.7 and 2.2 < p.z < 4.6 and p.y > -4, "f3Glow", surface=True)
+    for o, az, el, size in (((5, -1, 8), 28, 8, 2.3), ((5, -1, 7), 104, -4, 2.0), ((5, -1, 13), 62, 2, 1.7), ((5, -1, 9), 165, 10, 2.2),
+                            ((-5, 0.6, 5), -34, 18, 2.1), ((-5, 0.6, 6), -110, 6, 1.9), ((-5, 0.6, 5), -168, 14, 2.0), ((3, -1, 4), 140, 0, 2.0)):
+        g.pits(o, [(az, el, size)], "f3Rim", "f3Pit")
+    for o, path in (((4.6, -0.6, 6), ((-8, -16), (10, 6), (-6, 26), (12, 46), (-2, 58))), ((4.6, -0.6, 6), ((10, 6), (42, 2), (58, 20))),
+                    ((-5, 0.6, 5), ((-4, -6), (-22, 14), (-12, 36))), ((5, -1, 10), ((150, -10), (172, 12), (154, 36)))):
         crack(g, o, path, "f3Glow")
-    g.cover("f3Moss", lambda p: p.z > 6 and wobble(p, 0.24, 12) > 0.2)
+    g.cover("f3Moss", lambda p: 2.6 < p.z < 11 and wobble(p, 0.24, 12) > 0.3)
     fern = Grid(0.9, 10)
-    for base, az, length, rise in (((1.6, -3.0, 6.0), 165, 5, 4.0), ((1.6, 2.0, 5.0), 20, 4.5, 3.5)):
-        frond(fern, base, az, length, rise, wide=1.4)
-    b.finish("C", [g, fern], radius=10.8, height=14.0)
+    for base, az, length, rise in (((-0.8, 3.2, 2.8), 12, 3.4, 2.0), ((-0.8, -3.4, 3.2), 195, 4.0, 2.6)):
+        frond(fern, base, az, length, rise, wide=1.3)
+    b.finish("C", [g, fern], radius=10.8, height=20.0)
 
     def bit(m):
         gr = Grid(0.6, 4)
