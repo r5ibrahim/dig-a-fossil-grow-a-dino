@@ -1,7 +1,6 @@
 --!strict
 -- Studio only. Turns one uploaded pack (assets/rebuild/packs/<Group>.glb) back into separate models.
 -- The importer turns packs by some angle about Y, so the turn is measured from the parts themselves and then checked on every part.
-export type Row = { string | { number } | boolean }
 export type Pack = { [string]: { { any } } }
 
 local Assemble = {}
@@ -36,17 +35,14 @@ function Assemble.run(imported: Instance, pack: Pack, sheet: string, target: Ins
 		for _, row in rows do
 			local mesh = byName[`{model}--{row[1]}`]
 			if mesh then
-				table.insert(
-					found,
-					{
-						model = model,
-						part = row[1],
-						mesh = mesh,
-						size = vector(row[2]),
-						centre = vector(row[3]),
-						glow = row[4],
-					}
-				)
+				table.insert(found, {
+					model = model,
+					part = row[1],
+					mesh = mesh,
+					size = vector(row[2]),
+					centre = vector(row[3]),
+					glow = row[4],
+				})
 			else
 				table.insert(missing, `{model}--{row[1]}`)
 			end
@@ -83,11 +79,13 @@ function Assemble.run(imported: Instance, pack: Pack, sheet: string, target: Ins
 			worstSize, worstSizeName = gap, `{item.model}--{item.part}`
 		end
 	end
-	local report = {
+	local _, turnYaw = turn:ToOrientation()
+	local _, partYaw = first.mesh.CFrame:ToOrientation()
+	local report: { [string]: any } = {
 		meshes = #found,
 		scale = scale,
-		yaw = math.deg(select(2, turn:ToOrientation())),
-		partYaw = math.deg(select(2, first.mesh.CFrame:ToOrientation())),
+		yaw = math.deg(turnYaw),
+		partYaw = math.deg(partYaw),
 		worstPosition = `{worst} {worstName}`,
 		worstSize = `{worstSize} {worstSizeName}`,
 		models = 0,
@@ -99,9 +97,8 @@ function Assemble.run(imported: Instance, pack: Pack, sheet: string, target: Ins
 
 	local models: { [string]: Model } = {}
 	for _, item in found do
-		local model = models[item.model]
-		if not model then
-			model = Instance.new("Model")
+		local model = models[item.model] or Instance.new("Model")
+		if not models[item.model] then
 			model.Name = item.model
 			models[item.model] = model
 			report.models += 1
