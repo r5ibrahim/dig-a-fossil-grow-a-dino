@@ -21,15 +21,21 @@ On Windows, run `check.sh` in Git Bash. Its paths are relative to the repo root.
 
 There are no automated tests. Behaviour is checked by playing in Studio; stealing and traps need a local server with 2 players (Studio's Test tab).
 
+## Work in progress
+
+The `origin/map-rebuild` branch (not merged as of 2026-12-26) rewrites the world builders, digging, the boss and parts of `GameConfig`. Before changing those on `main`, run `git fetch` and read that branch's plan: `git show origin/map-rebuild:docs/map-rebuild/WHATS-LEFT.md`. Remove this section once it is merged.
+
 ## Architecture
 
 `docs/architecture.md` is the contract between systems: service APIs, Workspace layout, CollectionService tags, attributes, model and part names, UIKit API. Read it before changing anything that crosses modules, and update it when you change one of those. `src/shared/Types.luau` holds the data shapes and `src/shared/Remotes.luau` lists every remote with its arguments.
 
 **Server.** `ServerInit` builds the world, then runs optional hooks on each service in `SERVICE_ORDER`: `init()` (connect remotes, no yielding), `start()` (loops), and per player `onPlayerReady` / `onPlayerLeaving`. A service may only require services earlier in that list. A new service must be added to the list.
 
-**State flow.** `DataService.get(player)` returns the live `PlayerData` table. Mutate it, then call `DataService.changed(player, "key")`, which batches the changes and sends the client whole top-level keys through `StateUpdate`. Clients read them with `ClientState.get` / `ClientState.observe` and never write. Without the `changed` call the UI stays stale.
+On join, the save loads and `PlotService` assigns a plot before any other service's `onPlayerReady`. On leave, the plot is released after every other `onPlayerLeaving`, just before the final save.
 
-**Saves.** Saves are session-locked. `normalize` in `DataService` fills missing or wrongly typed fields from `defaults()`, so a new `PlayerData` field needs an entry in `Types.PlayerData` and in `defaults()`. Changing the meaning of an existing field needs a `SCHEMA_VERSION` bump and a `MIGRATIONS` entry. Without API access, Studio keeps saves in memory only.
+**State flow.** `DataService.get(player)` returns the live `PlayerData` table. Mutate it, then call `DataService.changed(player, "key")`, which batches the changes and sends the client whole top-level keys through `StateUpdate`. Clients read them with `ClientState.get` / `ClientState.observe` and never write. Without the `changed` call the UI stays stale. `get` returns nil until the save has loaded. On the server, `DataService.observe(key, callback)` lets a service react to `changed` calls for a key, at most once per frame.
+
+**Saves.** Saves are session-locked. `normalize` in `DataService` fills missing or wrongly typed fields from `defaults()`, so a new `PlayerData` field needs an entry in `Types.PlayerData` and in `defaults()`. Changing the meaning of an existing field needs a `SCHEMA_VERSION` bump and a `MIGRATIONS` entry. Without API access, Studio keeps saves in memory only. Once the place is published and API access is on, Studio reads and writes the same saves as the live game.
 
 **Client.** `ClientInit` starts every module in `ui/` and `controllers/` that exports `start()`; there is no list to register in. Server models are replicated plain. Clients find them by CollectionService tag and attributes and do all animation and effects locally.
 
@@ -52,7 +58,7 @@ All models come from `AssetLibrary`, which uses an imported model from `Replicat
   ```
 
 - `species_a.py` and `species_b.py` reuse code from `dinos_eggs.py`, so changes there affect them too.
-- `docs/HANDOFF.md` predates the import and still says no models have been uploaded. Uploads to Roblox cannot be deleted, so ask before uploading or publishing.
+- `docs/HANDOFF.md` and `README.md` predate the import: the first still says no models have been uploaded, the second calls them optional and untested in the game, and its part count may be out of date. Uploads to Roblox cannot be deleted, so ask before uploading or publishing.
 
 ## Code rules
 
