@@ -176,8 +176,9 @@ local function windowLayout(): Window
 	local small = touch or viewport.Y < 600
 	local scale = if small then 0.84 else math.clamp(UIKit.hudScale(viewport) * 1.12, 0.8, 2)
 	local tab = if small then 62 else 88
-	local room = Vector2.new(viewport.X * (if small then 0.9 else 0.92), viewport.Y - GuiService:GetGuiInset().Y - 8)
-		/ scale
+	local topLeft, bottomRight = GuiService:GetGuiInset()
+	local safe = viewport - topLeft - bottomRight
+	local room = Vector2.new(safe.X * (if small then 0.9 else 0.92), safe.Y - 8) / scale
 	local width = math.min(room.X - tab, 1080)
 	local height = math.min(room.Y - (if small then 26 else 60), 690)
 	return { small = small, scale = scale, width = math.floor(width), height = math.floor(height), tab = tab }
@@ -1155,7 +1156,13 @@ function UIKit.modal(id: string, title: string): (Frame, ScrollingFrame)
 		picture.Position = UDim2.fromOffset(if small then 30 else 44, if small then 18 else 24)
 		picture.Size = UDim2.fromOffset(art, art)
 		titleLabel.Position = UDim2.fromOffset(if small then 74 else 118, if small then 11 else 19)
-		titleLabel.Size = UDim2.new(1, if small then -290 else -440, 0, if small then 34 else 50)
+		wallet.Visible = window.width >= 450 and (menu.group == "shop" or menu.group == "dino")
+		local reserve = if wallet.Visible then (if small then 290 else 440) else (if small then 136 else 210)
+		titleLabel.Size = UDim2.new(1, -reserve, 0, if small then 34 else 50)
+		if id == "Guide" then
+			titleLabel.TextXAlignment = Enum.TextXAlignment.Center
+			titleLabel.TextColor3 = colors.bone
+		end
 		close.Size = UDim2.fromOffset(if small then 52 else 68, if small then 52 else 68)
 		close.Position = UDim2.new(1, if small then -20 else -26, 0, if small then 22 else 32)
 		wallet.Size = UDim2.fromOffset(if small then 130 else 206, if small then 32 else 44)

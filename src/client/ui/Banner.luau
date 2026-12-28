@@ -56,123 +56,93 @@ local function buildCarry(screen: ScreenGui)
 	local root = UIKit.frame({
 		Name = "StealBanner",
 		AnchorPoint = TOP,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(760, 240),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(524, 80),
 		Visible = false,
 		Parent = screen,
-		corner = 0,
+		corner = 20,
+		stroke = 4,
 	})
+	UIKit.shade(root, colors.panel, colors.panelInner)
 	local rootScale = addScale(root)
-	local plate = UIKit.frame({
-		Name = "Plate",
-		AnchorPoint = CENTER,
-		Size = UDim2.fromOffset(740, 92),
+	local warning = UIKit.frame({
+		Name = "Danger",
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.fromOffset(86, 64),
 		Parent = root,
-		corner = 30,
-		stroke = 6,
+		corner = 14,
+		stroke = 3,
 	})
-	UIKit.shade(plate, Color3.fromHex("#FF6A4D"), Color3.fromHex("#D9142B"))
-	UIKit.gloss(plate, 30, 0.35)
-	for _, side in { 0, 1 } do
-		UIKit.icon("warning", {
-			AnchorPoint = CENTER,
-			Position = UDim2.new(side, 30 - 60 * side, 0.5, -4),
-			Rotation = -10 + 20 * side,
-			Size = UDim2.fromOffset(124, 124),
-			ZIndex = 2,
-			Parent = plate,
-		})
-	end
-	local plateScale = addScale(plate)
+	UIKit.shade(warning, colors.danger, UIKit.darker(colors.danger, 0.32))
+	UIKit.gloss(warning, 14, 0.25)
 	UIKit.label({
-		AnchorPoint = CENTER,
-		Position = UDim2.fromScale(0.5, 0.5),
 		FontFace = Skin.fonts.title,
-		Size = UDim2.new(1, -190, 0, 64),
-		Text = "RUN BACK TO BASE!",
-		TextSize = 54,
-		Parent = plate,
-		textStroke = 5,
+		Size = UDim2.fromScale(1, 1),
+		Text = "RUN!",
+		TextSize = 32,
+		Parent = warning,
+		textStroke = 3,
+	})
+	local distanceLabel = UIKit.label({
+		Name = "SafeLine",
+		Position = UDim2.fromOffset(104, 6),
+		Size = UDim2.new(1, -220, 0, 36),
+		TextColor3 = colors.warning,
+		TextSize = 28,
+		Parent = root,
 	})
 	local info = UIKit.label({
-		Name = "Info",
-		AnchorPoint = TOP,
-		BackgroundColor3 = colors.panelInner,
-		BackgroundTransparency = 0,
-		Position = UDim2.new(0.5, 0, 0, 104),
-		Size = UDim2.fromOffset(690, 46),
-		TextSize = 26,
+		Name = "Loot",
+		Position = UDim2.fromOffset(104, 42),
+		Size = UDim2.new(1, -220, 0, 30),
+		TextColor3 = colors.bone,
+		TextSize = 22,
 		Parent = root,
-		corner = 23,
-		stroke = 5,
 	})
-	local infoBorder = info:FindFirstChild("Border") :: UIStroke
-	local drop = UIKit.button({
+	UIKit.button({
 		Name = "Drop",
-		AnchorPoint = TOP,
+		AnchorPoint = CENTER,
 		BackgroundColor3 = colors.dig,
-		Position = UDim2.new(0.5, 0, 0, 162),
+		Position = UDim2.new(1, -58, 0.5, 0),
+		Size = UDim2.fromOffset(98, 64),
 		Text = "Drop",
-		TextSize = 36,
+		TextSize = 28,
 		Parent = root,
 	}, function()
 		Remotes.event("DropCarry"):FireServer()
 	end)
 	UIKit.onLayout(function(touch, viewport)
-		rootScale.Scale = if touch then 0.5 else UIKit.hudScale(viewport)
-		-- Touch: nudged right to clear the sidebar grid.
-		root.Position = if touch then UDim2.new(0.5, 60, 0, 56) else UDim2.new(0.5, 0, 0, 100 * rootScale.Scale)
-		drop.Size = if touch then UDim2.fromOffset(220, 90) else UDim2.fromOffset(180, 56)
+		-- Keep the Drop target large on narrow screens by shrinking the middle column first.
+		local scale = if touch then math.clamp(viewport.Y / 640, 0.72, 1) else math.max(0.72, UIKit.hudScale(viewport))
+		local room = math.max(1, viewport.X - 24)
+		rootScale.Scale = math.min(scale, room / 424)
+		root.Size = UDim2.fromOffset(math.min(524, room / rootScale.Scale), 80)
 	end)
 
+	-- Only the server can confirm the item was secured, stolen or dropped.
 	local token = 0
-	local pulses: { Tween } = {}
-	local pulseInfo = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-
-	local function hide()
-		token += 1
-		root.Visible = false
-		for _, tween in pulses do
-			tween:Cancel()
-		end
-		table.clear(pulses)
-	end
-
-	local function show(item: Types.LootItem)
-		hide()
-		local mine = token
-		local text = describe(item)
-		infoBorder.Color = Skin.mutation[item.mutation] or colors.text
-		root.Visible = true
-		plateScale.Scale = 1
-		plate.Rotation = -1
-		plate.Position = UDim2.new(0.5, 0, 0, -120)
-		UIKit.tween(plate, 0.35, { Position = UDim2.new(0.5, 0, 0, 48) })
-		table.insert(pulses, TweenService:Create(plateScale, pulseInfo, { Scale = 1.04 }))
-		table.insert(pulses, TweenService:Create(plate, pulseInfo, { Rotation = 1 }))
-		for _, tween in pulses do
-			tween:Play()
-		end
-		task.spawn(function()
-			while token == mine do
-				local character = player.Character
-				if character then
-					local distance = math.max(0, GameConfig.World.safeLineZ - character:GetPivot().Position.Z)
-					info.Text = `{text}  •  {math.ceil(distance)} studs to Safe Line`
-				end
-				task.wait(0.2)
-			end
-		end)
-	end
-
 	Remotes.event("CarryChanged").OnClientEvent:Connect(function(userId: number, item: Types.LootItem?)
 		if userId ~= player.UserId then
 			return
 		end
-		if item then
-			show(item)
-		else
-			hide()
+		token += 1
+		root.Visible = item ~= nil
+		if not item then
+			return
+		end
+		local mine = token
+		info.Text = describe(item)
+		info.TextColor3 = if item.mutation == "Normal"
+			then colors.bone
+			else UIKit.lighter(Skin.mutation[item.mutation] or colors.bone, 0.5)
+		distanceLabel.Text = "Cross the Safe Line"
+		while token == mine do
+			local character = player.Character
+			if character then
+				local distance = math.ceil(GameConfig.World.safeLineZ - character:GetPivot().Position.Z)
+				distanceLabel.Text = if distance > 0 then `{distance} studs to Safe Line` else "Cross the Safe Line"
+			end
+			task.wait(0.2)
 		end
 	end)
 end

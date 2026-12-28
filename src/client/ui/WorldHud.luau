@@ -49,13 +49,13 @@ function WorldHud.start()
 
 	local state: BossState? = nil
 	local wasActive = false
-	local touchLayout, modalOpen, baseScale = false, false, 1
+	local modalOpen, baseScale = false, 1
 
 	local function render()
 		local current = state
 		-- Phones have no room for this next to a modal or the escape banner.
 		local covered = modalOpen or Players.LocalPlayer:GetAttribute("Carrying") == true
-		if not current or (touchLayout and covered) then
+		if not current or covered then
 			root.Visible = false
 			return
 		end
@@ -86,11 +86,12 @@ function WorldHud.start()
 		render()
 	end)
 	UIKit.onLayout(function(touch, viewport)
-		touchLayout = touch
-		baseScale = if touch then 0.55 else UIKit.hudScale(viewport)
+		baseScale = if touch then math.min(0.55, (viewport.X - 160) / 360) else UIKit.hudScale(viewport)
 		scale.Scale = baseScale
 		root.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.new(1, 1)
-		root.Position = if touch then UDim2.new(1, -8, 0, 56) else UDim2.new(1, -20 * baseScale, 1, -16)
+		root.Position = if touch
+			then UDim2.new(1, -8, 0, if viewport.X < 540 then 112 else 60)
+			else UDim2.new(1, -20 * baseScale, 1, -16)
 		render()
 	end)
 	UIKit.onModalChanged(function(openId)

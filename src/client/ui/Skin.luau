@@ -192,6 +192,7 @@ Skin.mutation = {
 
 -- Every menu. Menus of one group are shown as tabs beside the window.
 Skin.menus = {
+	Guide = { title = "Field Guide", label = "Guide", icon = "bag", color = hex("#0FA99F") },
 	Shop = { title = "Fossil Shop", label = "Shop", icon = "shop", color = hex("#F0442E"), group = "shop" },
 	Tools = { title = "Dig Tools", label = "Tools", icon = "tools", color = hex("#FF8F1A"), group = "shop" },
 	Mounts = { title = "Mounts & Trails", label = "Mounts", icon = "mounts", color = hex("#17B890"), group = "shop" },
