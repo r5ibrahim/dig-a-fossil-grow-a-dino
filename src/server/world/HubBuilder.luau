@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local WorldLabel = require(ReplicatedStorage.Shared.WorldLabel)
 local BuildKit = require(script.Parent.BuildKit)
 local HubStandIns = require(script.Parent.HubStandIns)
 local MapPlacer = require(script.Parent.MapPlacer)
@@ -81,6 +82,7 @@ local function menuPrompt(hub: Instance, menu: string, action: string, title: st
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by the client's PromptView
 	prompt:SetAttribute("Menu", menu)
 	prompt.Parent = part
 end
@@ -127,21 +129,11 @@ local function buildFrames(hub: Instance, area: MapPlacer.Area)
 
 		local label = BuildKit.anchor(hub, frame.name .. "Label", Vector3.one, CFrame.new(pad + Vector3.new(0, 6, 0)))
 		local gui = Instance.new("BillboardGui")
+		gui.DistanceLowerLimit = 24 -- no bigger than this up close
 		gui.Size = UDim2.fromScale(9, 3)
 		gui.MaxDistance = 140
 		gui.LightInfluence = 0
-		local text = Instance.new("TextLabel")
-		text.BackgroundTransparency = 1
-		text.Size = UDim2.fromScale(1, 1)
-		text.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		text.Text = frame.title
-		text.TextColor3 = PAD_GREEN
-		text.TextScaled = true
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = rgb(35, 25, 45)
-		stroke.Thickness = 3
-		stroke.Parent = text
-		text.Parent = gui
+		WorldLabel.text(gui, 0, 1, frame.title, PAD_GREEN)
 		gui.Parent = label
 	end
 end

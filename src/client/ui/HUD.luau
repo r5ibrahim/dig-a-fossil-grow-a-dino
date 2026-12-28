@@ -1,284 +1,357 @@
 --!strict
--- Top bar (cash, strength, teleports) and the sidebar that opens every modal.
+-- Menu tiles, teleports, cash, strength and the next goal. What changes every second sits in its own ScreenGui, so the
+-- tiles are not redrawn with it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared:WaitForChild("Format"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local ClientState = require(script.Parent.Parent:WaitForChild("ClientState"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Widgets = require(script.Parent:WaitForChild("Widgets"))
 
 local HUD = {}
 
-local Theme = UIKit.Theme
-local colors = Theme.colors
+local colors = Skin.colors
 local CENTER = Vector2.new(0.5, 0.5)
 local MIDDLE = UDim2.fromScale(0.5, 0.5)
-local hex = Color3.fromHex
-local SIDEBAR = {
-	{ id = "Shop", icon = "🛒", color = hex("#3DDC5B") },
-	{ id = "Codes", icon = "🎁", color = hex("#FF5FA8") },
-	{ id = "Tools", icon = "⛏️", color = hex("#FFB52E") },
-	{ id = "Mounts", icon = "🐾", color = hex("#35E0D0") },
-	{ id = "Index", icon = "📖", color = hex("#2FA8FF") },
-	{ id = "Rebirth", icon = "🔄", color = hex("#A64DFF") },
-	{ id = "Incubator", icon = "🥚", color = hex("#FF8A3D") },
-	{ id = "Daily", icon = "📅", color = hex("#FF6B6B") },
-	{ id = "Settings", icon = "⚙️", color = hex("#9AA3B5") },
-}
 
-local function invisible(name: string, size: UDim2, order: number, parent: Instance): Frame
-	return UIKit.frame({
-		Name = name,
-		BackgroundTransparency = 1,
-		LayoutOrder = order,
-		Size = size,
-		Parent = parent,
-		corner = 0,
-	})
+type Goal = { icon: string, title: string, cost: number, menu: string }
+
+local function group(name: string, size: UDim2, parent: Instance): (Frame, UIScale)
+	local frame = UIKit.frame({ Name = name, BackgroundTransparency = 1, Size = size, Parent = parent, corner = 0 })
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	return frame, scale
 end
 
-local function icon(text: string, props: UIKit.Props): TextLabel
-	props.Name = "Icon"
-	props.Text = text
-	props.textStroke = 0
-	return UIKit.label(props)
+-- Tiles ----------------------------------------------------------------------
+local function buildTiles(screen: ScreenGui)
+	local bar, scale = group("Sidebar", UDim2.new(), screen)
+	local grid = Instance.new("UIGridLayout")
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = bar
+	for order, id in Skin.menuOrder do
+		local menu = Skin.menus[id]
+		-- The grid sizes the cell; the button inside stays free to scale.
+		local cell =
+			UIKit.frame({ Name = id, BackgroundTransparency = 1, LayoutOrder = order, Parent = bar, corner = 0 })
+		UIKit.tileButton(
+			{
+				Name = "Button",
+				AnchorPoint = CENTER,
+				BackgroundColor3 = menu.color,
+				Position = MIDDLE,
+				Size = UDim2.fromScale(1, 1),
+				Parent = cell,
+				corner = 18,
+			},
+			menu.icon,
+			menu.label,
+			function()
+				UIKit.toggleModal(id)
+			end
+		)
+		UIKit.alertBadge(id, cell)
+	end
+
+	UIKit.onLayout(function(touch, viewport)
+		-- Desktop: 2 columns beside the play area. Touch: 3 by 3 above the thumbstick.
+		grid.FillDirectionMaxCells = if touch then 3 else 2
+		grid.CellSize = if touch then UDim2.fromOffset(78, 78) else UDim2.fromOffset(100, 100)
+		grid.CellPadding = if touch then UDim2.fromOffset(12, 14) else UDim2.fromOffset(16, 20)
+		bar.Size = if touch then UDim2.fromOffset(258, 262) else UDim2.fromOffset(216, 580)
+		bar.AnchorPoint = if touch then Vector2.zero else Vector2.new(0, 0.5)
+		bar.Position = if touch then UDim2.fromOffset(10, 58) else UDim2.new(0, 22, 0.5, -46 * UIKit.hudScale(viewport))
+		scale.Scale = if touch then 0.64 else UIKit.hudScale(viewport)
+	end)
 end
 
--- Returns a setter that rolls the shown number towards the new value.
-local function counter(parent: Frame, glyph: string, color: Color3, format: (number) -> string, order: number)
-	local holder = invisible("Pill", UDim2.new(0, 276, 1, 0), order, parent)
+local function updateAlerts()
+	local egg = GameConfig.Eggs[ClientState.get("eggTier") or 1]
+	local rebirths = ClientState.get("rebirths") or 0
+	local cash: number = ClientState.get("cash") or 0
+	UIKit.alert("Daily", (ClientState.get("dailyLastDay") or 0) < workspace:GetServerTimeNow() // 86400)
+	UIKit.alert("Rebirth", cash >= GameConfig.rebirthCost(rebirths))
+	UIKit.alert(
+		"Incubator",
+		#(ClientState.get("stash") or {}) > 0 or (egg ~= nil and (ClientState.get("eggXp") or 0) >= egg.xpRequired)
+	)
+	local function affordable(defs: { any }, owned: string): boolean
+		for _, def in defs do
+			if not Widgets.owns(def, owned) and cash >= def.cost and rebirths >= (def.rebirths or 0) then
+				return true
+			end
+		end
+		return false
+	end
+	UIKit.alert("Tools", affordable(GameConfig.Tools, "ownedTools"))
+	UIKit.alert("Mounts", affordable(GameConfig.Mounts, "ownedMounts") or affordable(GameConfig.Trails, "ownedTrails"))
+end
+
+-- Teleports ------------------------------------------------------------------
+local function buildTeleports(screen: ScreenGui)
+	local bar, scale = group("Teleports", UDim2.fromOffset(900, 72), screen)
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	local function teleport(text: string, icon: string, color: Color3, destination: string, width: number): TextButton
+		return UIKit.button({
+			Name = destination,
+			AnchorPoint = CENTER,
+			BackgroundColor3 = color,
+			Size = UDim2.fromOffset(width, 64),
+			Text = text,
+			TextSize = 32,
+			Parent = bar,
+			corner = 20,
+			icon = icon,
+			iconSize = 66,
+			stroke = 5,
+		}, function()
+			UIKit.invoke("Teleport", destination)
+		end)
+	end
+	local base = teleport("Base", "base", colors.base, "Base", 172)
+	local dig = teleport("Dig Site", "digsite", colors.dig, "DigSite", 222)
+	UIKit.onLayout(function(touch, viewport)
+		-- On touch screens the counters sit between the two.
+		base.Position = UDim2.new(0.5, if touch then -362 else -120, 0.5, 0)
+		dig.Position = UDim2.new(0.5, if touch then 346 else 97, 0.5, 0)
+		scale.Scale = if touch then math.min(0.62, (viewport.X - 16) / 930) else UIKit.hudScale(viewport)
+		bar.Position = UDim2.new(0.5, 0, 0, if touch then 2 else 8)
+	end)
+end
+
+-- Counters -------------------------------------------------------------------
+type Counter = { pill: Frame, set: (number) -> (), detail: TextLabel }
+
+local function counter(parent: Frame, icon: string, color: Color3, format: (number) -> string): Counter
 	local pill = UIKit.frame({
-		AnchorPoint = CENTER,
-		Position = MIDDLE,
-		Size = UDim2.fromScale(1, 1),
-		Parent = holder,
-		corner = 36,
+		Name = icon,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.fromOffset(230, 60),
+		Parent = parent,
+		corner = 30,
 		stroke = 5,
 	})
-	icon(glyph, {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 14, 0.5, 0),
-		Size = UDim2.fromOffset(52, 52),
-		TextSize = 46,
+	UIKit.shade(pill, colors.panel, colors.panelInner)
+	UIKit.icon(icon, {
+		AnchorPoint = CENTER,
+		Position = UDim2.new(0, 26, 0.5, -2),
+		Rotation = -6,
+		Size = UDim2.fromOffset(88, 88),
 		Parent = pill,
 	})
 	local amount = UIKit.label({
 		Name = "Amount",
-		Position = UDim2.fromOffset(72, 6),
-		Size = UDim2.new(1, -92, 0, 38),
-		Text = format(0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 72, 0.5, -8),
+		Size = UDim2.new(1, -84, 0, 42),
 		TextColor3 = color,
-		TextSize = 36,
+		TextSize = 40,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = pill,
-		textStroke = 3,
+		textStroke = 4,
 	})
 	local detail = UIKit.label({
 		Name = "Detail",
-		Font = Theme.fonts.body,
-		Position = UDim2.fromOffset(72, 44),
-		Size = UDim2.new(1, -92, 0, 20),
+		Position = UDim2.new(0, 72, 1, -26),
+		Size = UDim2.new(1, -84, 0, 22),
 		TextColor3 = colors.textMuted,
-		TextSize = 16,
+		TextSize = 18,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = pill,
 	})
 	local bounce = Instance.new("UIScale")
 	bounce.Parent = pill
-	local shown = Instance.new("NumberValue")
-	shown.Changed:Connect(function(value: number)
-		amount.Text = format(value)
-	end)
-	local first = true
-	local function set(value: number)
-		if first then
-			first = false
-			shown.Value = value
-			amount.Text = format(value)
-			return
-		end
-		if value > shown.Value then
-			bounce.Scale = 1.08
-			UIKit.tween(bounce, 0.25, { Scale = 1 })
-		end
-		UIKit.tween(shown, 0.4, { Value = value }, Enum.EasingStyle.Quad)
-	end
-	return set, detail
+	local set = UIKit.counter(format, function(text)
+		amount.Text = text
+	end, bounce)
+	return { pill = pill, set = set, detail = detail }
 end
 
-local function topButton(parent: Frame, text: string, glyph: string, color: Color3, order: number, destination: string)
-	local holder = invisible(destination, UDim2.new(0, 190, 1, 0), order, parent)
-	local button = UIKit.button({
-		Name = "Button",
-		AnchorPoint = CENTER,
-		BackgroundColor3 = color,
-		Position = MIDDLE,
-		Size = UDim2.fromScale(1, 1),
-		Parent = holder,
-	}, function()
-		UIKit.invoke("Teleport", destination)
-	end)
-	icon(glyph, {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.46, 0),
-		Size = UDim2.fromOffset(42, 42),
-		TextSize = 36,
-		Parent = button,
-	})
-	UIKit.label({
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 54, 0.46, 0),
-		Size = UDim2.new(1, -62, 0, 36),
-		Text = text,
-		TextSize = 28,
-		Parent = button,
-		textStroke = 3,
-	})
-end
-
-local function buildTopBar(screen: ScreenGui)
-	local bar = UIKit.frame({
-		Name = "TopBar",
-		AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(980, 72),
-		Parent = screen,
-		corner = 0,
-	})
-	local list = Instance.new("UIListLayout")
-	list.FillDirection = Enum.FillDirection.Horizontal
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.Padding = UDim.new(0, 16)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = bar
-	local scale = Instance.new("UIScale")
-	scale.Parent = bar
-
-	topButton(bar, "BASE", "🏠", colors.base, 1, "Base")
-	local setCash, income = counter(bar, "💵", colors.cash, Format.cash, 2)
-	local setStrength, strengthDetail = counter(bar, "🏋️", colors.strength, function(value)
+local function buildCounters(screen: ScreenGui)
+	local bar, scale = group("Counters", UDim2.new(), screen)
+	local cash = counter(bar, "cash", colors.cash, Format.cash)
+	local strength = counter(bar, "strength", colors.strength, function(value)
 		return Format.number(math.floor(value))
-	end, 3)
-	topButton(bar, "DIG SITE", "⛏️", colors.dig, 4, "DigSite")
-	strengthDetail.Text = "Strength"
+	end)
+	strength.detail.Text = "Strength"
+	UIKit.setCashTarget(cash.pill)
 
 	local function updateIncome()
 		local total = 0
 		for _, record in ClientState.get("dinos") or {} do
 			total += GameConfig.dinoIncome(record)
 		end
-		total *= 1 + (ClientState.get("rebirths") or 0) * GameConfig.Rebirth.cashMultPer
-		income.Text = `+${Format.number(total)}/s`
+		cash.detail.Text = `+{Format.cash(total * Widgets.cashMultiplier())}/s`
 	end
-	ClientState.observe("cash", setCash)
-	ClientState.observe("strength", setStrength)
+	ClientState.observe("cash", cash.set)
+	ClientState.observe("strength", strength.set)
 	ClientState.observe("dinos", updateIncome)
 	ClientState.observe("rebirths", updateIncome)
 
 	UIKit.onLayout(function(touch, viewport)
-		scale.Scale = if touch then math.min(0.62, (viewport.X - 16) / 980) else UIKit.hudScale(viewport)
-		bar.Position = UDim2.new(0.5, 0, 0, if touch then 4 else 8)
+		if touch then -- a row between the teleports
+			bar.AnchorPoint = Vector2.new(0.5, 0)
+			bar.Position = UDim2.new(0.5, 0, 0, 2)
+			bar.Size = UDim2.fromOffset(492, 72)
+			cash.pill.Position = UDim2.new(0.5, -246, 0, 36)
+			strength.pill.Position = UDim2.new(0.5, 0, 0, 36)
+			cash.pill.Size, strength.pill.Size = UDim2.fromOffset(222, 60), UDim2.fromOffset(222, 60)
+			scale.Scale = math.min(0.62, (viewport.X - 16) / 930)
+		else -- stacked in the corner under the tiles
+			bar.AnchorPoint = Vector2.new(0, 1)
+			bar.Position = UDim2.new(0, 34, 1, -16)
+			bar.Size = UDim2.fromOffset(260, 150)
+			cash.pill.Position = UDim2.fromOffset(0, 36)
+			strength.pill.Position = UDim2.fromOffset(0, 114)
+			cash.pill.Size, strength.pill.Size = UDim2.fromOffset(260, 66), UDim2.fromOffset(260, 66)
+			scale.Scale = UIKit.hudScale(viewport)
+		end
 	end)
-	return bar
 end
 
-local function sidebarButton(def: { id: string, icon: string, color: Color3 }, order: number, parent: Frame): Frame
-	local cell = invisible(def.id, UDim2.fromScale(1, 1), order, parent)
+-- Next goal ------------------------------------------------------------------
+-- The cheapest step up that the player can buy next.
+local function nextGoal(): Goal?
+	local goals: { Goal } = {}
+	for _, def in GameConfig.Tools do
+		if not Widgets.owns(def, "ownedTools") then
+			table.insert(goals, { icon = "tools", title = def.name, cost = def.cost, menu = "Tools" })
+			break
+		end
+	end
+	local rebirths: number = ClientState.get("rebirths") or 0
+	table.insert(goals, {
+		icon = "rebirth",
+		title = `Rebirth {rebirths + 1}`,
+		cost = GameConfig.rebirthCost(rebirths),
+		menu = "Rebirth",
+	})
+	local slots: number = ClientState.get("penSlots") or GameConfig.Pen.startSlots
+	if slots < GameConfig.Pen.maxSlots and #(ClientState.get("dinos") or {}) >= slots then
+		table.insert(goals, { icon = "pen", title = "Pen Slot", cost = GameConfig.penSlotCost(slots), menu = "Index" })
+	end
+	table.sort(goals, function(a, b)
+		return a.cost < b.cost
+	end)
+	return goals[1]
+end
+
+local function buildGoal(parent: Frame)
+	local menu = "Tools"
 	local button = UIKit.button({
-		Name = "Button",
-		AnchorPoint = CENTER,
-		BackgroundColor3 = def.color,
-		Position = MIDDLE,
-		Size = UDim2.fromScale(1, 1),
-		Parent = cell,
+		Name = "Goal",
+		AnchorPoint = Vector2.new(1, 1),
+		BackgroundColor3 = colors.panelLight,
+		Position = UDim2.new(1, -20, 1, -126), -- above the meteor timer
+		Size = UDim2.fromOffset(330, 92),
+		Parent = parent,
+		corner = 20,
+		stroke = 5,
+		shine = true,
 	}, function()
-		UIKit.toggleModal(def.id)
+		UIKit.openModal(menu)
 	end)
-	icon(def.icon, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.05),
-		Size = UDim2.fromScale(0.9, 0.56),
-		TextSize = 46,
-		Parent = button,
-	})
-	UIKit.label({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.91),
-		Size = UDim2.new(1, -4, 0.3, 0),
-		Text = def.id,
-		TextSize = 18,
-		Parent = button,
-	})
-	return UIKit.frame({
-		Name = "Dot",
+	local face = button:FindFirstChild("Face") :: Frame
+	local picture = UIKit.icon("tools", {
 		AnchorPoint = CENTER,
-		BackgroundColor3 = colors.danger,
-		Position = UDim2.new(1, -6, 0, 6),
-		Size = UDim2.fromScale(0.26, 0.26),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		Visible = false,
-		ZIndex = 3,
-		Parent = cell,
-		corner = 13,
-		stroke = 3,
+		Position = UDim2.new(0, 36, 0.5, 0),
+		Rotation = -8,
+		Size = UDim2.fromOffset(98, 98),
+		Parent = face,
 	})
-end
-
-local function buildSidebar(screen: ScreenGui)
-	local bar = UIKit.frame({
-		Name = "Sidebar",
-		BackgroundTransparency = 1,
-		Parent = screen,
-		corner = 0,
+	local title = UIKit.label({
+		Position = UDim2.fromOffset(86, 6),
+		Size = UDim2.new(1, -98, 0, 32),
+		TextSize = 25,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = face,
+		textStroke = 3,
 	})
-	local grid = Instance.new("UIGridLayout")
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.FillDirectionMaxCells = 3
-	grid.Parent = bar
-	local scale = Instance.new("UIScale")
-	scale.Parent = bar
+	local _, setBar = Widgets.bar({
+		Position = UDim2.fromOffset(88, 42),
+		Size = UDim2.new(1, -104, 0, 30),
+		TextSize = 20,
+		Parent = face,
+	}, Color3.fromHex("#4FD61F"))
+	Widgets.tag(button, "NEXT GOAL", colors.magic, {
+		Position = UDim2.new(1, -62, 0, -2),
+		Rotation = 4,
+		Size = UDim2.fromOffset(116, 28),
+	})
+	local wasReady = false
 
-	local dots: { [string]: Frame } = {}
-	for order, def in SIDEBAR do
-		dots[def.id] = sidebarButton(def, order, bar)
+	local function render()
+		local goal = nextGoal()
+		button.Visible = goal ~= nil
+		if not goal then
+			return
+		end
+		local cash: number = ClientState.get("cash") or 0
+		local ready = cash >= goal.cost
+		menu = goal.menu
+		title.Text = goal.title
+		UIKit.setIcon(picture, goal.icon)
+		setBar(cash / goal.cost, if ready then "READY!" else `{Format.cash(cash)} / {Format.cash(goal.cost)}`)
+		if ready ~= wasReady then
+			wasReady = ready
+			button.BackgroundColor3 = if ready then colors.dig else colors.panelLight
+		end
 	end
-
-	local function updateDots()
-		local egg = GameConfig.Eggs[ClientState.get("eggTier") or 1]
-		local rebirths = ClientState.get("rebirths") or 0
-		dots.Daily.Visible = (ClientState.get("dailyLastDay") or 0) < os.time() // 86400
-		dots.Rebirth.Visible = (ClientState.get("cash") or 0) >= GameConfig.rebirthCost(rebirths)
-		dots.Incubator.Visible = #(ClientState.get("stash") or {}) > 0
-			or (egg ~= nil and (ClientState.get("eggXp") or 0) >= egg.xpRequired)
+	local queued = false
+	local function queue()
+		if not queued then
+			queued = true
+			task.delay(0.1, function()
+				queued = false
+				render()
+			end)
+		end
 	end
-	for _, key in { "dailyLastDay", "cash", "rebirths", "stash", "eggXp", "eggTier" } do
-		ClientState.observe(key, updateDots)
+	for _, key in { "cash", "ownedTools", "rebirths", "dinos", "penSlots" } do
+		ClientState.observe(key, queue)
 	end
-
-	UIKit.onLayout(function(touch, viewport)
-		-- Desktop: 2 columns beside the play area. Touch: 3x3 above the joystick.
-		grid.FillDirectionMaxCells = if touch then 3 else 2
-		grid.CellSize = if touch then UDim2.fromOffset(48, 48) else UDim2.fromOffset(92, 84)
-		grid.CellPadding = if touch then UDim2.fromOffset(6, 6) else UDim2.fromOffset(12, 12)
-		bar.Size = if touch then UDim2.fromOffset(156, 156) else UDim2.fromOffset(196, 468)
-		bar.AnchorPoint = if touch then Vector2.zero else Vector2.new(0, 0.5)
-		bar.Position = if touch then UDim2.fromOffset(8, 56) else UDim2.new(0, 16, 0.5, 0)
-		scale.Scale = if touch then 1 else UIKit.hudScale(viewport)
-	end)
-	return bar
 end
 
 function HUD.start()
 	local screen = UIKit.screen("HUD", 1)
-	buildTopBar(screen)
-	buildSidebar(screen)
+	local stats = UIKit.screen("HudStats", 2)
+	buildTeleports(screen)
+	buildTiles(screen)
+	buildCounters(stats)
 
-	-- Phones have no room for the HUD behind a modal.
+	local goalRoot, goalScale = group("GoalRoot", UDim2.new(), stats)
+	buildGoal(goalRoot)
+
+	for _, key in
+		{
+			"dailyLastDay",
+			"cash",
+			"rebirths",
+			"stash",
+			"eggXp",
+			"eggTier",
+			"ownedTools",
+			"ownedMounts",
+			"ownedTrails",
+		}
+	do
+		ClientState.observe(key, updateAlerts)
+	end
+
+	-- Phones have no room for the HUD behind a menu, nor for the goal card.
 	local touchLayout, modalOpen = false, false
 	local function updateVisible()
 		screen.Enabled = not (touchLayout and modalOpen)
+		stats.Enabled = screen.Enabled
+		goalRoot.Visible = not touchLayout
 	end
-	UIKit.onLayout(function(touch)
+	UIKit.onLayout(function(touch, viewport)
 		touchLayout = touch
+		goalScale.Scale = UIKit.hudScale(viewport)
+		goalRoot.Size = UDim2.fromScale(1 / goalScale.Scale, 1 / goalScale.Scale)
 		updateVisible()
 	end)
 	UIKit.onModalChanged(function(openId)

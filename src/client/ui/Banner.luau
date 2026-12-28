@@ -1,5 +1,6 @@
 --!strict
 -- Carry alert with a drop button, trapped notice, and queued popups for offline earnings and hatches.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -9,23 +10,25 @@ local Format = require(Shared:WaitForChild("Format"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Types = require(Shared:WaitForChild("Types"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Widgets = require(script.Parent:WaitForChild("Widgets"))
 
-type Line = { text: string, color: Color3?, size: number?, badge: Color3?, stroke: number? }
+type Line = { text: string, color: Color3?, size: number?, badge: Color3? }
 type Popup = {
 	title: string,
 	color: Color3,
-	titleColor: Color3?,
 	button: string,
+	party: boolean?, -- confetti
+	icon: string?, -- shown when there is no model
 	seconds: number?, -- closes by itself after this long
-	model: (() -> Model?)?,
+	model: ((library: any) -> Model?)?,
 	low: boolean?, -- sits at the bottom, clear of what is happening in the world
 	lines: { Line },
 }
 
 local Banner = {}
-local Theme = UIKit.Theme
-local colors = Theme.colors
+local colors = Skin.colors
 local player = Players.LocalPlayer
 local CENTER = Vector2.new(0.5, 0.5)
 local TOP = Vector2.new(0.5, 0)
@@ -63,35 +66,45 @@ local function buildCarry(screen: ScreenGui)
 	local plate = UIKit.frame({
 		Name = "Plate",
 		AnchorPoint = CENTER,
-		BackgroundColor3 = colors.danger,
-		Size = UDim2.fromOffset(760, 96),
+		Size = UDim2.fromOffset(740, 92),
 		Parent = root,
-		corner = 24,
+		corner = 30,
 		stroke = 6,
 	})
+	UIKit.shade(plate, Color3.fromHex("#FF6A4D"), Color3.fromHex("#D9142B"))
+	UIKit.gloss(plate, 30, 0.35)
+	for _, side in { 0, 1 } do
+		UIKit.icon("warning", {
+			AnchorPoint = CENTER,
+			Position = UDim2.new(side, 30 - 60 * side, 0.5, -4),
+			Rotation = -10 + 20 * side,
+			Size = UDim2.fromOffset(124, 124),
+			ZIndex = 2,
+			Parent = plate,
+		})
+	end
 	local plateScale = addScale(plate)
 	UIKit.label({
 		AnchorPoint = CENTER,
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -32, 0, 60),
+		FontFace = Skin.fonts.title,
+		Size = UDim2.new(1, -190, 0, 64),
 		Text = "RUN BACK TO BASE!",
-		TextSize = 48,
+		TextSize = 54,
 		Parent = plate,
-		textStroke = 4,
+		textStroke = 5,
 	})
 	local info = UIKit.label({
 		Name = "Info",
 		AnchorPoint = TOP,
-		BackgroundColor3 = colors.outline,
+		BackgroundColor3 = colors.panelInner,
 		BackgroundTransparency = 0,
-		Font = Theme.fonts.body,
-		Position = UDim2.new(0.5, 0, 0, 106),
-		Size = UDim2.fromOffset(660, 44),
-		TextSize = 24,
+		Position = UDim2.new(0.5, 0, 0, 104),
+		Size = UDim2.fromOffset(690, 46),
+		TextSize = 26,
 		Parent = root,
-		corner = 22,
+		corner = 23,
 		stroke = 5,
-		textStroke = 0,
 	})
 	local infoBorder = info:FindFirstChild("Border") :: UIStroke
 	local drop = UIKit.button({
@@ -99,8 +112,8 @@ local function buildCarry(screen: ScreenGui)
 		AnchorPoint = TOP,
 		BackgroundColor3 = colors.dig,
 		Position = UDim2.new(0.5, 0, 0, 162),
-		Text = "DROP",
-		TextSize = 34,
+		Text = "Drop",
+		TextSize = 36,
 		Parent = root,
 	}, function()
 		Remotes.event("DropCarry"):FireServer()
@@ -129,7 +142,7 @@ local function buildCarry(screen: ScreenGui)
 		hide()
 		local mine = token
 		local text = describe(item)
-		infoBorder.Color = Theme.mutation[item.mutation] or colors.text
+		infoBorder.Color = Skin.mutation[item.mutation] or colors.text
 		root.Visible = true
 		plateScale.Scale = 1
 		plate.Rotation = -1
@@ -169,8 +182,8 @@ local function buildTrapped(screen: ScreenGui)
 	local plate = UIKit.frame({
 		Name = "Trapped",
 		AnchorPoint = CENTER,
-		Position = UDim2.fromScale(0.5, 0.64),
-		Size = UDim2.fromOffset(420, 92),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(440, 92),
 		Visible = false,
 		Parent = screen,
 		corner = 20,
@@ -178,26 +191,29 @@ local function buildTrapped(screen: ScreenGui)
 		strokeColor = colors.danger,
 	})
 	local scale = addScale(plate)
-	local title = UIKit.label({
-		Position = UDim2.fromOffset(12, 8),
-		Size = UDim2.new(1, -24, 0, 42),
-		TextSize = 34,
+	UIKit.shade(plate, colors.panelLight, colors.panel)
+	local picture = UIKit.icon("beartrap", {
+		AnchorPoint = CENTER,
+		Position = UDim2.new(0, 28, 0.5, -4),
+		Rotation = -10,
+		Size = UDim2.fromOffset(128, 128),
+		ZIndex = 2,
 		Parent = plate,
-		textStroke = 3,
 	})
+	local title = Widgets.line(plate, 92, 8, 42, 34)
 	local track = UIKit.frame({
 		BackgroundColor3 = colors.xpTrack,
-		Position = UDim2.fromOffset(20, 58),
-		Size = UDim2.new(1, -40, 0, 20),
+		Position = UDim2.fromOffset(92, 56),
+		Size = UDim2.new(1, -112, 0, 22),
 		Parent = plate,
-		corner = 10,
+		corner = 11,
 		stroke = 3,
 	})
 	local fill = UIKit.frame({
 		BackgroundColor3 = colors.warning,
 		Size = UDim2.fromScale(1, 1),
 		Parent = track,
-		corner = 10,
+		corner = 11,
 		stroke = 0,
 	})
 	local baseScale = 1
@@ -210,7 +226,8 @@ local function buildTrapped(screen: ScreenGui)
 	Remotes.event("Trapped").OnClientEvent:Connect(function(seconds: number, kind: string)
 		token += 1
 		local mine = token
-		title.Text = if kind == "Tar" then "STUCK IN TAR!" else "CAUGHT IN A TRAP!"
+		title.Text = if kind == "Tar" then "Stuck in tar!" else "Caught in a trap!"
+		UIKit.setIcon(picture, if kind == "Tar" then "tartrap" else "beartrap")
 		plate.Visible = true
 		scale.Scale = baseScale * 0.6
 		UIKit.tween(scale, 0.25, { Scale = baseScale })
@@ -233,30 +250,7 @@ end
 local popupQueue: { Popup } = {}
 local popupOpen = false
 
-local function addViewport(parent: Frame, build: () -> Model?)
-	local ok, model = pcall(build)
-	if not ok or not model then
-		return
-	end
-	local view = Instance.new("ViewportFrame")
-	view.Name = "Portrait"
-	view.AnchorPoint = TOP
-	view.BackgroundTransparency = 1
-	view.Position = UDim2.new(0.5, 0, 0, 72)
-	view.Size = UDim2.fromOffset(300, 170)
-	view.Ambient = Color3.fromRGB(190, 190, 200)
-	view.LightColor = Color3.new(1, 1, 1)
-	local bounds, size = model:GetBoundingBox()
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 35
-	-- Models face -Z, so the camera sits in front of them and a little to the side.
-	local eye = bounds.Position + Vector3.new(0.7, 0.35, -1).Unit * (size.Magnitude * 1.5)
-	camera.CFrame = CFrame.lookAt(eye, bounds.Position)
-	camera.Parent = view
-	view.CurrentCamera = camera
-	model.Parent = view
-	view.Parent = parent
-end
+local ART = 190 -- height kept for the picture
 
 local function showNext()
 	if popupOpen then
@@ -267,36 +261,90 @@ local function showNext()
 		return
 	end
 	popupOpen = true
-	local top = if popup.model then 246 else 88
+	UIKit.holdPrompts("popup", true)
+	local pictured = popup.model ~= nil or popup.icon ~= nil
+	local top = if pictured then ART + 76 else 70
 	local height = top + 96
 	for _, line in popup.lines do
-		height += (line.size or 24) + 16
+		height += (line.size or 24) + 14
 	end
 	local card = UIKit.frame({
 		Name = "Popup",
 		Active = true,
 		AnchorPoint = if popup.low then Vector2.new(0.5, 1) else CENTER,
-		Position = if popup.low then UDim2.new(0.5, 0, 1, -24) else UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(460, height),
+		Position = if popup.low then UDim2.new(0.5, 0, 1, -30) else UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromOffset(480, height),
 		Parent = UIKit.screen("Popups", 15),
-		corner = 24,
-		stroke = 6,
-		strokeColor = popup.color,
+		corner = 28,
+		stroke = 7,
 	})
+	UIKit.shade(card, UIKit.lighter(popup.color, 0.12), UIKit.darker(popup.color, 0.55))
+	local light = UIKit.frame({
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.new(1, -12, 1, -12),
+		Parent = card,
+		corner = 0,
+	})
+	local rays = Widgets.rays(light, Color3.new(1, 1, 1), {
+		ImageTransparency = 0.7,
+		Position = UDim2.new(0.5, 0, 0, if pictured then 64 + ART / 2 else height / 2),
+		Size = UDim2.fromScale(1.9, 1.9),
+	})
+	if not GuiService.ReducedMotionEnabled then
+		-- Gone together with the card.
+		local info = TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1)
+		TweenService:Create(rays, info, { Rotation = 360 }):Play()
+	end
+	local ribbon = UIKit.frame({
+		Name = "Ribbon",
+		AnchorPoint = CENTER,
+		Position = UDim2.new(0.5, 0, 0, 14),
+		Size = UDim2.new(1, 44, 0, 76),
+		ZIndex = 3,
+		Parent = card,
+		corner = 22,
+		stroke = 6,
+	})
+	UIKit.shade(ribbon, UIKit.lighter(popup.color, 0.25), UIKit.darker(popup.color, 0.2))
+	UIKit.gloss(ribbon, 22, 0.35)
 	UIKit.label({
 		Name = "Title",
-		BackgroundColor3 = popup.color,
-		BackgroundTransparency = 0,
-		Size = UDim2.new(1, 0, 0, 64),
+		AnchorPoint = CENTER,
+		FontFace = Skin.fonts.title,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -32, 1, -14),
 		Text = popup.title,
-		TextColor3 = popup.titleColor,
-		TextSize = 36,
-		Parent = card,
-		corner = 20,
-		textStroke = if popup.titleColor == colors.textDark then 0 else 4,
+		TextSize = 50,
+		Parent = ribbon,
+		textStroke = 5,
 	})
+	local art: GuiObject? = nil
 	if popup.model then
-		addViewport(card, popup.model)
+		local build = popup.model
+		local preview = Widgets.preview({
+			AnchorPoint = CENTER,
+			Position = UDim2.new(0.5, 0, 0, 62 + ART / 2),
+			Size = UDim2.fromOffset(400, ART + 14),
+			ZIndex = 2,
+			Parent = card,
+		})
+		preview.show("popup", build)
+		art = preview.holder
+	elseif popup.icon then
+		art = UIKit.icon(popup.icon, {
+			AnchorPoint = CENTER,
+			Position = UDim2.new(0.5, 0, 0, 62 + ART / 2),
+			Size = UDim2.fromOffset(ART, ART),
+			ZIndex = 2,
+			Parent = card,
+		})
+	end
+	if art then
+		local grow = addScale(art)
+		grow.Scale = 0.2
+		task.delay(0.12, UIKit.tween, grow, 0.7, { Scale = 1 }, Enum.EasingStyle.Elastic)
 	end
 	local y = top
 	for _, line in popup.lines do
@@ -306,23 +354,29 @@ local function showNext()
 			BackgroundColor3 = line.badge or colors.panel,
 			BackgroundTransparency = if line.badge then 0 else 1,
 			Position = UDim2.new(0.5, 0, 0, y),
-			Size = UDim2.new(if line.badge then 0.5 else 0.92, 0, 0, size + 10),
+			Size = UDim2.new(if line.badge then 0.6 else 0.92, 0, 0, size + 10),
 			Text = line.text,
 			TextColor3 = line.color,
 			TextSize = size,
+			ZIndex = 2,
 			Parent = card,
-			corner = 10,
-			textStroke = line.stroke,
+			corner = 12,
+			stroke = if line.badge then 3.5 else 0,
+			textStroke = if size > 30 then 4 else 3,
 		})
-		y += size + 16
+		y += size + 14
 	end
 
 	local camera = workspace.CurrentCamera
-	local room = if camera then camera.ViewportSize.Y - 80 else 720
-	local fit = math.clamp(room * (if popup.low then 0.45 else 1) / height, 0.4, 1)
+	local room = if camera then camera.ViewportSize.Y - 130 else 720
+	local fit = math.clamp(room * (if popup.low then 0.45 else 1) / height, 0.4, 1.15)
 	local scale = addScale(card)
-	scale.Scale = fit * 0.5
-	UIKit.tween(scale, 0.3, { Scale = fit })
+	scale.Scale = fit * 0.3
+	UIKit.tween(scale, 0.35, { Scale = fit })
+	UIKit.sound("Fanfare")
+	if popup.party then
+		UIKit.confetti()
+	end
 
 	local closed = false
 	local function close()
@@ -330,21 +384,26 @@ local function showNext()
 			return
 		end
 		closed = true
-		UIKit.tween(scale, 0.15, { Scale = fit * 0.5 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(0.15, function()
+		UIKit.tween(scale, 0.16, { Scale = fit * 0.3 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.delay(0.16, function()
 			card:Destroy()
 			popupOpen = false
+			UIKit.holdPrompts("popup", false)
 			showNext()
 		end)
 	end
 	UIKit.button({
 		Name = "Ok",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -18),
-		Size = UDim2.fromOffset(240, 64),
+		AnchorPoint = CENTER,
+		Position = UDim2.new(0.5, 0, 1, -48),
+		Size = UDim2.fromOffset(260, 68),
 		Text = popup.button,
-		TextSize = 30,
+		TextSize = 36,
+		ZIndex = 3,
 		Parent = card,
+		corner = 20,
+		shine = true,
+		stroke = 5,
 	}, close)
 	if popup.seconds then
 		task.delay(popup.seconds, close)
@@ -356,15 +415,6 @@ local function queuePopup(popup: Popup)
 	showNext()
 end
 
-local function dinoModel(def: Types.DinoDef): Model?
-	local assets = Shared:FindFirstChild("assets")
-	local module = assets and assets:FindFirstChild("AssetLibrary")
-	if not module then
-		return nil
-	end
-	return (require :: any)(module).dino(def.archetype, def.color, def.accent, def.id)
-end
-
 -- Called by HatchScene when the dino is revealed. onStage: the dino is already standing in the world, so the card
 -- stays small and low.
 function Banner.showHatch(record: Types.DinoRecord, onStage: boolean)
@@ -372,9 +422,7 @@ function Banner.showHatch(record: Types.DinoRecord, onStage: boolean)
 	if not def then
 		return
 	end
-	local rarityColor = Theme.rarity[def.rarity] or colors.panelLight
-	local rarityText = Theme.rarityText[def.rarity] or colors.text
-	local lines: { Line } = { { text = def.name, size = 36, stroke = 3 } }
+	local lines: { Line } = { { text = def.name, size = 40 } }
 	local traits = {}
 	if record.size ~= "Normal" then
 		table.insert(traits, string.upper(record.size))
@@ -385,24 +433,26 @@ function Banner.showHatch(record: Types.DinoRecord, onStage: boolean)
 	if #traits > 0 then
 		table.insert(lines, {
 			text = table.concat(traits, " "),
-			badge = Theme.mutation[record.mutation],
-			color = Theme.mutationText[record.mutation] or colors.textDark,
-			stroke = 0,
+			badge = Skin.mutation[record.mutation],
 		})
 	end
-	table.insert(lines, { text = `${Format.number(GameConfig.dinoIncome(record))}/s`, color = colors.cash, size = 30 })
+	table.insert(lines, {
+		text = `+{Format.cash(GameConfig.dinoIncome(record) * Widgets.cashMultiplier())}/s`,
+		color = colors.cash,
+		size = 34,
+	})
 	queuePopup({
 		title = `{string.upper(def.rarity)}!`,
-		color = rarityColor,
-		titleColor = rarityText,
-		button = "AWESOME!",
+		color = Skin.rarity[def.rarity] or colors.panelLight,
+		button = "Awesome!",
 		seconds = 6,
 		low = onStage,
 		model = if onStage
 			then nil
-			else function()
-				return dinoModel(def)
+			else function(library)
+				return library.dino(def.archetype, def.color, def.accent, def.id)
 			end,
+		party = table.find(Skin.rarityOrder, def.rarity) :: number >= 3 or record.mutation ~= "Normal",
 		lines = lines,
 	})
 end
@@ -414,14 +464,16 @@ local function onOfflineEarnings(amount: number, seconds: number)
 	queuePopup({
 		title = "WELCOME BACK!",
 		color = colors.base,
-		titleColor = colors.text,
-		button = "NICE!",
+		button = "Nice!",
+		icon = "bag",
+		party = true,
 		lines = {
 			{ text = "Your dinos earned", size = 26 },
-			{ text = Format.cash(amount), color = colors.cash, size = 48, stroke = 4 },
-			{ text = `while you were away for {Format.time(seconds)}`, color = colors.textMuted, size = 20 },
+			{ text = Format.cash(amount), color = colors.cash, size = 56 },
+			{ text = `while you were away for {Format.time(seconds)}`, color = colors.textMuted, size = 22 },
 		},
 	})
+	UIKit.flyCoins()
 end
 
 function Banner.start()

@@ -57,7 +57,9 @@ Studio then uses the same saves as the live game, so test carefully after launch
 | `src/client/ui/` | HUD and menus |
 | `src/client/controllers/` | Input, sounds, animation and effects |
 | `assets/models/` | Blender exports (`.fbx` and `.glb`) |
+| `assets/ui/` | Icons, textures and sounds for the UI |
 | `docs/architecture.md` | How the systems fit together |
+| `docs/ui-redesign/` | UI style guide and research |
 
 ## Change balance and codes
 
@@ -129,11 +131,11 @@ On Windows, run the first one in Git Bash.
 
 ## Known limitations
 
-- Real saving has not been tested in play, because it needs a published place. The phone layout was checked on one simulated iPhone (main screen and carrying loot only), not on a real phone.
+- Real saving has not been tested in play, because it needs a published place. The layout was checked on simulated phones and a tablet, not on a real phone.
 - The Blender models have not been tested in the game.
 - Old R6 avatars do not get the digging, carrying or riding poses.
 - The map has around 7,900 parts, so test on a low-end phone. Low Graphics in Settings helps.
 - Many dinos walking at once use a lot of network traffic. Test with a full server.
-- Sounds are placeholders from Roblox's built-in files, and opening or closing a menu only plays the button click.
+- The UI icons and sounds in `assets/ui/` are not uploaded yet. Until then the game shows emoji icons and plays Roblox's built-in sounds.
 - There is no music, so the Music setting does nothing yet.
 - If a server crashes, its players may have to wait up to 10 minutes before their save unlocks.

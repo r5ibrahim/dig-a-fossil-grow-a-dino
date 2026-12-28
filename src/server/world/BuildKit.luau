@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AssetLibrary = require(ReplicatedStorage.Shared.assets.AssetLibrary)
+local WorldLabel = require(ReplicatedStorage.Shared.WorldLabel)
 
 export type PartOptions = {
 	material: Enum.Material?,
@@ -14,7 +15,6 @@ export type Line = { text: string, color: Color3, height: number } -- height is 
 
 local BuildKit = {}
 
-local OUTLINE = Color3.fromRGB(35, 25, 45)
 local PIXELS_PER_STUD = 25
 local PAINT = 0.6 -- thickness of flat ground paint; most of it is buried
 local FLOOR_DEPTH = 4
@@ -114,20 +114,10 @@ function BuildKit.text(board: BasePart, face: Enum.NormalId, lines: { Line })
 	gui.LightInfluence = 0
 	local y = 0
 	for index, line in lines do
-		local label = Instance.new("TextLabel")
+		local label = WorldLabel.text(gui, y, line.height, line.text, line.color)
 		label.Name = "Line" .. index
-		label.BackgroundTransparency = 1
 		label.Position = UDim2.fromScale(0.04, y)
 		label.Size = UDim2.fromScale(0.92, line.height)
-		label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		label.Text = line.text
-		label.TextColor3 = line.color
-		label.TextScaled = true
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = OUTLINE
-		stroke.Thickness = 5
-		stroke.Parent = label
-		label.Parent = gui
 		y += line.height
 	end
 	gui.Parent = board

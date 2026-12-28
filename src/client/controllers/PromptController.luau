@@ -136,6 +136,7 @@ local function refreshPrompt(spec: PromptSpec)
 	prompt.HoldDuration = 0
 	prompt.ClickablePrompt = true -- on touch the prompt itself is the button
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by PromptView
 	prompt.Triggered:Connect(spec.onTriggered)
 	spec.prompt = prompt
 	applyText(spec)
@@ -160,19 +161,37 @@ end
 
 local function createDailyHint(): () -> ()
 	local screen = UIKit.screen("DailyHint", 0)
+	local holder = UIKit.frame({
+		Name = "Holder",
+		AnchorPoint = Vector2.new(1, 0.5),
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(212, 60),
+		Parent = screen,
+		corner = 0,
+	})
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
 	local button = UIKit.button({
 		Name = "DailyReady",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Size = UDim2.fromOffset(150, 48),
-		Text = "Daily reward!",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		Text = "Free reward!",
+		TextSize = 26,
 		Visible = false,
-		Parent = screen,
+		Parent = holder,
+		corner = 20,
+		icon = "gift",
+		iconSize = 62,
+		shine = true,
+		stroke = 5,
 	}, function()
 		UIKit.toggleModal("Daily")
 	end)
-	UIKit.onLayout(function(touch)
-		-- Touch: left of the action button and below the boss bar.
-		button.Position = if touch then UDim2.new(1, -112, 0, 136) else UDim2.new(1, -14, 0.36, 0)
+	UIKit.onLayout(function(touch, viewport)
+		scale.Scale = if touch then 0.66 else UIKit.hudScale(viewport)
+		-- Touch: below the boss bar and left of the dig button.
+		holder.Position = if touch then UDim2.new(1, -114, 0, 140) else UDim2.new(1, -22, 0.4, 0)
 	end)
 	local pulse = TweenService:Create(
 		button,

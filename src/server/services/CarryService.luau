@@ -243,6 +243,7 @@ local function placeDrop(item: LootItem, position: Vector3, protectedUserId: num
 	prompt.HoldDuration = 0.25
 	prompt.MaxActivationDistance = PICKUP_RANGE
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by the client's PromptView
 	prompt.Parent = model.PrimaryPart
 	prompt.Triggered:Connect(function(player: Player)
 		tryPickUp(player, item.uid)

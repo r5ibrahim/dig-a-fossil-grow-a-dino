@@ -109,12 +109,12 @@ local function newPopupSlot(): PopupSlot
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	label.TextSize = 32
+	label.TextSize = 38
 	label.Parent = gui
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Color = Color3.fromRGB(35, 25, 45)
+	stroke.Thickness = 4
+	stroke.Color = Color3.fromHex("#24130D")
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = label
 

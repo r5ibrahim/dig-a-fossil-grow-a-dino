@@ -9,22 +9,32 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ClientState = require(script.Parent.Parent:WaitForChild("ClientState"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Widgets = require(script.Parent:WaitForChild("Widgets"))
 
 export type TrapKind = "Bear" | "Tar"
-type Slot = { scale: UIScale, border: UIStroke, icon: TextLabel, label: TextLabel, badge: TextLabel, overlay: Frame }
+type Slot = {
+	scale: UIScale,
+	button: TextButton,
+	border: UIStroke,
+	icon: ImageLabel,
+	label: TextLabel,
+	badge: TextLabel,
+	overlay: Frame,
+}
 
 local Hotbar = {}
 
-local colors = UIKit.Theme.colors
+local colors = Skin.colors
 local player = Players.LocalPlayer
 local CENTER = Vector2.new(0.5, 0.5)
 local MIDDLE = UDim2.fromScale(0.5, 0.5)
 local TRAP_SLOT = 3
 local SLOTS = {
-	{ name = "Tool", icon = "⛏️", key = Enum.KeyCode.One, pad = Enum.KeyCode.DPadLeft, padText = "◀" },
-	{ name = "Bone Club", icon = "🦴", key = Enum.KeyCode.Two, pad = Enum.KeyCode.DPadUp, padText = "▲" },
-	{ name = "Trap", icon = "🐻", key = Enum.KeyCode.Three, pad = Enum.KeyCode.DPadRight, padText = "▶" },
+	{ name = "Tool", icon = "tools", key = Enum.KeyCode.One, pad = Enum.KeyCode.DPadLeft, padText = "◀" },
+	{ name = "Bone Club", icon = "club", key = Enum.KeyCode.Two, pad = Enum.KeyCode.DPadUp, padText = "▲" },
+	{ name = "Trap", icon = "beartrap", key = Enum.KeyCode.Three, pad = Enum.KeyCode.DPadRight, padText = "▶" },
 }
 local trapKind: TrapKind = "Bear"
 local slots: { Slot } = {}
@@ -62,27 +72,24 @@ local function buildSlot(index: number, parent: Frame): Slot
 	})
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local button = UIKit.button({
-		Name = "Button",
-		AnchorPoint = CENTER,
-		BackgroundColor3 = colors.panelLight,
-		Position = MIDDLE,
-		Size = UDim2.fromScale(1, 1),
-		Parent = holder,
-		stroke = 5,
-	}, function()
-		useSlot(index)
-	end)
-	local icon = UIKit.label({
-		Name = "Icon",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.12),
-		Size = UDim2.fromScale(0.8, 0.54),
-		Text = def.icon,
-		TextSize = 56,
-		Parent = button,
-		textStroke = 0,
-	})
+	local button, icon, label = UIKit.tileButton(
+		{
+			Name = "Button",
+			AnchorPoint = CENTER,
+			BackgroundColor3 = colors.panelLight,
+			Position = MIDDLE,
+			Size = UDim2.fromScale(1, 1),
+			TextSize = 19,
+			Parent = holder,
+			corner = 20,
+			stroke = 5,
+		},
+		def.icon,
+		def.name,
+		function()
+			useSlot(index)
+		end
+	)
 	local overlay = UIKit.frame({
 		Name = "Cooldown",
 		AnchorPoint = Vector2.new(0, 1),
@@ -93,33 +100,32 @@ local function buildSlot(index: number, parent: Frame): Slot
 		Visible = false,
 		ZIndex = 2,
 		Parent = button,
-		corner = 16,
+		corner = 20,
 		stroke = 0,
-	})
-	local label = UIKit.label({
-		Name = "Label",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.89),
-		Size = UDim2.new(1, -8, 0.22, 0),
-		Text = def.name,
-		TextSize = 16,
-		ZIndex = 3,
-		Parent = button,
 	})
 	local badge = UIKit.label({
 		Name = "Key",
-		BackgroundColor3 = colors.outline,
+		BackgroundColor3 = colors.bone,
 		BackgroundTransparency = 0,
-		Position = UDim2.fromOffset(6, 6),
-		Size = UDim2.fromOffset(26, 26),
-		TextSize = 16,
-		ZIndex = 3,
+		Position = UDim2.fromOffset(-7, -7),
+		Size = UDim2.fromOffset(32, 32),
+		TextColor3 = colors.textDark,
+		TextSize = 22,
+		ZIndex = 4,
 		Parent = button,
-		corner = 8,
-		textStroke = 0,
+		corner = 10,
+		stroke = 3.5,
 	})
 	local border = button:FindFirstChild("Border") :: UIStroke
-	return { scale = scale, border = border, icon = icon, label = label, badge = badge, overlay = overlay }
+	return {
+		scale = scale,
+		button = button,
+		border = border,
+		icon = icon,
+		label = label,
+		badge = badge,
+		overlay = overlay,
+	}
 end
 
 local function showCooldown(index: number, seconds: number)
@@ -138,9 +144,10 @@ local function updateSelection()
 	local equipped = player:GetAttribute("EquippedSlot")
 	for index, slot in slots do
 		local selected = index == equipped
-		slot.border.Color = if selected then colors.warning else colors.outline
-		slot.border.Thickness = if selected then 7 else 5
-		UIKit.tween(slot.scale, 0.15, { Scale = if selected then 1.08 else 1 })
+		slot.border.Color = if selected then colors.bone else colors.outline
+		slot.border.Thickness = if selected then 6 else 5
+		slot.button.BackgroundColor3 = if selected then colors.dig else colors.panelLight
+		UIKit.tween(slot.scale, 0.2, { Scale = if selected then 1.12 else 1 })
 	end
 end
 
@@ -190,7 +197,7 @@ function Hotbar.start()
 		Name = "Root",
 		AnchorPoint = Vector2.new(0.5, 1),
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(340, 104),
+		Size = UDim2.fromOffset(348, 104),
 		Parent = screen,
 		corner = 0,
 	})
@@ -205,39 +212,55 @@ function Hotbar.start()
 	})
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
-	list.Padding = UDim.new(0, 14)
+	list.Padding = UDim.new(0, 18)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = row
 	for index in SLOTS do
 		slots[index] = buildSlot(index, row)
 	end
 
-	local toggle: TextButton
+	local toggleIcon: ImageLabel
 	local function updateTrap()
 		local bear = trapKind == "Bear"
-		slots[TRAP_SLOT].icon.Text = if bear then "🐻" else "🛢️"
+		UIKit.setIcon(slots[TRAP_SLOT].icon, if bear then "beartrap" else "tartrap")
+		UIKit.setIcon(toggleIcon, if bear then "tartrap" else "beartrap")
 		slots[TRAP_SLOT].label.Text = if bear then "Bear Trap" else "Tar Trap"
-		toggle.Text = if bear then "Use Tar" else "Use Bear"
-		toggle.BackgroundColor3 = if bear then colors.slotEmpty else colors.dig
 	end
-	toggle = UIKit.button({
-		Name = "TrapToggle",
-		AnchorPoint = CENTER,
-		Position = UDim2.new(1, 66, 0.5, 0),
-		Size = UDim2.fromOffset(96, 76),
-		Text = "Use Tar",
-		TextSize = 20,
-		TextWrapped = true,
-		Parent = root,
-	}, function()
-		trapKind = if trapKind == "Bear" then "Tar" else "Bear"
-		updateTrap()
-	end)
+	local _toggle, picture = UIKit.tileButton(
+		{
+			Name = "TrapToggle",
+			AnchorPoint = CENTER,
+			BackgroundColor3 = colors.magic,
+			Position = UDim2.new(1, 56, 0.5, 10),
+			Size = UDim2.fromOffset(78, 78),
+			TextSize = 18,
+			Parent = root,
+			corner = 18,
+		},
+		"tartrap",
+		"Switch",
+		function()
+			trapKind = if trapKind == "Bear" then "Tar" else "Bear"
+			updateTrap()
+		end
+	)
+	toggleIcon = picture
 	updateTrap()
 
+	-- The first slot shows the real tool.
+	local toolSlot = slots[1]
+	toolSlot.icon.Visible = false
+	local toolView = Widgets.preview({
+		Position = UDim2.fromScale(0.02, -0.1),
+		Size = UDim2.fromScale(0.96, 0.94),
+		Parent = toolSlot.icon.Parent,
+	})
 	ClientState.observe("equippedTool", function(id)
-		local tool = GameConfig.tool(id)
-		slots[1].label.Text = if tool then tool.name else "Tool"
+		local tool = GameConfig.tool(id) or GameConfig.Tools[1]
+		toolSlot.label.Text = tool.name
+		toolView.show(tool.id, function(library)
+			return library.tool(tool.id)
+		end)
 	end)
 	player:GetAttributeChangedSignal("EquippedSlot"):Connect(updateSelection)
 	updateSelection()

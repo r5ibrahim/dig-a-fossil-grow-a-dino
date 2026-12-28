@@ -12,6 +12,7 @@ local RarityLook = require(Shared.RarityLook)
 local Reach = require(Shared.Reach)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
+local WorldLabel = require(Shared.WorldLabel)
 local DataService = require(script.Parent.DataService)
 local DiggingService = require(script.Parent.DiggingService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -76,38 +77,9 @@ local function currentState(): { active: boolean, hp: number, maxHp: number, end
 end
 
 -- HP bar ----------------------------------------------------------------------
-local function makeLabel(parent: Instance, y: number, height: number, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Position = UDim2.fromScale(0, y)
-	label.Size = UDim2.fromScale(1, height)
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = color
-	label.ZIndex = 3
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2.5
-	stroke.Color = Color3.fromRGB(40, 15, 45)
-	stroke.Parent = label
-	label.Parent = parent
-	return label
-end
-
-local function makeBar(parent: Instance, y: number, height: number, color: Color3): Frame
-	local bar = Instance.new("Frame")
-	bar.Position = UDim2.fromScale(0, y)
-	bar.Size = UDim2.fromScale(1, height)
-	bar.BackgroundColor3 = color
-	bar.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.35, 0)
-	corner.Parent = bar
-	bar.Parent = parent
-	return bar
-end
-
 local function createBillboard(model: Model, adornee: BasePart, topY: number): (Frame, TextLabel, TextLabel)
 	local gui = Instance.new("BillboardGui")
+	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "BossBar"
 	gui.Adornee = adornee
 	gui.Size = UDim2.fromScale(30, 9)
@@ -115,12 +87,11 @@ local function createBillboard(model: Model, adornee: BasePart, topY: number): (
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 500
-	makeLabel(gui, 0, 0.4, Color3.fromRGB(255, 130, 205)).Text = "METEOR FOSSIL"
-	local back = makeBar(gui, 0.42, 0.32, Color3.fromRGB(45, 25, 55))
-	local fill = makeBar(back, 0, 1, Color3.fromRGB(255, 70, 120))
-	fill.ZIndex = 2
-	local hpLabel = makeLabel(back, 0.1, 0.8, Color3.new(1, 1, 1))
-	local timeLabel = makeLabel(gui, 0.77, 0.23, Color3.fromRGB(255, 230, 150))
+	WorldLabel.text(gui, 0, 0.4, "Meteor Fossil", WorldLabel.colors.strength)
+	local back, fill = WorldLabel.bar(gui, "Bar", 0.42, 0.32, WorldLabel.colors.danger)
+	local hpLabel = WorldLabel.text(back, 0.1, 0.8, "", WorldLabel.colors.text)
+	hpLabel.ZIndex = 2
+	local timeLabel = WorldLabel.text(gui, 0.78, 0.22, "", WorldLabel.colors.gold)
 	gui.Parent = model
 	return fill, hpLabel, timeLabel
 end

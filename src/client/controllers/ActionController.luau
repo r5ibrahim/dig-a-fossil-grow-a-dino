@@ -26,7 +26,11 @@ local SEARCH_INTERVAL = 1 / 8
 local COOLDOWN_PAD = 0.02 -- keeps repeats from landing just inside the server's cooldown
 local IDLE_RETRY = 0.1
 local TRAP_DEBOUNCE = 0.5
-local SLOT_LABELS = { "DIG", "BONK", "TRAP" }
+local SLOTS = {
+	{ text = "Dig", icon = "tools", color = Color3.fromHex("#FF9F1C") },
+	{ text = "Bonk", icon = "club", color = Color3.fromHex("#FF3347") },
+	{ text = "Trap", icon = "beartrap", color = Color3.fromHex("#A64BFF") },
+}
 local FRONT_DOT = 0.25 -- how much towards a meteor the player must face for it to count as in front
 
 local target: Model? = nil
@@ -222,13 +226,15 @@ local function createTouchButton(): TextButton
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = 5
 	screen.Parent = playerGui
-	local button = UIKit.button({
+	local button, picture, label = UIKit.tileButton({
 		Name = "PrimaryAction",
 		AnchorPoint = Vector2.new(1, 1),
-		Text = SLOT_LABELS[1],
+		TextSize = 34,
 		Visible = false,
 		Parent = screen,
-	}, function() end)
+		corner = 30,
+		stroke = 5,
+	}, SLOTS[1].icon, SLOTS[1].text, function() end)
 
 	-- Sits directly above the default jump button, which has a small and a large layout.
 	local function layout()
@@ -243,10 +249,14 @@ local function createTouchButton(): TextButton
 		end
 	end
 	local function refresh()
-		local slot = currentSlot()
+		local slot = SLOTS[currentSlot()]
 		local wasVisible = button.Visible
-		button.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch and SLOT_LABELS[slot] ~= nil
-		button.Text = SLOT_LABELS[slot] or ""
+		button.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch and slot ~= nil
+		if slot then
+			label.Text = slot.text
+			UIKit.setIcon(picture, slot.icon)
+			button.BackgroundColor3 = slot.color
+		end
 		if wasVisible and not button.Visible then
 			endHold() -- a hidden button never reports its release
 		end

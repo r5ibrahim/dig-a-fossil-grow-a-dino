@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AssetLibrary = require(ReplicatedStorage.Shared.assets.AssetLibrary)
+local WorldLabel = require(ReplicatedStorage.Shared.WorldLabel)
 local MeteorSpots = require(script.Parent.MeteorSpots)
 
 local MeteorFactory = {}
@@ -43,6 +44,7 @@ end
 local function buildLabel(model: Model, text: string, color: Color3, top: number): Frame
 	local primary = model.PrimaryPart
 	local gui = Instance.new("BillboardGui")
+	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "HealthBar"
 	gui.Size = UDim2.fromScale(10, 2.4)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, top + LABEL_LIFT - (if primary then primary.Position.Y else 0), 0)
@@ -52,38 +54,8 @@ local function buildLabel(model: Model, text: string, color: Color3, top: number
 		gui.Adornee = primary
 	end
 
-	local label = Instance.new("TextLabel")
-	label.Name = "NodeName"
-	label.Size = UDim2.fromScale(1, 0.55)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.Text = text
-	label.TextColor3 = color
-	label.TextScaled = true
-	label.Parent = gui
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Parent = label
-
-	local back = Instance.new("Frame")
-	back.Name = "Bar"
-	back.AnchorPoint = Vector2.new(0.5, 1)
-	back.Position = UDim2.fromScale(0.5, 1)
-	back.Size = UDim2.fromScale(0.8, 0.32)
-	back.BackgroundColor3 = Color3.fromRGB(35, 30, 40)
-	back.BorderSizePixel = 0
-	back.Parent = gui
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(95, 220, 95)
-	fill.BorderSizePixel = 0
-	fill.Parent = back
-	for _, frame in { back, fill } do
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = frame
-	end
+	WorldLabel.text(gui, 0, 0.56, text, color).Name = "NodeName"
+	local _, fill = WorldLabel.bar(gui, "Bar", 0.62, 0.34, WorldLabel.colors.health)
 	gui.Parent = model
 	return fill
 end

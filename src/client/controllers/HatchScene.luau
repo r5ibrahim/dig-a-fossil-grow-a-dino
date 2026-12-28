@@ -81,6 +81,7 @@ local function finish()
 		return
 	end
 	active = nil
+	UIKit.holdPrompts("hatch", false)
 	pcall(RunService.UnbindFromRenderStep, RunService, BIND)
 	for _, connection in scene.connections do
 		connection:Disconnect()
@@ -291,6 +292,7 @@ local function play(record: Types.DinoRecord)
 		return
 	end
 	active = scene
+	UIKit.holdPrompts("hatch", true)
 	watch(scene)
 	UIKit.closeAll() -- the incubator window would cover the egg
 	EggAnimator.setSceneHides(true)
