@@ -53,35 +53,46 @@ function DailyModal.claim()
 	claiming = false
 end
 
-type DayCard = { root: Frame, border: UIStroke, check: ImageLabel, veil: Frame, tag: TextLabel, scale: UIScale }
+type DayCard = {
+	root: Frame,
+	border: UIStroke,
+	check: ImageLabel,
+	veil: Frame,
+	heading: TextLabel,
+	art: ImageLabel,
+	scale: UIScale,
+}
 
 local function buildDay(board: Frame, day: number, cash: number): DayCard
 	local big = day == LAST
 	local root = Widgets.tile({ Name = `Day{day}`, AnchorPoint = CENTER, Parent = board }, Skin.rarity[COLORS[day]])
-	UIKit.label({
-		Position = UDim2.fromOffset(6, 5),
-		Size = UDim2.new(1, -12, if big then 0.13 else 0.2, 0),
-		Text = `Day {day}`,
-		TextSize = if big then 40 else 28,
+	-- A stamp belongs inside its card, even when a phone fits only two columns.
+	local heading = UIKit.label({
+		Name = "Day",
+		BackgroundColor3 = colors.bone,
+		BackgroundTransparency = 0,
+		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.new(1, -12, 0, if big then 38 else 24),
+		TextColor3 = colors.textDark,
+		TextSize = if big then 30 else 20,
 		Parent = root,
-		textStroke = 3,
+		corner = 10,
 	})
-	UIKit.icon(ICONS[day], {
-		AnchorPoint = CENTER,
-		Position = UDim2.fromScale(0.5, if big then 0.46 else 0.5),
-		Size = UDim2.fromScale(if big then 1.08 else 0.8, if big then 0.62 else 0.66),
+	local art = UIKit.icon(ICONS[day], {
+		Position = UDim2.fromOffset(0, if big then 44 else 30),
+		Size = UDim2.new(1, 0, 1, if big then -95 else -65),
 		Parent = root,
 	})
 	UIKit.label({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -5),
-		Size = UDim2.new(1, -12, if big then 0.17 else 0.26, 0),
+		Position = UDim2.new(0.5, 0, 1, -4),
+		Size = UDim2.new(1, -12, 0, if big then 46 else 30),
 		Text = Format.cash(cash),
-		TextColor3 = colors.cash,
-		TextSize = if big then 54 else 36,
+		TextColor3 = colors.bone,
+		TextSize = if big then 42 else 28,
 		ZIndex = 2,
 		Parent = root,
-		textStroke = 4,
+		textStroke = 3,
 	})
 	local veil = UIKit.frame({
 		Name = "Claimed",
@@ -103,7 +114,6 @@ local function buildDay(board: Frame, day: number, cash: number): DayCard
 		Parent = root,
 		Visible = false,
 	})
-	local tag = Widgets.tag(root, "TODAY", colors.danger, { Position = UDim2.new(1, -36, 0, 4), Visible = false })
 	local tap = Instance.new("TextButton")
 	tap.Name = "Tap"
 	tap.BackgroundTransparency = 1
@@ -127,7 +137,8 @@ local function buildDay(board: Frame, day: number, cash: number): DayCard
 		border = root:FindFirstChild("Border") :: UIStroke,
 		check = check,
 		veil = veil,
-		tag = tag,
+		heading = heading,
+		art = art,
 		scale = scale,
 	}
 end
@@ -135,62 +146,75 @@ end
 function DailyModal.start()
 	local _, content = UIKit.modal("Daily", "Daily Rewards")
 	Widgets.list(content)
-	-- Three columns of two, and the last day as tall as both rows.
+	-- Keep the action above the calendar so short screens can scroll the rewards.
 	local board =
 		UIKit.frame({ Name = "Days", BackgroundTransparency = 1, LayoutOrder = 1, Parent = content, corner = 0 })
 	local cards: { DayCard } = {}
 	for day, reward in GameConfig.Daily do
 		cards[day] = buildDay(board, day, reward.cash)
 	end
-	local bar = Widgets.panel({ LayoutOrder = 2, Parent = content }, colors.panelLight)
-	UIKit.icon("clock", {
+	local bar = Widgets.panel({ LayoutOrder = 0, Parent = content }, colors.panel)
+	local clock = UIKit.icon("clock", {
 		AnchorPoint = CENTER,
-		Position = UDim2.new(0, 44, 0.5, 0),
-		Size = UDim2.fromScale(1.15, 1.15),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Position = UDim2.new(0, 40, 0.5, 0),
+		Size = UDim2.fromOffset(68, 68),
 		Parent = bar,
 	})
 	local status = UIKit.label({
-		Position = UDim2.fromOffset(94, 6),
-		Size = UDim2.new(0.55, -100, 0.5, -4),
-		TextSize = 28,
+		TextSize = 29,
+		TextColor3 = colors.warning,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = bar,
 		textStroke = 3,
 	})
 	local streak = Widgets.details({
-		Position = UDim2.fromScale(0, 0.5) + UDim2.fromOffset(94, 0),
-		Size = UDim2.new(0.55, -100, 0.5, -6),
-		TextColor3 = colors.textMuted,
+		TextColor3 = colors.bone,
 		TextSize = 20,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = bar,
 	})
+	local action = UIKit.frame({ BackgroundTransparency = 1, Parent = bar, corner = 0 })
 	local setClaim = Widgets.actionButton({
-		Position = UDim2.fromScale(0.775, 0.5),
-		Size = UDim2.new(0.45, -24, 1, -18),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
 		TextSize = 34,
-		Parent = bar,
+		Parent = action,
 		shine = true,
 	}, DailyModal.claim)
 
 	UIKit.onLayout(function()
-		local barHeight = if UIKit.isSmall() then 62 else 86
-		-- The claim button stays in view on every screen.
-		local rowHeight = math.clamp((UIKit.contentHeight() - barHeight - 2 * GAP) // 2, 78, 196)
-		board.Size = UDim2.new(1, 0, 0, 2 * rowHeight + GAP)
+		local width = UIKit.contentWidth()
+		local narrow = width < 390
+		local barHeight = if narrow then 134 elseif UIKit.isSmall() then 74 else 94
 		bar.Size = UDim2.new(1, 0, 0, barHeight)
+		clock.Visible = width >= 520
+		local inset = if clock.Visible then 80 else 12
+		local textWidth = if narrow then 1 else 0.55
+		local half = if narrow then 30 else barHeight / 2
+		status.Position = UDim2.fromOffset(inset, 5)
+		status.Size = UDim2.new(textWidth, -inset - 10, 0, half - 4)
+		streak.Position = UDim2.fromOffset(inset, half)
+		streak.Size = UDim2.new(textWidth, -inset - 10, 0, half - 4)
+		action.Position = if narrow then UDim2.fromOffset(12, 66) else UDim2.new(0.55, 0, 0, 10)
+		action.Size = if narrow then UDim2.new(1, -24, 0, 56) else UDim2.new(0.45, -12, 1, -20)
+
+		local columns = if narrow then 2 else 4
+		local rows = if narrow then 4 else 2
+		local room = UIKit.contentHeight() - barHeight - rows * GAP
+		local rowHeight = math.clamp(room // rows, if narrow then 124 else 66, 210)
+		board.Size = UDim2.new(1, 0, 0, rows * rowHeight + (rows - 1) * GAP)
 		for day, card in cards do
-			local column = if day == LAST then 3 else (day - 1) % 3
-			local row = (day - 1) // 3
-			local tall = day == LAST
-			card.root.Size = UDim2.new(0.25, -GAP * 0.75, 0, if tall then 2 * rowHeight + GAP else rowHeight)
-			card.root.Position = UDim2.new(
-				(column + 0.5) / 4,
-				(column - 1.5) * GAP * 0.25,
-				0,
-				if tall then rowHeight + GAP / 2 else rowHeight / 2 + row * (rowHeight + GAP)
-			)
+			-- Day seven spans the last column, or the bottom row on narrow screens.
+			local big = day == LAST
+			local perRow = if narrow then 2 else 3
+			local column = if big and not narrow then 3 else (day - 1) % perRow
+			local row = if big and not narrow then 0 else (day - 1) // perRow
+			local fraction = if big and narrow then 1 else 1 / columns
+			local center = (column + 0.5) * fraction
+			local height = if big and not narrow then 2 * rowHeight + GAP else rowHeight
+			card.art.Visible = big or rowHeight >= 104
+			card.root.Size = UDim2.new(fraction, -GAP * (1 - fraction), 0, height)
+			card.root.Position = UDim2.new(center, (center - 0.5) * GAP, 0, height / 2 + row * (rowHeight + GAP))
 		end
 	end)
 
@@ -204,14 +228,13 @@ function DailyModal.start()
 				UIKit.tween(card.scale, 0.35, { Scale = 1 })
 			end
 			card.check.Visible, card.veil.Visible = done, done
-			card.tag.Visible = ready
+			card.heading.Text = if ready then "TODAY" else `Day {day}`
+			card.heading.BackgroundColor3 = if ready then colors.warning else colors.bone
 			card.border.Color = if ready then colors.warning else colors.outline
 			card.border.Thickness = if ready then 6 else 4
 		end
-		status.Text = if daily.claimed then `Next in {Format.time(daily.resetIn)}` else `Day {daily.day} is ready!`
-		streak.Text = if daily.streak > 0
-			then `Day {daily.streak} of {LAST} claimed`
-			else "Come back every day for more cash"
+		status.Text = if daily.claimed then `Next in {Format.time(daily.resetIn)}` else "Reward ready!"
+		streak.Text = if daily.claimed then `Day {daily.day} of {LAST} claimed` else `Day {daily.day} of {LAST}`
 		setClaim(
 			if daily.claimed then "Claimed" else `Claim {Format.cash(daily.cash)}`,
 			colors.success,
