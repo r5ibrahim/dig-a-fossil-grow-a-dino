@@ -100,7 +100,7 @@ local function updateTarget()
 			end
 		end
 	end
-	local adornee: Instance? = target or boulder
+	local adornee: Instance? = if player:GetAttribute("Carrying") then nil else target or boulder
 	if highlight.Adornee ~= adornee then
 		highlight.Adornee = adornee
 		highlight.Enabled = adornee ~= nil
@@ -318,6 +318,7 @@ function ActionController.start()
 	highlight.Parent = Workspace
 
 	createInput(createTouchButton())
+	player:GetAttributeChangedSignal("Carrying"):Connect(updateTarget)
 	UserInputService.WindowFocusReleased:Connect(endHold)
 	player.CharacterRemoving:Connect(endHold)
 

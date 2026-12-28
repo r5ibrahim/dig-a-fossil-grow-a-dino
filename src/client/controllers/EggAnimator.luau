@@ -110,7 +110,7 @@ end
 
 -- How full the XP bar is. The label is the only place the server shows it for other players' eggs.
 local function readExcite(entry: Entry): number
-	local bar = entry.label and entry.label:FindFirstChild("XpBar")
+	local bar = entry.label and entry.label:FindFirstChild("XpBar", true)
 	local fill = bar and bar:FindFirstChild("Fill")
 	if not fill or not fill:IsA("GuiObject") then
 		return 0

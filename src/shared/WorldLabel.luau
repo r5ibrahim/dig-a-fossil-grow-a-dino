@@ -18,6 +18,21 @@ WorldLabel.colors = {
 	health = Color3.fromHex("#4FD61F"),
 }
 
+-- Keep perspective scaling at a distance but cap the whole group when the camera gets close.
+function WorldLabel.content(gui: BillboardGui, maxWidth: number): Frame
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.BackgroundTransparency = 1
+	content.AnchorPoint = Vector2.new(0.5, 0.5)
+	content.Position = UDim2.fromScale(0.5, 0.5)
+	content.Size = UDim2.fromScale(1, 1)
+	local cap = Instance.new("UISizeConstraint")
+	cap.MaxSize = Vector2.new(maxWidth, maxWidth * gui.Size.Y.Scale / gui.Size.X.Scale)
+	cap.Parent = content
+	content.Parent = gui
+	return content
+end
+
 function WorldLabel.outline(parent: GuiObject, share: number?)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = OUTLINE

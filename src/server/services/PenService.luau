@@ -60,9 +60,9 @@ end
 local function addLabel(model: Model, root: BasePart, record: Types.DinoRecord, def: Types.DinoDef): TextLabel
 	local bounds, size = model:GetBoundingBox()
 	local gui = Instance.new("BillboardGui")
-	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "DinoLabel"
 	gui.Size = UDim2.fromScale(7, 2.4)
+	local content = WorldLabel.content(gui, 180)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, bounds.Position.Y + size.Y / 2 - root.Position.Y + 1.6, 0)
 	gui.MaxDistance = 80
 	gui.LightInfluence = 0
@@ -76,10 +76,10 @@ local function addLabel(model: Model, root: BasePart, record: Types.DinoRecord, 
 	end
 	if #traits > 0 then
 		local color = readable(GameConfig.mutation(record.mutation).color)
-		WorldLabel.text(gui, 0, 0.28, table.concat(traits, " "), color)
+		WorldLabel.text(content, 0, 0.28, table.concat(traits, " "), color)
 	end
-	WorldLabel.text(gui, 0.28, 0.4, def.name, readable(GameConfig.RarityColors[def.rarity]))
-	local income = WorldLabel.text(gui, 0.68, 0.32, "", WorldLabel.colors.cash)
+	WorldLabel.text(content, 0.28, 0.4, def.name, readable(GameConfig.RarityColors[def.rarity]))
+	local income = WorldLabel.text(content, 0.68, 0.32, "", WorldLabel.colors.cash)
 	gui.Parent = root
 	return income
 end

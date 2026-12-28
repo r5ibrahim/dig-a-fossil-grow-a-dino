@@ -53,17 +53,17 @@ end
 -- Sign ------------------------------------------------------------------------
 local function createSign(anchor: BasePart): Sign
 	local gui = Instance.new("BillboardGui")
-	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "TrainingSign"
 	gui.Size = UDim2.fromScale(7.5, 2.7)
+	local content = WorldLabel.content(gui, 180)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 8 - anchor.Size.Y / 2, 0)
 	gui.MaxDistance = 60
 	gui.LightInfluence = 0
 	local sign: Sign = {
 		gui = gui,
-		title = WorldLabel.text(gui, 0, 0.42, "", WorldLabel.colors.text),
-		gain = WorldLabel.text(gui, 0.42, 0.29, "", WorldLabel.colors.strength),
-		cost = WorldLabel.text(gui, 0.71, 0.29, "", WorldLabel.colors.cash),
+		title = WorldLabel.text(content, 0, 0.42, "", WorldLabel.colors.text),
+		gain = WorldLabel.text(content, 0.42, 0.29, "", WorldLabel.colors.strength),
+		cost = WorldLabel.text(content, 0.71, 0.29, "", WorldLabel.colors.cash),
 		level = -1,
 	}
 	gui.Parent = anchor
