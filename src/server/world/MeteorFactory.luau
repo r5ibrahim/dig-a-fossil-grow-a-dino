@@ -44,9 +44,9 @@ end
 local function buildLabel(model: Model, text: string, color: Color3, top: number): Frame
 	local primary = model.PrimaryPart
 	local gui = Instance.new("BillboardGui")
-	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "HealthBar"
 	gui.Size = UDim2.fromScale(10, 2.4)
+	local content = WorldLabel.content(gui, 180)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, top + LABEL_LIFT - (if primary then primary.Position.Y else 0), 0)
 	gui.MaxDistance = 60
 	gui.LightInfluence = 0
@@ -54,8 +54,8 @@ local function buildLabel(model: Model, text: string, color: Color3, top: number
 		gui.Adornee = primary
 	end
 
-	WorldLabel.text(gui, 0, 0.56, text, color).Name = "NodeName"
-	local _, fill = WorldLabel.bar(gui, "Bar", 0.62, 0.34, WorldLabel.colors.health)
+	WorldLabel.text(content, 0, 0.56, text, color).Name = "NodeName"
+	local _, fill = WorldLabel.bar(content, "Bar", 0.62, 0.34, WorldLabel.colors.health)
 	gui.Parent = model
 	return fill
 end

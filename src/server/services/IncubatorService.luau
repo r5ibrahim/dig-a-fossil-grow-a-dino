@@ -43,20 +43,20 @@ end
 local function addBillboard(model: Model, root: BasePart, def: Types.EggDef, mutation: string): (Frame, TextLabel)
 	local bounds, size = model:GetBoundingBox()
 	local gui = Instance.new("BillboardGui")
-	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "EggLabel"
 	gui.Size = UDim2.fromScale(9, 3.6)
+	local content = WorldLabel.content(gui, 210)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, bounds.Position.Y + size.Y / 2 - root.Position.Y + 2.6, 0)
 	gui.MaxDistance = 120
 	gui.LightInfluence = 0
 	gui.Adornee = root
 
 	if mutation ~= "Normal" then
-		WorldLabel.text(gui, 0, 0.22, mutation, GameConfig.mutation(mutation).color)
+		WorldLabel.text(content, 0, 0.22, mutation, GameConfig.mutation(mutation).color)
 	end
-	WorldLabel.text(gui, 0.2, 0.34, def.name, WorldLabel.colors.text)
-	WorldLabel.text(gui, 0.54, 0.19, `Tier {def.tier}/{MAX_TIER}`, WorldLabel.colors.gold)
-	local bar, fill = WorldLabel.bar(gui, "XpBar", 0.76, 0.21, WorldLabel.colors.xp) -- EggAnimator reads XpBar.Fill
+	WorldLabel.text(content, 0.2, 0.34, def.name, WorldLabel.colors.text)
+	WorldLabel.text(content, 0.54, 0.19, `Tier {def.tier}/{MAX_TIER}`, WorldLabel.colors.gold)
+	local bar, fill = WorldLabel.bar(content, "XpBar", 0.76, 0.21, WorldLabel.colors.xp) -- EggAnimator reads XpBar.Fill
 	local xpLabel = WorldLabel.text(bar, 0.08, 0.84, "", WorldLabel.colors.text)
 	xpLabel.ZIndex = 2
 	gui.Parent = root

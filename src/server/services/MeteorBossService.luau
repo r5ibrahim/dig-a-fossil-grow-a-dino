@@ -79,19 +79,19 @@ end
 -- HP bar ----------------------------------------------------------------------
 local function createBillboard(model: Model, adornee: BasePart, topY: number): (Frame, TextLabel, TextLabel)
 	local gui = Instance.new("BillboardGui")
-	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "BossBar"
 	gui.Adornee = adornee
 	gui.Size = UDim2.fromScale(30, 9)
+	local content = WorldLabel.content(gui, 290)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, topY - adornee.Position.Y + 6, 0)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 500
-	WorldLabel.text(gui, 0, 0.4, "Meteor Fossil", WorldLabel.colors.strength)
-	local back, fill = WorldLabel.bar(gui, "Bar", 0.42, 0.32, WorldLabel.colors.danger)
+	WorldLabel.text(content, 0, 0.4, "Meteor Fossil", WorldLabel.colors.strength)
+	local back, fill = WorldLabel.bar(content, "Bar", 0.42, 0.32, WorldLabel.colors.danger)
 	local hpLabel = WorldLabel.text(back, 0.1, 0.8, "", WorldLabel.colors.text)
 	hpLabel.ZIndex = 2
-	local timeLabel = WorldLabel.text(gui, 0.78, 0.22, "", WorldLabel.colors.gold)
+	local timeLabel = WorldLabel.text(content, 0.78, 0.22, "", WorldLabel.colors.gold)
 	gui.Parent = model
 	return fill, hpLabel, timeLabel
 end

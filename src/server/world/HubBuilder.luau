@@ -4,7 +4,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
-local WorldLabel = require(ReplicatedStorage.Shared.WorldLabel)
 local BuildKit = require(script.Parent.BuildKit)
 local HubStandIns = require(script.Parent.HubStandIns)
 local MapPlacer = require(script.Parent.MapPlacer)
@@ -126,15 +125,6 @@ local function buildFrames(hub: Instance, area: MapPlacer.Area)
 			{ text = frame.title, color = PAD_GREEN, height = 1 },
 		}, if built then nil else rgb(110, 115, 130))
 		menuPrompt(hub, frame.menu, "Open", frame.title, pad + Vector3.new(0, 3, 0))
-
-		local label = BuildKit.anchor(hub, frame.name .. "Label", Vector3.one, CFrame.new(pad + Vector3.new(0, 6, 0)))
-		local gui = Instance.new("BillboardGui")
-		gui.DistanceLowerLimit = 24 -- no bigger than this up close
-		gui.Size = UDim2.fromScale(9, 3)
-		gui.MaxDistance = 140
-		gui.LightInfluence = 0
-		WorldLabel.text(gui, 0, 1, frame.title, PAD_GREEN)
-		gui.Parent = label
 	end
 end
 

@@ -278,8 +278,8 @@ function Hotbar.start()
 	end
 	UIKit.onLayout(function(touch, viewport)
 		touchLayout = touch
-		rootScale.Scale = if touch then 0.62 else UIKit.hudScale(viewport)
-		root.Position = UDim2.new(0.5, 0, 1, if touch then -8 else -16)
+		rootScale.Scale = if touch then math.clamp((viewport.X - 224) / 443, 0.42, 0.62) else UIKit.hudScale(viewport)
+		root.Position = UDim2.new(0.5, -47.5 * rootScale.Scale, 1, if touch then -8 else -16)
 		local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 		for index, slot in slots do
 			slot.badge.Visible = not touch

@@ -1,6 +1,7 @@
 --!strict
 -- Menu tiles, teleports, cash, strength and the next goal. What changes every second sits in its own ScreenGui, so the
 -- tiles are not redrawn with it.
+local player = game:GetService("Players").LocalPlayer
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -32,7 +33,7 @@ local function buildTiles(screen: ScreenGui)
 	local grid = Instance.new("UIGridLayout")
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = bar
-	for order, id in Skin.menuOrder do
+	for order, id in { "Tools", "Incubator", "Daily", "Guide" } do
 		local menu = Skin.menus[id]
 		-- The grid sizes the cell; the button inside stays free to scale.
 		local cell =
@@ -57,14 +58,15 @@ local function buildTiles(screen: ScreenGui)
 	end
 
 	UIKit.onLayout(function(touch, viewport)
-		-- Desktop: 2 columns beside the play area. Touch: 3 by 3 above the thumbstick.
-		grid.FillDirectionMaxCells = if touch then 3 else 2
-		grid.CellSize = if touch then UDim2.fromOffset(78, 78) else UDim2.fromOffset(100, 100)
-		grid.CellPadding = if touch then UDim2.fromOffset(12, 14) else UDim2.fromOffset(16, 20)
-		bar.Size = if touch then UDim2.fromOffset(258, 262) else UDim2.fromOffset(216, 580)
+		grid.FillDirectionMaxCells = 2
+		grid.CellSize = UDim2.fromOffset(92, 92)
+		grid.CellPadding = UDim2.fromOffset(14, 16)
+		bar.Size = UDim2.fromOffset(198, 200)
 		bar.AnchorPoint = if touch then Vector2.zero else Vector2.new(0, 0.5)
-		bar.Position = if touch then UDim2.fromOffset(10, 58) else UDim2.new(0, 22, 0.5, -46 * UIKit.hudScale(viewport))
-		scale.Scale = if touch then 0.64 else UIKit.hudScale(viewport)
+		bar.Position = if touch
+			then UDim2.fromOffset(10, if viewport.X < 540 then 112 else 60)
+			else UDim2.new(0, 22, 0.5, -30)
+		scale.Scale = if touch then math.clamp(viewport.Y / 670, 0.5, 0.78) else UIKit.hudScale(viewport)
 	end)
 end
 
@@ -87,7 +89,9 @@ local function updateAlerts()
 		return false
 	end
 	UIKit.alert("Tools", affordable(GameConfig.Tools, "ownedTools"))
-	UIKit.alert("Mounts", affordable(GameConfig.Mounts, "ownedMounts") or affordable(GameConfig.Trails, "ownedTrails"))
+	local ride = affordable(GameConfig.Mounts, "ownedMounts") or affordable(GameConfig.Trails, "ownedTrails")
+	UIKit.alert("Mounts", ride)
+	UIKit.alert("Guide", ride or cash >= GameConfig.rebirthCost(rebirths))
 end
 
 -- Teleports ------------------------------------------------------------------
@@ -114,7 +118,13 @@ local function buildTeleports(screen: ScreenGui)
 	local base = teleport("Base", "base", colors.base, "Base", 172)
 	local dig = teleport("Dig Site", "digsite", colors.dig, "DigSite", 222)
 	UIKit.onLayout(function(touch, viewport)
-		-- On touch screens the counters sit between the two.
+		if touch and viewport.X < 540 then
+			base.Position = UDim2.new(0.5, -119, 0.5, 0)
+			dig.Position = UDim2.new(0.5, 94, 0.5, 0)
+			scale.Scale = math.min(0.68, (viewport.X - 30) / 410)
+			bar.Position = UDim2.new(0.5, 0, 0, 54)
+			return
+		end
 		base.Position = UDim2.new(0.5, if touch then -362 else -120, 0.5, 0)
 		dig.Position = UDim2.new(0.5, if touch then 346 else 97, 0.5, 0)
 		scale.Scale = if touch then math.min(0.62, (viewport.X - 16) / 930) else UIKit.hudScale(viewport)
@@ -199,7 +209,7 @@ local function buildCounters(screen: ScreenGui)
 			cash.pill.Position = UDim2.new(0.5, -246, 0, 36)
 			strength.pill.Position = UDim2.new(0.5, 0, 0, 36)
 			cash.pill.Size, strength.pill.Size = UDim2.fromOffset(222, 60), UDim2.fromOffset(222, 60)
-			scale.Scale = math.min(0.62, (viewport.X - 16) / 930)
+			scale.Scale = math.min(0.62, (viewport.X - 16) / (if viewport.X < 540 then 510 else 930))
 		else -- stacked in the corner under the tiles
 			bar.AnchorPoint = Vector2.new(0, 1)
 			bar.Position = UDim2.new(0, 34, 1, -16)
@@ -344,7 +354,7 @@ function HUD.start()
 	-- Phones have no room for the HUD behind a menu, nor for the goal card.
 	local touchLayout, modalOpen = false, false
 	local function updateVisible()
-		screen.Enabled = not (touchLayout and modalOpen)
+		screen.Enabled = player:GetAttribute("Carrying") ~= true and not (touchLayout and modalOpen)
 		stats.Enabled = screen.Enabled
 		goalRoot.Visible = not touchLayout
 	end
@@ -354,6 +364,7 @@ function HUD.start()
 		goalRoot.Size = UDim2.fromScale(1 / goalScale.Scale, 1 / goalScale.Scale)
 		updateVisible()
 	end)
+	player:GetAttributeChangedSignal("Carrying"):Connect(updateVisible)
 	UIKit.onModalChanged(function(openId)
 		modalOpen = openId ~= nil
 		updateVisible()

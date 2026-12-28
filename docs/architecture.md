@@ -90,7 +90,7 @@ Dino parts: Body, Head, Jaw, Tail, LegFL/FR/BL/BR or LegL/LegR + ArmL/ArmR, Wing
 ## Client
 `ClientInit` starts each module in `ui/` and `controllers/` that exports `start()`, after the first snapshot. `ClientState.get(key)`, `ClientState.observe(key, cb)`.
 `ui/UIKit.luau`: `Theme` table; `UIKit.screen(name, displayOrder?): ScreenGui`, `UIKit.frame(props): Frame`, `UIKit.label(props): TextLabel`, `UIKit.button(props, onClick): TextButton`, `UIKit.modal(id, title): (container: Frame, content: ScrollingFrame)`, `UIKit.toggleModal(id)`, `UIKit.closeAll()`, `UIKit.toast(text, kind)`, `UIKit.invoke(remoteName, ...): ActionResult` (pcall, toasts the message). `props` are ordinary instance properties plus optional `corner`, `stroke`, `textStroke`.
-Modal ids: Shop, Codes, Tools, Mounts, Index, Rebirth, Settings, Incubator, Daily. Opened from the HUD sidebar; Incubator and Daily also from world prompts, and Tools, Mounts, Index and Rebirth from the hub's stall and frame prompts (`PromptController`; the Traps stall equips the trap slot instead).
+Modal ids: Shop, Codes, Tools, Mounts, Index, Rebirth, Settings, Incubator, Daily, Guide. Tools, Incubator, Daily and Guide have HUD shortcuts. Guide lists all nine destinations; Incubator and Daily also from world prompts, and Tools, Mounts, Index and Rebirth from the hub's stall and frame prompts (`PromptController`; the Traps stall equips the trap slot instead).
 `controllers/VfxController.luau`: `burst(position, color, count?)`, `shake(strength)`, `popup(text, color, position)`. `controllers/AudioController.luau`: `play(name, position?)`.
 Low graphics: `ClientState.get("settings").lowGraphics`.
 

@@ -58,3 +58,19 @@ The reasons behind these choices are in [RESEARCH.md](RESEARCH.md).
 show the emoji from `Skin.standIns`. Missing textures are simply not drawn.
 
 To change the art, edit `tools/ui/art.cjs`, run it, upload the PNG files to the group that owns the game, and paste in the new ids.
+
+## Field Guide
+
+The four HUD shortcuts are Tools, Egg, Daily and Guide. Guide opens all nine menus.
+Use the teal bag for the directory. Cards use the destination colour, an icon on the
+left and a short action hint when space allows. The smallest phones drop the hint
+and use two columns. Keep the menu name visible at every size.
+
+During a carry the server's Carrying attribute hides travel and the shortcut grid.
+The carry strip shows the distance to safety, loot value and Drop. Once the server
+secures or releases the loot, the normal HUD returns.
+
+Daily and Codes put the action above decorative art on short screens. Check them at
+568 × 320 and in portrait with the keyboard open. Check the new menus with a real
+player in Studio before publishing. The Figma designs use vector concepts. Roblox
+still uses the stand-ins until the icon sheets have IDs.
