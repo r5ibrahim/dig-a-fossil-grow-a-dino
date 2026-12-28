@@ -60,10 +60,17 @@ export type ZoneDef = {
 	baseValue: number,
 	ground: Color3,
 	accent: Color3,
-	props: { string },
 }
 export type MutationDef = { id: string, rank: number, mult: number, weight: number, color: Color3 }
-export type SizeDef = { id: string, scale: number, xpMult: number, valueMult: number, weight: number }
+export type SizeDef = {
+	id: string,
+	scale: number, -- dinos and loot
+	meteorScale: number,
+	hpMult: number,
+	xpMult: number,
+	valueMult: number,
+	weight: number,
+}
 export type DinoDef = {
 	id: string,
 	name: string,

@@ -1,5 +1,6 @@
 --!strict
 -- Client looks for instances tagged MutationVfx. Only the nearest few are lit up at a time.
+-- Meteors (DigNode) are MeteorVfx's: this draws loot, dinos and eggs.
 -- GraphicsController thins particle rates in low graphics; this module drops highlights, lights and range.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 
 local TAG = "MutationVfx"
 local HIGH = { effects = 36, highlights = 18, lights = 12, range = 220 }
+local LIGHT_SHARE = 0.4 -- several lit things often stand together, and full lights bleach the ground
 local LOW = { effects = 12, highlights = 0, lights = 0, range = 100 }
 local SCAN_SECONDS = 0.4
 local PULSE_SECONDS = 0.1
@@ -195,7 +197,7 @@ local function applyLight(effect: Effect, wantsLight: boolean)
 	if wantsLight and not effect.light then
 		local light = Instance.new("PointLight")
 		light.Color = effect.color
-		light.Brightness = effect.look.light
+		light.Brightness = effect.look.light * LIGHT_SHARE
 		light.Range = math.clamp(effect.host.Size.Magnitude * 2, 8, 24)
 		light.Parent = effect.host
 		effect.light = light
@@ -257,6 +259,10 @@ local function scan()
 	local nearby: { Entry } = {}
 	for instance, entry in entries do
 		if not LOOKS[entry.mutation] or not instance:IsA("PVInstance") then
+			continue
+		end
+		if CollectionService:HasTag(instance, "DigNode") then
+			deactivate(entry)
 			continue
 		end
 		if entry.effect and not entry.effect.host:IsDescendantOf(instance) then

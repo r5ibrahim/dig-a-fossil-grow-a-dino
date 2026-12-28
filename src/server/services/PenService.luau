@@ -8,6 +8,7 @@ local GameConfig = require(Shared.GameConfig)
 local RarityLook = require(Shared.RarityLook)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
+local WorldLabel = require(Shared.WorldLabel)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
@@ -56,38 +57,16 @@ local function readable(color: Color3): Color3 -- lifts near-black colours so th
 	return if brightness < 0.5 then color:Lerp(Color3.new(1, 1, 1), 0.55) else color
 end
 
-local function addLine(parent: Instance, order: number, height: number, text: string, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, height)
-	label.LayoutOrder = order
-	label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	label.TextScaled = true
-	label.Text = text
-	label.TextColor3 = readable(color)
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 1.5
-	stroke.Color = Color3.fromRGB(25, 20, 35)
-	stroke.Parent = label
-	label.Parent = parent
-	return label
-end
-
 local function addLabel(model: Model, root: BasePart, record: Types.DinoRecord, def: Types.DinoDef): TextLabel
 	local bounds, size = model:GetBoundingBox()
 	local gui = Instance.new("BillboardGui")
+	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "DinoLabel"
 	gui.Size = UDim2.fromScale(7, 2.4)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, bounds.Position.Y + size.Y / 2 - root.Position.Y + 1.6, 0)
 	gui.MaxDistance = 80
 	gui.LightInfluence = 0
 	gui.Adornee = root
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	layout.Parent = gui
-
 	local traits = {}
 	if record.size ~= "Normal" then
 		table.insert(traits, record.size)
@@ -96,10 +75,11 @@ local function addLabel(model: Model, root: BasePart, record: Types.DinoRecord, 
 		table.insert(traits, record.mutation)
 	end
 	if #traits > 0 then
-		addLine(gui, 1, 0.28, table.concat(traits, " "), GameConfig.mutation(record.mutation).color)
+		local color = readable(GameConfig.mutation(record.mutation).color)
+		WorldLabel.text(gui, 0, 0.28, table.concat(traits, " "), color)
 	end
-	addLine(gui, 2, 0.4, def.name, GameConfig.RarityColors[def.rarity])
-	local income = addLine(gui, 3, 0.32, "", Color3.fromRGB(110, 255, 120))
+	WorldLabel.text(gui, 0.28, 0.4, def.name, readable(GameConfig.RarityColors[def.rarity]))
+	local income = WorldLabel.text(gui, 0.68, 0.32, "", WorldLabel.colors.cash)
 	gui.Parent = root
 	return income
 end

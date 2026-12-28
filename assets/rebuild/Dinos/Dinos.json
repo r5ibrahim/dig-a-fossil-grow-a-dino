@@ -1,0 +1,666 @@
+{
+ "group": "Dinos",
+ "sheet": "Dinos_Sheet.png",
+ "assets": {
+  "Dino_PebbleRaptor": {
+   "tris": 1920,
+   "low": [
+    -1.71,
+    -3.522,
+    0.0
+   ],
+   "high": [
+    1.71,
+    2.242,
+    5.663
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_MossTrike": {
+   "tris": 2588,
+   "low": [
+    -2.098,
+    -2.875,
+    0.0
+   ],
+   "high": [
+    2.098,
+    2.876,
+    4.391
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "LegFL",
+    "LegFR",
+    "LegBL",
+    "LegBR"
+   ],
+   "solids": []
+  },
+  "Dino_AmberRaptor": {
+   "tris": 1752,
+   "low": [
+    -1.409,
+    -3.014,
+    0.0
+   ],
+   "high": [
+    1.411,
+    2.474,
+    5.676
+   ],
+   "glow": {
+    "detailAmber": "FFC236"
+   },
+   "parts": [
+    "Body_Glow_detailAmber",
+    "Body",
+    "Head_Glow_detailAmber",
+    "Head",
+    "Jaw",
+    "Tail_Glow_detailAmber",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_FernStego": {
+   "tris": 3332,
+   "low": [
+    -1.603,
+    -3.009,
+    0.0
+   ],
+   "high": [
+    1.606,
+    2.71,
+    4.645
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "LegFL",
+    "LegFR",
+    "LegBL",
+    "LegBR"
+   ],
+   "solids": []
+  },
+  "Dino_SwiftRaptor": {
+   "tris": 1812,
+   "low": [
+    -1.06,
+    -3.429,
+    0.0
+   ],
+   "high": [
+    1.062,
+    3.173,
+    4.501
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_ShieldTrike": {
+   "tris": 2748,
+   "low": [
+    -1.741,
+    -3.112,
+    0.0
+   ],
+   "high": [
+    1.741,
+    3.032,
+    4.217
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "LegFL",
+    "LegFR",
+    "LegBL",
+    "LegBR"
+   ],
+   "solids": []
+  },
+  "Dino_SunsetStego": {
+   "tris": 2340,
+   "low": [
+    -1.14,
+    -2.998,
+    0.0
+   ],
+   "high": [
+    1.14,
+    2.857,
+    4.972
+   ],
+   "glow": {
+    "detailStar": "FFF2A6"
+   },
+   "parts": [
+    "Body_Glow_detailStar",
+    "Body",
+    "Head_Glow_detailStar",
+    "Head",
+    "Jaw",
+    "Tail",
+    "LegFL",
+    "LegFR",
+    "LegBL",
+    "LegBR"
+   ],
+   "solids": []
+  },
+  "Dino_SkyPtero": {
+   "tris": 2164,
+   "low": [
+    -3.821,
+    -3.218,
+    0.0
+   ],
+   "high": [
+    3.827,
+    2.604,
+    5.065
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "WingL",
+    "LegL",
+    "WingR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_RiverSpino": {
+   "tris": 2280,
+   "low": [
+    -1.55,
+    -3.585,
+    0.0
+   ],
+   "high": [
+    1.55,
+    3.249,
+    4.05
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_CrystalSpino": {
+   "tris": 2456,
+   "low": [
+    -1.772,
+    -4.177,
+    0.0
+   ],
+   "high": [
+    1.774,
+    3.751,
+    4.117
+   ],
+   "glow": {
+    "detailCyan": "46F2FF"
+   },
+   "parts": [
+    "Body_Glow_detailCyan",
+    "Body",
+    "Head_Glow_detailCyan",
+    "Head",
+    "Jaw",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_ObsidianTrike": {
+   "tris": 2920,
+   "low": [
+    -2.473,
+    -3.212,
+    0.0
+   ],
+   "high": [
+    2.473,
+    3.275,
+    4.367
+   ],
+   "glow": {
+    "detailMag": "E24AFF"
+   },
+   "parts": [
+    "Body_Glow_detailMag",
+    "Body",
+    "Head_Glow_detailMag",
+    "Head",
+    "Jaw",
+    "Tail_Glow_detailMag",
+    "Tail",
+    "LegFL_Glow_detailMag",
+    "LegFL",
+    "LegFR_Glow_detailMag",
+    "LegFR",
+    "LegBL_Glow_detailMag",
+    "LegBL",
+    "LegBR_Glow_detailMag",
+    "LegBR"
+   ],
+   "solids": []
+  },
+  "Dino_AstralPtero": {
+   "tris": 4520,
+   "low": [
+    -4.819,
+    -4.927,
+    0.0
+   ],
+   "high": [
+    4.826,
+    3.428,
+    5.626
+   ],
+   "glow": {
+    "detailStar": "FFF2A6",
+    "detailCyan": "46F2FF"
+   },
+   "parts": [
+    "Body_Glow_detailStar",
+    "Body",
+    "Head_Glow_detailCyan",
+    "Head_Glow_detailStar",
+    "Head",
+    "Jaw",
+    "Tail_Glow_detailStar",
+    "Tail",
+    "WingL_Glow_detailStar",
+    "WingL",
+    "LegL",
+    "WingR_Glow_detailStar",
+    "WingR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_TyrantRex": {
+   "tris": 4460,
+   "low": [
+    -2.324,
+    -5.314,
+    0.0
+   ],
+   "high": [
+    2.328,
+    4.169,
+    7.415
+   ],
+   "glow": {
+    "detailCyan": "46F2FF"
+   },
+   "parts": [
+    "Body",
+    "Head_Glow_detailCyan",
+    "Head",
+    "Jaw",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_FrostRex": {
+   "tris": 4032,
+   "low": [
+    -2.536,
+    -5.07,
+    0.0
+   ],
+   "high": [
+    2.54,
+    4.388,
+    6.937
+   ],
+   "glow": {
+    "detailCyan": "46F2FF"
+   },
+   "parts": [
+    "Body_Glow_detailCyan",
+    "Body",
+    "Head_Glow_detailCyan",
+    "Head",
+    "Jaw",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_MagmaRex": {
+   "tris": 3716,
+   "low": [
+    -2.804,
+    -5.368,
+    0.0
+   ],
+   "high": [
+    2.804,
+    4.345,
+    7.93
+   ],
+   "glow": {
+    "detailFire": "FFC22E",
+    "detailLava": "FF5A12"
+   },
+   "parts": [
+    "Body_Glow_detailFire",
+    "Body_Glow_detailLava",
+    "Body",
+    "Head_Glow_detailFire",
+    "Head_Glow_detailLava",
+    "Head",
+    "Jaw_Glow_detailLava",
+    "Jaw",
+    "Tail_Glow_detailFire",
+    "Tail_Glow_detailLava",
+    "Tail",
+    "ArmL_Glow_detailFire",
+    "ArmL_Glow_detailLava",
+    "ArmL",
+    "LegL_Glow_detailFire",
+    "LegL_Glow_detailLava",
+    "LegL",
+    "ArmR_Glow_detailFire",
+    "ArmR_Glow_detailLava",
+    "ArmR",
+    "LegR_Glow_detailFire",
+    "LegR_Glow_detailLava",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_MeteorRex": {
+   "tris": 5068,
+   "low": [
+    -2.479,
+    -6.727,
+    0.0
+   ],
+   "high": [
+    2.482,
+    4.459,
+    6.972
+   ],
+   "glow": {
+    "detailPink": "FF62BC"
+   },
+   "parts": [
+    "Body_Glow_detailPink",
+    "Body",
+    "Head_Glow_detailPink",
+    "Head",
+    "Jaw_Glow_detailPink",
+    "Jaw",
+    "Tail_Glow_detailPink",
+    "Tail",
+    "ArmL_Glow_detailPink",
+    "ArmL",
+    "LegL_Glow_detailPink",
+    "LegL",
+    "ArmR_Glow_detailPink",
+    "ArmR",
+    "LegR_Glow_detailPink",
+    "LegR"
+   ],
+   "solids": []
+  },
+  "Dino_VoidTitan": {
+   "tris": 2912,
+   "low": [
+    -3.413,
+    -5.902,
+    0.0
+   ],
+   "high": [
+    3.675,
+    4.357,
+    10.605
+   ],
+   "glow": {
+    "detailCyan": "46F2FF",
+    "detailMag": "E24AFF"
+   },
+   "parts": [
+    "Body_Glow_detailCyan",
+    "Body_Glow_detailMag",
+    "Body",
+    "Head_Glow_detailCyan",
+    "Head_Glow_detailMag",
+    "Head",
+    "Jaw",
+    "Tail_Glow_detailMag",
+    "Tail",
+    "LegFL_Glow_detailMag",
+    "LegFL",
+    "LegFR_Glow_detailMag",
+    "LegFR",
+    "LegBL_Glow_detailMag",
+    "LegBL",
+    "LegBR_Glow_detailMag",
+    "LegBR"
+   ],
+   "solids": []
+  },
+  "Dino_CelestialTitan": {
+   "tris": 4220,
+   "low": [
+    -6.335,
+    -6.611,
+    0.0
+   ],
+   "high": [
+    6.345,
+    4.928,
+    11.852
+   ],
+   "glow": {
+    "detailCyan": "46F2FF",
+    "detailStar": "FFF2A6"
+   },
+   "parts": [
+    "Body_Glow_detailCyan",
+    "Body_Glow_detailStar",
+    "Body",
+    "Head_Glow_detailCyan",
+    "Head_Glow_detailStar",
+    "Head",
+    "Jaw",
+    "Tail_Glow_detailCyan",
+    "Tail",
+    "WingL",
+    "WingR",
+    "LegFL_Glow_detailCyan",
+    "LegFL",
+    "LegFR_Glow_detailCyan",
+    "LegFR",
+    "LegBL_Glow_detailCyan",
+    "LegBL",
+    "LegBR_Glow_detailCyan",
+    "LegBR"
+   ],
+   "solids": []
+  },
+  "Dino_Mount_Raptor": {
+   "tris": 2272,
+   "low": [
+    -1.406,
+    -4.546,
+    0.0
+   ],
+   "high": [
+    1.408,
+    3.228,
+    4.689
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "ArmL",
+    "LegL",
+    "ArmR",
+    "LegR"
+   ],
+   "solids": [],
+   "seat": 3.16
+  },
+  "Dino_Mount_Triceratops": {
+   "tris": 2616,
+   "low": [
+    -2.312,
+    -3.461,
+    0.0
+   ],
+   "high": [
+    2.312,
+    3.659,
+    4.507
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "LegFL",
+    "LegFR",
+    "LegBL",
+    "LegBR"
+   ],
+   "solids": [],
+   "seat": 3.4
+  },
+  "Dino_Mount_Pterodactyl": {
+   "tris": 2324,
+   "low": [
+    -3.776,
+    -3.603,
+    0.0
+   ],
+   "high": [
+    3.782,
+    3.39,
+    4.281
+   ],
+   "glow": {},
+   "parts": [
+    "Body",
+    "Head",
+    "Jaw",
+    "Tail",
+    "WingL",
+    "LegL",
+    "WingR",
+    "LegR"
+   ],
+   "solids": [],
+   "seat": 2.44
+  },
+  "Dino_Mount_InfernalRex": {
+   "tris": 4576,
+   "low": [
+    -2.858,
+    -5.921,
+    0.0
+   ],
+   "high": [
+    2.858,
+    4.755,
+    7.543
+   ],
+   "glow": {
+    "detailFire": "FFC22E",
+    "detailLava": "FF5A12"
+   },
+   "parts": [
+    "Body_Glow_detailFire",
+    "Body_Glow_detailLava",
+    "Body",
+    "Head_Glow_detailFire",
+    "Head_Glow_detailLava",
+    "Head",
+    "Jaw_Glow_detailLava",
+    "Jaw",
+    "Tail_Glow_detailFire",
+    "Tail",
+    "ArmL_Glow_detailFire",
+    "ArmL",
+    "LegL_Glow_detailFire",
+    "LegL",
+    "ArmR_Glow_detailFire",
+    "ArmR",
+    "LegR_Glow_detailFire",
+    "LegR"
+   ],
+   "solids": [],
+   "seat": 4.31
+  }
+ },
+ "areas": {}
+}

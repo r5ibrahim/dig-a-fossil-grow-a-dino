@@ -30,7 +30,7 @@ local lastFlash = -math.huge
 local darkness: ColorCorrectionEffect? = nil
 local onSkip: (() -> ())? = nil
 local hiddenMenus: { ScreenGui } = {}
-local MENUS = { "HUD", "Hotbar", "DailyHint", "WorldHud" }
+local MENUS = { "HUD", "HudStats", "Hotbar", "DailyHint", "WorldHud", "Prompts" }
 
 -- Menus would sit half under the cinema bars. Only the ones hidden here are shown again.
 local function hideMenus(hide: boolean)
@@ -104,8 +104,8 @@ local function build(): Overlay
 		Position = UDim2.new(1, -24, 0.12, 0),
 		Selectable = false,
 		Size = UDim2.fromOffset(120, 48),
-		Text = "SKIP",
-		TextSize = 24,
+		Text = "Skip",
+		TextSize = 28,
 		Visible = false,
 		ZIndex = 2,
 		Parent = gui,

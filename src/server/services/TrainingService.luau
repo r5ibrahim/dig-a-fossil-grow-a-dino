@@ -8,6 +8,7 @@ local GameConfig = require(Shared.GameConfig)
 local RarityLook = require(Shared.RarityLook)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
+local WorldLabel = require(Shared.WorldLabel)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
@@ -50,39 +51,19 @@ local function getLiveRoot(player: Player): BasePart?
 end
 
 -- Sign ------------------------------------------------------------------------
-local function makeLine(parent: Instance, order: number, height: number, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, height)
-	label.LayoutOrder = order
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = color
-	label.Text = ""
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = Color3.fromRGB(30, 25, 40)
-	stroke.Parent = label
-	label.Parent = parent
-	return label
-end
-
 local function createSign(anchor: BasePart): Sign
 	local gui = Instance.new("BillboardGui")
+	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "TrainingSign"
-	gui.Size = UDim2.fromScale(9, 3.6)
+	gui.Size = UDim2.fromScale(7.5, 2.7)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 8 - anchor.Size.Y / 2, 0)
-	gui.MaxDistance = 90
+	gui.MaxDistance = 60
 	gui.LightInfluence = 0
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Parent = gui
 	local sign: Sign = {
 		gui = gui,
-		title = makeLine(gui, 1, 0.4, Color3.fromRGB(255, 255, 255)),
-		gain = makeLine(gui, 2, 0.3, Color3.fromRGB(255, 200, 70)),
-		cost = makeLine(gui, 3, 0.3, Color3.fromRGB(120, 235, 120)),
+		title = WorldLabel.text(gui, 0, 0.42, "", WorldLabel.colors.text),
+		gain = WorldLabel.text(gui, 0.42, 0.29, "", WorldLabel.colors.strength),
+		cost = WorldLabel.text(gui, 0.71, 0.29, "", WorldLabel.colors.cash),
 		level = -1,
 	}
 	gui.Parent = anchor

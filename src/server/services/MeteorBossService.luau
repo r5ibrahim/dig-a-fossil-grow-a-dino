@@ -9,17 +9,25 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetLibrary = require(Shared.assets.AssetLibrary)
 local GameConfig = require(Shared.GameConfig)
 local RarityLook = require(Shared.RarityLook)
+local Reach = require(Shared.Reach)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
+local WorldLabel = require(Shared.WorldLabel)
 local DataService = require(script.Parent.DataService)
 local DiggingService = require(script.Parent.DiggingService)
 local EconomyService = require(script.Parent.EconomyService)
 local PenService = require(script.Parent.PenService)
+local world = script.Parent.Parent.world
+local MapPlacer = require(world.MapPlacer)
+local MeteorFactory = require(world.MeteorFactory)
+local MeteorLayout = require(world.MeteorLayout)
+local OpenGround = require(world.OpenGround)
 
 local TARGET_ID = "BOSS"
 local TICK = 0.25 -- also the HP broadcast throttle
 local TOOL_STEP = 0.25 -- extra damage per tool tier: 1 with the first tool, 2.25 with the last
-local RANGE_GRACE = 3
+local BOSS_ZONE = 1
+local PLAYER_CLEARANCE = 3 -- it never lands closer than this to a player
 local CASH_PER_FULL_SHARE = 40 -- times the base loot value of the player's best zone
 local MIN_FULL_SHARE = 0.1 -- share of hpPerPlayer needed for loot and the dino roll
 local MAX_LOOT = 3
@@ -69,38 +77,9 @@ local function currentState(): { active: boolean, hp: number, maxHp: number, end
 end
 
 -- HP bar ----------------------------------------------------------------------
-local function makeLabel(parent: Instance, y: number, height: number, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Position = UDim2.fromScale(0, y)
-	label.Size = UDim2.fromScale(1, height)
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = color
-	label.ZIndex = 3
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2.5
-	stroke.Color = Color3.fromRGB(40, 15, 45)
-	stroke.Parent = label
-	label.Parent = parent
-	return label
-end
-
-local function makeBar(parent: Instance, y: number, height: number, color: Color3): Frame
-	local bar = Instance.new("Frame")
-	bar.Position = UDim2.fromScale(0, y)
-	bar.Size = UDim2.fromScale(1, height)
-	bar.BackgroundColor3 = color
-	bar.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.35, 0)
-	corner.Parent = bar
-	bar.Parent = parent
-	return bar
-end
-
 local function createBillboard(model: Model, adornee: BasePart, topY: number): (Frame, TextLabel, TextLabel)
 	local gui = Instance.new("BillboardGui")
+	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "BossBar"
 	gui.Adornee = adornee
 	gui.Size = UDim2.fromScale(30, 9)
@@ -108,12 +87,11 @@ local function createBillboard(model: Model, adornee: BasePart, topY: number): (
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 500
-	makeLabel(gui, 0, 0.4, Color3.fromRGB(255, 130, 205)).Text = "METEOR FOSSIL"
-	local back = makeBar(gui, 0.42, 0.32, Color3.fromRGB(45, 25, 55))
-	local fill = makeBar(back, 0, 1, Color3.fromRGB(255, 70, 120))
-	fill.ZIndex = 2
-	local hpLabel = makeLabel(back, 0.1, 0.8, Color3.new(1, 1, 1))
-	local timeLabel = makeLabel(gui, 0.77, 0.23, Color3.fromRGB(255, 230, 150))
+	WorldLabel.text(gui, 0, 0.4, "Meteor Fossil", WorldLabel.colors.strength)
+	local back, fill = WorldLabel.bar(gui, "Bar", 0.42, 0.32, WorldLabel.colors.danger)
+	local hpLabel = WorldLabel.text(back, 0.1, 0.8, "", WorldLabel.colors.text)
+	hpLabel.ZIndex = 2
+	local timeLabel = WorldLabel.text(gui, 0.78, 0.22, "", WorldLabel.colors.gold)
 	gui.Parent = model
 	return fill, hpLabel, timeLabel
 end
@@ -201,6 +179,7 @@ end
 local function finish(current: Boss, defeated: boolean)
 	boss = nil -- first, so nothing below can hit or end it twice
 	DiggingService.unregisterTarget(TARGET_ID)
+	DiggingService.release(BOSS_ZONE)
 	current.model:Destroy()
 	stateRemote:FireAllClients(currentState())
 	if not defeated then
@@ -225,8 +204,8 @@ local function onHit(player: Player, damage: number, position: Vector3)
 	if not current or not data or not character or not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	local offset = (character:GetPivot().Position - current.position) * Vector3.new(1, 0, 1)
-	if offset.Magnitude > GameConfig.Boss.range + RANGE_GRACE then
+	local from = character:GetPivot().Position
+	if Reach.surface(from, current.position, GameConfig.Boss.radius) > GameConfig.Boss.range + Reach.SERVER_GRACE then
 		return
 	end
 	local tool = GameConfig.tool(data.equippedTool) or GameConfig.Tools[1]
@@ -251,26 +230,70 @@ local function onHit(player: Player, damage: number, position: Vector3)
 	end
 end
 
+-- A spot in Amber Meadow off the trail, or nil while someone is standing in every good one.
+local function landingSpot(): Vector3?
+	local centre = GameConfig.zoneCenterZ(BOSS_ZONE)
+	local people: { MeteorLayout.Point } = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character then
+			local position = character:GetPivot().Position
+			table.insert(people, { x = position.X, z = position.Z - centre })
+		end
+	end
+	local radius = GameConfig.Boss.radius
+	local stage = MapPlacer.stage(BOSS_ZONE)
+	local spot = OpenGround.clearing(stage, radius, DiggingService.circles(BOSS_ZONE), people, function()
+		return random:NextNumber()
+	end)
+	for _, person in people do
+		local dx, dz = person.x - spot.x, person.z - spot.z
+		if math.sqrt(dx * dx + dz * dz) < radius + PLAYER_CLEARANCE then
+			return nil
+		end
+	end
+	return Vector3.new(spot.x, 0, centre + spot.z)
+end
+
+local function buildModel(ground: Vector3): Model
+	local model: Model = AssetLibrary.get("Boss_MeteorFossil")
+	if not AssetLibrary.hasImported("Boss_MeteorFossil") then
+		local extents = model:GetExtentsSize()
+		model:ScaleTo(model:GetScale() * GameConfig.Boss.radius * 2 / math.max(extents.X, extents.Z))
+	end
+	-- Models face -Z; turn it round to face players arriving from the hub.
+	model:PivotTo(CFrame.new(ground) * CFrame.Angles(0, math.pi, 0))
+	MeteorFactory.collide(model, ground, GameConfig.Boss.radius, GameConfig.Boss.height)
+	model:SetAttribute("Radius", GameConfig.Boss.radius)
+	model:SetAttribute("Height", GameConfig.Boss.height)
+	return model
+end
+
 local function begin()
-	nextAt = os.time() + GameConfig.Boss.intervalSeconds
-	local world = Workspace:FindFirstChild("World")
-	local anchor = world and world:FindFirstChild("BossAnchor")
-	if not world or not anchor or not anchor:IsA("BasePart") then
+	local worldFolder = Workspace:FindFirstChild("World")
+	local anchor = worldFolder and worldFolder:FindFirstChild("BossAnchor")
+	if not worldFolder or not anchor or not anchor:IsA("BasePart") then
+		nextAt = os.time() + GameConfig.Boss.intervalSeconds
 		warn("[MeteorBossService] Workspace.World.BossAnchor is missing; skipping this boss")
 		return
 	end
-	local model: Model = AssetLibrary.get("Boss_MeteorFossil")
-	local ground = anchor.Position - Vector3.new(0, anchor.Size.Y / 2, 0)
-	-- Models face -Z; turn it round to face players arriving from the hub.
-	model:PivotTo(CFrame.new(ground) * CFrame.Angles(0, math.pi, 0))
+	local ground = landingSpot()
+	if not ground then
+		return -- tried again on the next tick
+	end
+	nextAt = os.time() + GameConfig.Boss.intervalSeconds
+	DiggingService.reserve(BOSS_ZONE, ground, GameConfig.Boss.radius)
+	anchor.CFrame = CFrame.new(ground + Vector3.new(0, anchor.Size.Y / 2, 0))
+
+	local model = buildModel(ground)
 	local maxHp = GameConfig.Boss.hpPerPlayer * math.max(#Players:GetPlayers(), 1)
 	model:SetAttribute("NodeId", TARGET_ID)
-	model:SetAttribute("ZoneId", 1)
+	model:SetAttribute("ZoneId", BOSS_ZONE)
 	model:SetAttribute("Kind", "Fossil")
 	model:SetAttribute("Mutation", "Normal")
 	model:SetAttribute("Size", "Normal")
 	model:SetAttribute("MaxHp", maxHp)
-	local fill, hpLabel, timeLabel = createBillboard(model, anchor, ground.Y + model:GetExtentsSize().Y)
+	local fill, hpLabel, timeLabel = createBillboard(model, anchor, ground.Y + GameConfig.Boss.height)
 	local current: Boss = {
 		model = model,
 		position = ground,
@@ -288,7 +311,7 @@ local function begin()
 	refreshTimer(current)
 	CollectionService:AddTag(model, "DigNode") -- lets clients target it like any node
 	RarityLook.mark(model, "Loot", RarityLook.boss())
-	model.Parent = world
+	model.Parent = worldFolder
 	boss = current
 	DiggingService.registerTarget(TARGET_ID, onHit)
 	stateRemote:FireAllClients(currentState())

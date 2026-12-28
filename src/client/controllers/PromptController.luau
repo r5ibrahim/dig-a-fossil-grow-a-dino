@@ -1,7 +1,9 @@
 --!strict
--- Client-side world prompts on the player's own plot, plus the "daily reward ready" hint.
+-- Client-side world prompts on the player's own plot, the menus behind the hub's stall and frame prompts,
+-- and the "daily reward ready" hint.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -9,13 +11,16 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local ClientState = require(Client:WaitForChild("ClientState"))
 local UIKit = require(Client:WaitForChild("ui"):WaitForChild("UIKit"))
-local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local PromptController = {}
 local player = Players.LocalPlayer
 
 local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx" }
 local SECONDS_PER_DAY = 86400
+local TRAP_SLOT = 3
 
 type PromptSpec = {
 	tag: string,
@@ -131,6 +136,7 @@ local function refreshPrompt(spec: PromptSpec)
 	prompt.HoldDuration = 0
 	prompt.ClickablePrompt = true -- on touch the prompt itself is the button
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by PromptView
 	prompt.Triggered:Connect(spec.onTriggered)
 	spec.prompt = prompt
 	applyText(spec)
@@ -155,19 +161,37 @@ end
 
 local function createDailyHint(): () -> ()
 	local screen = UIKit.screen("DailyHint", 0)
+	local holder = UIKit.frame({
+		Name = "Holder",
+		AnchorPoint = Vector2.new(1, 0.5),
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(212, 60),
+		Parent = screen,
+		corner = 0,
+	})
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
 	local button = UIKit.button({
 		Name = "DailyReady",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Size = UDim2.fromOffset(150, 48),
-		Text = "Daily reward!",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		Text = "Free reward!",
+		TextSize = 26,
 		Visible = false,
-		Parent = screen,
+		Parent = holder,
+		corner = 20,
+		icon = "gift",
+		iconSize = 62,
+		shine = true,
+		stroke = 5,
 	}, function()
 		UIKit.toggleModal("Daily")
 	end)
-	UIKit.onLayout(function(touch)
-		-- Touch: left of the action button and below the boss bar.
-		button.Position = if touch then UDim2.new(1, -112, 0, 136) else UDim2.new(1, -14, 0.36, 0)
+	UIKit.onLayout(function(touch, viewport)
+		scale.Scale = if touch then 0.66 else UIKit.hudScale(viewport)
+		-- Touch: below the boss bar and left of the dig button.
+		holder.Position = if touch then UDim2.new(1, -114, 0, 140) else UDim2.new(1, -22, 0.4, 0)
 	end)
 	local pulse = TweenService:Create(
 		button,
@@ -190,7 +214,19 @@ local function createDailyHint(): () -> ()
 	end
 end
 
+-- The hub's stalls and frames have server-made prompts whose Menu attribute names what they open.
+local function onHubPrompt(prompt: ProximityPrompt)
+	local menu = prompt:GetAttribute("Menu")
+	if menu == "Traps" then -- traps have no menu: the stall puts one in your hand
+		Remotes.event("EquipSlot"):FireServer(TRAP_SLOT)
+		UIKit.toast("Trap ready! Set it just outside the Safe Line.", "info")
+	elseif type(menu) == "string" then
+		UIKit.openModal(menu)
+	end
+end
+
 function PromptController.start()
+	ProximityPromptService.PromptTriggered:Connect(onHubPrompt)
 	ClientState.observe("trainingLevel", onTrainingLevel)
 	local refreshDaily = createDailyHint()
 	ClientState.observe("dailyLastDay", refreshDaily)

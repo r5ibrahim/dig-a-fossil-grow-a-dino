@@ -7,13 +7,14 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local HubBuilder = require(script.Parent.HubBuilder)
 local BuildKit = require(script.Parent.BuildKit)
+local MapPlacer = require(script.Parent.MapPlacer)
+local OpenGround = require(script.Parent.OpenGround)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 local ZoneBuilder = require(script.Parent.ZoneBuilder)
 
 local WorldBuilder = {}
 
 local rgb = Color3.fromRGB
-local BOSS_OFFSET_Z = 24 -- from zone 1's centre towards the hub
 local RUNTIME_FOLDERS = { "Nodes", "Drops", "Traps", "Dinos", "Mounts" }
 
 local built = false
@@ -25,34 +26,41 @@ local function folder(parent: Instance, name: string): Folder
 	return instance
 end
 
+-- Bright and saturated: a high sun, a strong blue sky, soft light shadows and a thin blue haze far off.
+-- Lighting.LightingStyle and PrioritizeLightingQuality are left as the place has them in Studio.
 local function setupLighting()
-	Lighting.ClockTime = 13.5
+	Lighting.ClockTime = 13.2
 	Lighting.GeographicLatitude = 25
 	Lighting.Brightness = 1.7
-	Lighting.Ambient = rgb(95, 95, 110)
-	Lighting.OutdoorAmbient = rgb(120, 120, 135)
-	Lighting.ExposureCompensation = -0.1
+	Lighting.Ambient = rgb(105, 108, 125)
+	Lighting.OutdoorAmbient = rgb(120, 125, 145)
+	Lighting.ExposureCompensation = 0
 	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.35
+	Lighting.EnvironmentDiffuseScale = 0.3
+	Lighting.EnvironmentSpecularScale = 0.2
+	Lighting.ColorShift_Top = rgb(16, 10, 0)
 
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atmosphere.Density = 0.26
-	atmosphere.Offset = 0.15
-	atmosphere.Color = rgb(200, 228, 255)
-	atmosphere.Decay = rgb(120, 170, 235)
+	atmosphere.Density = 0.24
+	atmosphere.Offset = 0.1
+	atmosphere.Color = rgb(170, 214, 255)
+	atmosphere.Decay = rgb(92, 150, 240)
 	atmosphere.Glare = 0
-	atmosphere.Haze = 0.9
+	atmosphere.Haze = 0.6
 	atmosphere.Parent = Lighting
 
 	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
-	bloom.Intensity = 0.25
-	bloom.Size = 22
+	bloom.Intensity = 0.2
+	bloom.Size = 20
 	bloom.Threshold = 2
 	bloom.Parent = Lighting
 
 	local grading = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
 	grading.Brightness = 0
-	grading.Contrast = 0.08
-	grading.Saturation = 0.18
+	grading.Contrast = 0.04
+	grading.Saturation = 0.12
+	grading.TintColor = rgb(255, 255, 255)
 	grading.Parent = Lighting
 end
 
@@ -85,7 +93,9 @@ function WorldBuilder.build()
 		folder(world, name)
 	end
 
-	local bossGround = CFrame.new(0, 0, GameConfig.zoneCenterZ(1) + BOSS_OFFSET_Z)
+	-- A first boss spot in zone 1; MeteorBossService picks one for each visit.
+	local spot = OpenGround.clearing(MapPlacer.stage(1), GameConfig.Boss.radius, {}, {}, math.random)
+	local bossGround = CFrame.new(spot.x, 0, GameConfig.zoneCenterZ(1) + spot.z)
 	BuildKit.anchor(world, "BossAnchor", Vector3.new(8, 1, 8), bossGround)
 	world.Parent = Workspace
 end

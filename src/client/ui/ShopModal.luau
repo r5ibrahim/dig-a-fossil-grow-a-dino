@@ -1,161 +1,204 @@
 --!strict
--- Shop overview (tools, mounts, trails, daily reward) and the Codes modal.
+-- Shop front: the next tool as a big offer, and a card for everything else that is on sale or free.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared:WaitForChild("Format"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local ClientState = require(script.Parent.Parent:WaitForChild("ClientState"))
+local DailyModal = require(script.Parent:WaitForChild("DailyModal"))
 local MountsModal = require(script.Parent:WaitForChild("MountsModal"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local ToolsModal = require(script.Parent:WaitForChild("ToolsModal"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Widgets = require(script.Parent:WaitForChild("Widgets"))
 
-local colors = UIKit.Theme.colors
-local DAY = 86400
+local colors = Skin.colors
+local CENTER = Vector2.new(0.5, 0.5)
 
 local ShopModal = {}
 
-export type Daily = { claimed: boolean, day: number, cash: number, resetIn: number }
-
--- day is today's reward day (1 to 7), whether or not it is claimed yet. dailyStreak is the last claimed reward day.
-function ShopModal.daily(): Daily
-	local now = workspace:GetServerTimeNow()
-	local today = now // DAY
-	local last: number = ClientState.get("dailyLastDay") or 0
-	local streak: number = ClientState.get("dailyStreak") or 0
-	local claimed = last >= today
-	local position = if claimed then math.max(streak, 1) - 1 elseif last == today - 1 then streak else 0
-	local day = position % #GameConfig.Daily + 1
-	return { claimed = claimed, day = day, cash = GameConfig.Daily[day].cash, resetIn = DAY - now % DAY }
+-- The first one not owned, and how many are.
+local function nextOf(defs: { any }, ownedKey: string): (any, number)
+	local count = 0
+	local upcoming: any = nil
+	for _, def in defs do
+		if Widgets.owns(def, ownedKey) then
+			count += 1
+		elseif not upcoming then
+			upcoming = def
+		end
+	end
+	return upcoming, count
 end
 
-local function startShop()
-	local _, content = UIKit.modal("Shop", "Shop")
-	ToolsModal.list(content)
-	local grid = ToolsModal.grid(content, 1, 300, 132)
+local function buildOffer(content: ScrollingFrame): () -> ()
+	local offer: any = nil
+	local root, paint = Widgets.tile({ Name = "Offer", LayoutOrder = 1, Parent = content, corner = 20 }, colors.dig)
+	local preview = Widgets.preview({
+		AnchorPoint = CENTER,
+		Position = UDim2.fromScale(0.21, 0.5),
+		Size = UDim2.fromScale(0.4, 1.02),
+		ZIndex = 2,
+		Parent = root,
+	})
+	local tag = Widgets.tag(root, "NEXT UPGRADE", colors.danger, {
+		Position = UDim2.fromOffset(96, 14),
+		Rotation = -5,
+		Size = UDim2.fromOffset(186, 38),
+		TextSize = 27,
+	})
+	local name = UIKit.label({
+		FontFace = Skin.fonts.title,
+		Position = UDim2.fromScale(0.42, 0.08),
+		Size = UDim2.fromScale(0.55, 0.23),
+		TextSize = 52,
+		Parent = root,
+		textStroke = 5,
+	})
+	type Stat = { root: Frame, label: TextLabel }
+	local function stat(x: number, icon: string, color: Color3): Stat
+		local pill = UIKit.frame({
+			BackgroundColor3 = colors.panelInner,
+			Position = UDim2.fromScale(x, 0.37),
+			Size = UDim2.fromScale(0.265, 0.2),
+			Parent = root,
+			corner = 14,
+			stroke = 3,
+		})
+		UIKit.icon(icon, {
+			AnchorPoint = CENTER,
+			Position = UDim2.new(0, 16, 0.5, 0),
+			Size = UDim2.fromScale(1.45, 1.45),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Parent = pill,
+		})
+		local label = UIKit.label({
+			Position = UDim2.fromOffset(46, 2),
+			Size = UDim2.new(1, -54, 1, -4),
+			TextColor3 = color,
+			TextSize = 28,
+			Parent = pill,
+			textStroke = 3,
+		})
+		return { root = pill, label = label }
+	end
+	local power = stat(0.42, "power", colors.warning)
+	local strength = stat(0.705, "strength", colors.strength)
+	local setBuy = Widgets.actionButton({
+		Position = UDim2.fromScale(0.695, 0.8),
+		Size = UDim2.fromScale(0.55, 0.28),
+		TextSize = 42,
+		Parent = root,
+		corner = 18,
+		shine = true,
+		stroke = 5,
+	}, function()
+		if offer then
+			if UIKit.invoke("BuyTool", offer.id).ok then
+				UIKit.confetti(30)
+			end
+		else
+			UIKit.openModal("Tools")
+		end
+	end)
+	UIKit.onLayout(function()
+		root.Size = UDim2.new(1, 0, 0, if UIKit.isSmall() then 168 else 238)
+	end)
+
+	return function()
+		local current = GameConfig.tool(ClientState.get("equippedTool") or "") or GameConfig.Tools[1]
+		offer = nextOf(GameConfig.Tools, "ownedTools")
+		local shown = offer or current
+		paint(ToolsModal.color(shown))
+		name.Text = shown.name
+		preview.show(shown.id, function(library)
+			return library.tool(shown.id)
+		end)
+		if offer then
+			tag.Text = "NEXT UPGRADE"
+			power.label.Text = `{Format.number(current.power)} > {Format.number(offer.power)}`
+			strength.label.Text = `{Format.number(current.strengthGain)} > {Format.number(offer.strengthGain)}`
+			Widgets.setPrice(setBuy, offer.cost, "Buy ")
+		else
+			tag.Text = "BEST TOOL"
+			power.label.Text = Format.number(shown.power)
+			strength.label.Text = `+{Format.number(shown.strengthGain)}`
+			setBuy("See all tools", colors.info, true)
+		end
+	end
+end
+
+function ShopModal.start()
+	local _, content = UIKit.modal("Shop", "Fossil Shop")
+	Widgets.list(content)
+	local renderOffer = buildOffer(content)
+	local grid = Widgets.grid(content, 2, 205, 286, 238)
 
 	local function opener(id: string): () -> ()
 		return function()
 			UIKit.openModal(id)
 		end
 	end
-	local tools = ToolsModal.itemCard(grid, 1, opener("Tools"))
-	local mounts = ToolsModal.itemCard(grid, 2, opener("Mounts"))
-	local trails = ToolsModal.itemCard(grid, 3, opener("Mounts"))
-	local daily = ToolsModal.itemCard(grid, 4, function()
-		UIKit.invoke("ClaimDaily")
-	end)
-	local codes = ToolsModal.itemCard(grid, 5, opener("Codes"))
-
-	for _, card in { tools, mounts, trails, codes } do
-		card.set("Open", colors.base, true)
+	local mounts = Widgets.itemCard(grid, 1, colors.success, opener("Mounts"))
+	local trails = Widgets.itemCard(grid, 2, colors.info, opener("Mounts"))
+	local daily = Widgets.itemCard(grid, 3, Skin.menus.Daily.color, DailyModal.claim)
+	local codes = Widgets.itemCard(grid, 4, Skin.menus.Codes.color, opener("Codes"))
+	local function picture(card: Widgets.Card, icon: string): ImageLabel
+		return UIKit.icon(icon, {
+			AnchorPoint = CENTER,
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 2,
+			Parent = card.preview.holder,
+		})
 	end
-	local function glyph(card: ToolsModal.Card, text: string, color: Color3)
-		card.preview.holder.BackgroundColor3 = color
-		UIKit.label({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = 60, Parent = card.preview.holder })
-	end
-	glyph(trails, "~", colors.dig)
-	glyph(daily, "$", colors.cash)
-	glyph(codes, "#", colors.info)
+	local ribbon = picture(trails, "trail")
+	local tint = Instance.new("UIGradient")
+	tint.Rotation = 35
+	tint.Parent = ribbon
+	picture(daily, "chest")
+	picture(codes, "gift")
 	daily.title.Text = "Daily Reward"
+	daily.tag.Text, daily.tag.BackgroundColor3 = "FREE", colors.success
 	codes.title.Text = "Codes"
-	codes.details.Text = "Got a code? Swap it for free rewards."
+	codes.details.Text = "Swap a code for\nfree rewards"
+	codes.tag.Text, codes.tag.BackgroundColor3, codes.tag.Visible = "FREE", colors.success, true
+	codes.set("Enter code", colors.info, true)
 
-	ToolsModal.watch("Shop", {
+	local function summary(card: Widgets.Card, title: string, defs: { any }, ownedKey: string): any
+		local upcoming, count = nextOf(defs, ownedKey)
+		card.title.Text = title
+		card.details.Text = `{count}/{#defs} owned\n{if upcoming then `Next: {upcoming.name}` else "You own them all!"}`
+		card.set(if upcoming then "View" else "Collection", colors.info, true)
+		return upcoming or defs[#defs]
+	end
+	Widgets.watch("Shop", {
+		"cash",
 		"ownedTools",
 		"equippedTool",
 		"ownedMounts",
-		"equippedMount",
 		"ownedTrails",
-		"equippedTrail",
 		"dailyLastDay",
 		"dailyStreak",
 	}, function()
-		local tool = GameConfig.tool(ClientState.get("equippedTool") or "") or GameConfig.Tools[1]
-		tools.title.Text = tool.name
-		tools.details.Text = MountsModal.summary(GameConfig.Tools, ClientState.get("ownedTools") or {})
-		tools.preview.show(tool.id, function(library)
-			return library.tool(tool.id)
+		renderOffer()
+		local mount = summary(mounts, "Mounts", GameConfig.Mounts, "ownedMounts")
+		mounts.paint(MountsModal.mountColor(mount))
+		mounts.preview.show(mount.id, function(library)
+			return library.dino(mount.archetype, mount.color, mount.accent, "Mount_" .. mount.id)
 		end)
+		local trail = summary(trails, "Trails", GameConfig.Trails, "ownedTrails")
+		trails.paint(MountsModal.trailColor(trail))
+		tint.Color = Widgets.gradientOf(trail.colors)
 
-		local mount = GameConfig.mount(ClientState.get("equippedMount") or "")
-		local shownMount = mount or GameConfig.Mounts[1]
-		mounts.title.Text = if mount then mount.name else "Mounts"
-		mounts.details.Text = MountsModal.summary(GameConfig.Mounts, ClientState.get("ownedMounts") or {})
-		mounts.preview.show(shownMount.id, function(library)
-			return library.dino(shownMount.archetype, shownMount.color, shownMount.accent)
-		end)
-
-		local trail = GameConfig.trail(ClientState.get("equippedTrail") or "")
-		trails.title.Text = if trail then trail.name else "Trails"
-		trails.details.Text = MountsModal.summary(GameConfig.Trails, ClientState.get("ownedTrails") or {})
-		trails.preview.holder.BackgroundColor3 = if trail then trail.colors[1] else colors.dig
-
-		local reward = ShopModal.daily()
+		local reward = DailyModal.today()
 		daily.details.Text = if reward.claimed
 			then `Day {reward.day} claimed\nNext in {Format.time(reward.resetIn)}`
 			else `Day {reward.day} of {#GameConfig.Daily}\n{Format.cash(reward.cash)}`
 		daily.set(if reward.claimed then "Claimed" else "Claim", colors.success, not reward.claimed)
+		daily.tag.Visible = not reward.claimed
 	end, true)
-end
-
-local function startCodes()
-	local _, content = UIKit.modal("Codes", "Codes")
-	ToolsModal.list(content)
-	ToolsModal.heading(content, 1, "Enter a code")
-
-	local row = UIKit.frame({ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 84), Parent = content })
-	local box = Instance.new("TextBox")
-	box.Name = "CodeBox"
-	box.BackgroundColor3 = colors.xpTrack
-	box.BorderSizePixel = 0
-	box.ClearTextOnFocus = false
-	box.Font = UIKit.Theme.fonts.heading
-	box.PlaceholderColor3 = colors.textMuted
-	box.PlaceholderText = "Type here..."
-	box.Position = UDim2.fromOffset(14, 14)
-	box.Size = UDim2.new(0.65, -24, 1, -28)
-	box.Text = ""
-	box.TextColor3 = colors.text
-	box.TextSize = 26
-	box.TextTruncate = Enum.TextTruncate.AtEnd
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
-	corner.Parent = box
-	box.Parent = row
-
-	local redeeming = false
-	local function redeem()
-		if redeeming then
-			return
-		end
-		local code = string.sub(string.upper(string.match(box.Text, "^%s*(.-)%s*$") or ""), 1, 32)
-		if code == "" then
-			UIKit.toast("Type a code first!", "bad")
-			return
-		end
-		redeeming = true
-		if UIKit.invoke("RedeemCode", code).ok then
-			box.Text = ""
-		end
-		redeeming = false
-	end
-	box.FocusLost:Connect(function(enterPressed)
-		if enterPressed then
-			redeem()
-		end
-	end)
-	local set = ToolsModal.actionButton({
-		Position = UDim2.fromScale(0.825, 0.5),
-		Size = UDim2.new(0.35, -28, 1, -28),
-		Parent = row,
-	}, redeem)
-	set("Redeem", colors.success, true)
-end
-
-function ShopModal.start()
-	startShop()
-	startCodes()
 end
 
 return ShopModal

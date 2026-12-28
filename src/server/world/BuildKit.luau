@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AssetLibrary = require(ReplicatedStorage.Shared.assets.AssetLibrary)
+local WorldLabel = require(ReplicatedStorage.Shared.WorldLabel)
 
 export type PartOptions = {
 	material: Enum.Material?,
@@ -14,10 +15,11 @@ export type Line = { text: string, color: Color3, height: number } -- height is 
 
 local BuildKit = {}
 
-local OUTLINE = Color3.fromRGB(35, 25, 45)
 local PIXELS_PER_STUD = 25
 local PAINT = 0.6 -- thickness of flat ground paint; most of it is buried
-local MIN_SOLID_SIZE = 1.2 -- thinner asset parts stay walk-through so nobody snags on them
+local FLOOR_DEPTH = 4
+-- Blender paths stand 0.4 above the grass at y = 0. Walking halfway between, feet neither sink nor float.
+local WALK_HEIGHT = 0.2
 
 local function smallest(size: Vector3): number
 	return math.min(size.X, size.Y, size.Z)
@@ -112,48 +114,72 @@ function BuildKit.text(board: BasePart, face: Enum.NormalId, lines: { Line })
 	gui.LightInfluence = 0
 	local y = 0
 	for index, line in lines do
-		local label = Instance.new("TextLabel")
+		local label = WorldLabel.text(gui, y, line.height, line.text, line.color)
 		label.Name = "Line" .. index
-		label.BackgroundTransparency = 1
 		label.Position = UDim2.fromScale(0.04, y)
 		label.Size = UDim2.fromScale(0.92, line.height)
-		label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		label.Text = line.text
-		label.TextColor3 = line.color
-		label.TextScaled = true
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = OUTLINE
-		stroke.Thickness = 5
-		stroke.Parent = label
-		label.Parent = gui
 		y += line.height
 	end
 	gui.Parent = board
 end
 
--- Parents an AssetLibrary model at a ground CFrame. `solid` makes its chunky parts collidable.
-function BuildKit.place(parent: Instance, model: Model, ground: CFrame, scale: number?, solid: boolean?): Model
+-- The ground of an area, `ground` being its centre at y = 0. With Blender ground on top of it the
+-- block is only there to walk on; without, it is the ground, in `color`.
+function BuildKit.floor(
+	parent: Instance,
+	name: string,
+	width: number,
+	depth: number,
+	ground: CFrame,
+	color: Color3,
+	hidden: boolean
+): Part
+	local top = if hidden then WALK_HEIGHT else 0
+	return BuildKit.part(
+		parent,
+		name,
+		Vector3.new(width, FLOOR_DEPTH, depth),
+		ground * CFrame.new(0, top - FLOOR_DEPTH / 2, 0),
+		color,
+		{ transparency = if hidden then 1 else 0 }
+	)
+end
+
+-- Parents an AssetLibrary model at a ground CFrame, for looks only.
+function BuildKit.asset(parent: Instance, name: string, ground: CFrame, scale: number?): Model
+	local model = AssetLibrary.get(name)
 	if scale and scale ~= 1 then
 		model:ScaleTo(model:GetScale() * scale)
 	end
 	model:PivotTo(ground)
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") then
-			local thickness = smallest(item.Size)
-			local collide = solid == true and item.Transparency < 1 and thickness >= MIN_SOLID_SIZE
 			item.Anchored = true
-			item.CanCollide = collide
-			item.CanQuery = collide
+			item.CanCollide = false
+			item.CanQuery = false
 			item.CanTouch = false
-			item.CastShadow = thickness >= 2
 		end
 	end
 	model.Parent = parent
 	return model
 end
 
-function BuildKit.asset(parent: Instance, name: string, ground: CFrame, scale: number?, solid: boolean?): Model
-	return BuildKit.place(parent, AssetLibrary.get(name), ground, scale, solid)
+-- A sign: an unseen (or, for stand-ins, visible) board at `cframe` with text on its front.
+function BuildKit.sign(
+	parent: Instance,
+	name: string,
+	width: number,
+	height: number,
+	cframe: CFrame,
+	lines: { Line },
+	color: Color3?
+): Part
+	local board = BuildKit.part(parent, name, Vector3.new(width, height, 0.1), cframe, color or Color3.new(1, 1, 1), {
+		transparency = if color then 0 else 1,
+		collide = false,
+	})
+	BuildKit.text(board, Enum.NormalId.Front, lines)
+	return board
 end
 
 function BuildKit.shade(color: Color3, amount: number): Color3 -- positive lightens, negative darkens

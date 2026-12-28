@@ -8,6 +8,7 @@ local GameConfig = require(Shared.GameConfig)
 local RarityLook = require(Shared.RarityLook)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
+local WorldLabel = require(Shared.WorldLabel)
 local DataService = require(script.Parent.DataService)
 local PenService = require(script.Parent.PenService)
 local PlotService = require(script.Parent.PlotService)
@@ -39,61 +40,25 @@ local function findAnchor(player: Player): (Model?, BasePart?)
 	return nil, nil
 end
 
-local function addLine(parent: Instance, y: number, height: number, text: string, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Position = UDim2.fromScale(0, y)
-	label.Size = UDim2.fromScale(1, height)
-	label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	label.TextScaled = true
-	label.Text = text
-	label.TextColor3 = color
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = Color3.fromRGB(25, 20, 35)
-	stroke.Parent = label
-	label.Parent = parent
-	return label
-end
-
-local function addCorner(parent: Instance)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = parent
-end
-
 local function addBillboard(model: Model, root: BasePart, def: Types.EggDef, mutation: string): (Frame, TextLabel)
 	local bounds, size = model:GetBoundingBox()
 	local gui = Instance.new("BillboardGui")
+	gui.DistanceLowerLimit = 24 -- no bigger than this up close
 	gui.Name = "EggLabel"
-	gui.Size = UDim2.fromScale(10, 4)
+	gui.Size = UDim2.fromScale(9, 3.6)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, bounds.Position.Y + size.Y / 2 - root.Position.Y + 2.6, 0)
 	gui.MaxDistance = 120
 	gui.LightInfluence = 0
 	gui.Adornee = root
 
 	if mutation ~= "Normal" then
-		addLine(gui, 0, 0.22, mutation, GameConfig.mutation(mutation).color)
+		WorldLabel.text(gui, 0, 0.22, mutation, GameConfig.mutation(mutation).color)
 	end
-	addLine(gui, 0.22, 0.32, def.name, Color3.new(1, 1, 1))
-	addLine(gui, 0.54, 0.2, `Tier {def.tier}/{MAX_TIER}`, Color3.fromRGB(255, 225, 120))
-
-	local bar = Instance.new("Frame")
-	bar.Name = "XpBar"
-	bar.Position = UDim2.fromScale(0.08, 0.77)
-	bar.Size = UDim2.fromScale(0.84, 0.21)
-	bar.BackgroundColor3 = Color3.fromRGB(35, 30, 50)
-	bar.BorderSizePixel = 0
-	addCorner(bar)
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.BackgroundColor3 = Color3.fromRGB(95, 225, 95)
-	fill.BorderSizePixel = 0
-	addCorner(fill)
-	fill.Parent = bar
-	local xpLabel = addLine(bar, 0.08, 0.84, "", Color3.new(1, 1, 1))
+	WorldLabel.text(gui, 0.2, 0.34, def.name, WorldLabel.colors.text)
+	WorldLabel.text(gui, 0.54, 0.19, `Tier {def.tier}/{MAX_TIER}`, WorldLabel.colors.gold)
+	local bar, fill = WorldLabel.bar(gui, "XpBar", 0.76, 0.21, WorldLabel.colors.xp) -- EggAnimator reads XpBar.Fill
+	local xpLabel = WorldLabel.text(bar, 0.08, 0.84, "", WorldLabel.colors.text)
 	xpLabel.ZIndex = 2
-	bar.Parent = gui
 	gui.Parent = root
 	return fill, xpLabel
 end

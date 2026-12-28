@@ -41,6 +41,7 @@ local OTHERS_SWING_SECONDS = 0.4
 
 local angles, rad = CFrame.Angles, math.rad
 local rigs: { [number]: Rig } = {}
+local swingListeners: { (userId: number, kind: SwingKind, length: number) -> () } = {}
 local pending: { [string]: CFrame } = {} -- scratch: transforms to write for the rig being posed
 
 local RIDE_POSE = {
@@ -207,12 +208,20 @@ local function updateRig(rig: Rig, now: number, dt: number, cameraPosition: Vect
 end
 
 local function startSwing(userId: number, kind: SwingKind, length: number)
+	for _, listener in swingListeners do
+		task.spawn(listener, userId, kind, math.clamp(length, 0.2, 0.55))
+	end
 	local rig = rigs[userId]
 	if rig then
 		rig.swingKind = kind
 		rig.swingStart = os.clock()
 		rig.swingLength = math.clamp(length, 0.2, 0.55)
 	end
+end
+
+-- Calls back for every swing this client shows: the local player's at once, others' when the server says.
+function PoseController.onSwing(callback: (userId: number, kind: SwingKind, length: number) -> ())
+	table.insert(swingListeners, callback)
 end
 
 -- Plays the local player's swing at once, without waiting for the server.

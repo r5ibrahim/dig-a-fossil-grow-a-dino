@@ -8,6 +8,7 @@ local DinoFallback = require(script.Parent.DinoFallback)
 local EggFallback = require(script.Parent.EggFallback)
 local GameConfig = require(script.Parent.Parent.GameConfig)
 local ItemFallback = require(script.Parent.ItemFallback)
+local MeteorModel = require(script.Parent.MeteorModel)
 local MutationFallback = require(script.Parent.MutationFallback)
 local PartKit = require(script.Parent.PartKit)
 local PlotFallback = require(script.Parent.PlotFallback)
@@ -286,11 +287,10 @@ local function mutated(prefix: string, kind: string, mutation: string?, plain: (
 	return model
 end
 
--- Plain nodes pick one of two looks at random.
-function AssetLibrary.node(kind: string, mutation: string?): Model
-	return mutated("Node", kind, mutation, function()
-		return AssetLibrary.get(`Node_{kind}_{if math.random() < 0.5 then "A" else "B"}`)
-	end)
+-- A meteor of a zone: kind "Fossil" or "Amber", shape variant "A" to "D". See MeteorModel.
+function AssetLibrary.node(kind: string, mutation: string?, zoneId: number?, variant: string?): Model
+	local source = { has = AssetLibrary.hasImported, get = AssetLibrary.get }
+	return MeteorModel.build(source, kind, mutation, zoneId or 1, variant or "A")
 end
 
 function AssetLibrary.loot(kind: string, mutation: string?): Model

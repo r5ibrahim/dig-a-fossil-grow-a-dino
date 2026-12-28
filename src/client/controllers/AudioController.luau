@@ -24,12 +24,14 @@ local TICK = "rbxasset://sounds/volume_slider.ogg"
 -- SWAP CUSTOM SOUNDS HERE: replace the first argument with your own "rbxassetid://..." id.
 -- sound(asset, volume, lowest pitch, highest pitch, seconds to play or nil for all of it)
 local CUSTOM_SOUNDS: { [string]: SoundDef } = {
+	Hover = sound(TICK, 0.12, 2.2, 2.3, 0.2),
 	Click = sound(TICK, 0.35, 1.5, 1.6, 0.3),
 	Open = sound(JUMP, 0.3, 1.3, 1.4),
 	Close = sound(JUMP, 0.25, 0.95, 1.05),
 	Error = sound(OUCH, 0.25, 0.7, 0.75),
 	Success = sound(TICK, 0.5, 1.8, 1.9),
 	Cash = sound(TICK, 0.45, 2, 2.3, 0.6),
+	Fanfare = sound(TICK, 0.7, 1.2, 1.3),
 	Swing = sound(JUMP, 0.3, 1.5, 1.8),
 	Dig = sound(LAND, 0.7, 0.85, 1.25),
 	Break = sound(EXPLOSION, 0.45, 1.5, 1.75, 1.4),

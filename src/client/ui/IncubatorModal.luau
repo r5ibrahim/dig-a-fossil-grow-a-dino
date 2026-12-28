@@ -1,67 +1,104 @@
 --!strict
--- Incubator (egg, hatch odds, stash) and the Daily reward modal.
+-- Incubator: the egg, its hatch chances and the stash that feeds it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared:WaitForChild("Format"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local RarityLook = require(Shared:WaitForChild("RarityLook"))
 local Types = require(Shared:WaitForChild("Types"))
 local ClientState = require(script.Parent.Parent:WaitForChild("ClientState"))
-local ShopModal = require(script.Parent:WaitForChild("ShopModal"))
-local ToolsModal = require(script.Parent:WaitForChild("ToolsModal"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Widgets = require(script.Parent:WaitForChild("Widgets"))
 
-local Theme = UIKit.Theme
-local colors = Theme.colors
+local colors = Skin.colors
+local CENTER = Vector2.new(0.5, 0.5)
+local MAX_POOL = 4 -- dinos that one egg can hatch into
 local IncubatorModal = {}
 
-local function oddsText(tier: number): string
-	local pool = GameConfig.hatchPool(tier)
-	local total = 0
-	for _, entry in pool do
-		total += entry.weight
-	end
-	table.sort(pool, function(a, b)
-		return a.weight > b.weight
-	end)
-	local parts = {}
-	for _, entry in pool do
-		local percent = Format.number(math.round(entry.weight / total * 1000) / 10)
-		table.insert(parts, `{GameConfig.DinoById[entry.id].name} {percent}%`)
-	end
-	return `Hatch odds: {table.concat(parts, ", ")}`
-end
+type Odds = { root: Frame, paint: (Color3) -> (), name: TextLabel, chance: TextLabel }
 
 local function startEgg(content: ScrollingFrame): () -> ()
-	local panel = UIKit.frame({ LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 216), Parent = content })
-	local preview =
-		ToolsModal.preview({ Position = UDim2.fromOffset(12, 12), Size = UDim2.new(0, 130, 1, -24), Parent = panel })
-	local name = ToolsModal.line(panel, 156, 8, 34, 28)
-	local tierLabel = ToolsModal.line(panel, 156, 42, 24, 18)
-	local track = UIKit.frame({
-		BackgroundColor3 = colors.xpTrack,
-		Position = UDim2.fromOffset(156, 72),
-		Size = UDim2.new(1, -170, 0, 26),
+	local panel, paint = Widgets.tile({ LayoutOrder = 1, Parent = content, corner = 20 }, colors.slotEmpty)
+	local preview = Widgets.preview({
+		AnchorPoint = CENTER,
+		Position = UDim2.fromScale(0.16, 0.5),
+		Size = UDim2.fromScale(0.3, 0.98),
+		ZIndex = 2,
 		Parent = panel,
-		corner = 10,
-		stroke = 3,
 	})
-	local fill = UIKit.frame({
-		BackgroundColor3 = colors.xpFill,
-		Size = UDim2.fromScale(0, 1),
-		Parent = track,
-		corner = 10,
-		stroke = 0,
-	})
-	local xpLabel = UIKit.label({ Size = UDim2.fromScale(1, 1), TextSize = 17, ZIndex = 2, Parent = track })
-	local odds = ToolsModal.details(panel, 156, 104, 54)
-	local setHatch = ToolsModal.actionButton({
-		Position = UDim2.new(0.5, 71, 1, -32),
-		Size = UDim2.new(1, -170, 0, 44),
+	local name = UIKit.label({
+		FontFace = Skin.fonts.title,
+		Position = UDim2.fromScale(0.33, 0.06),
+		Size = UDim2.fromScale(0.42, 0.2),
+		TextSize = 46,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = panel,
+		textStroke = 4.5,
+	})
+	local tierLabel = Widgets.tag(panel, "", colors.panelInner, {
+		Position = UDim2.fromScale(0.86, 0.16),
+		Rotation = 0,
+		Size = UDim2.fromScale(0.22, 0.17),
+		TextSize = 24,
+	})
+	local mutationTag = Widgets.tag(panel, "", colors.magic, {
+		Position = UDim2.fromScale(0.16, 0.9),
+		Rotation = -4,
+		Size = UDim2.fromScale(0.2, 0.16),
+		TextSize = 24,
+	})
+	local _, setXp = Widgets.bar({
+		Position = UDim2.fromScale(0.33, 0.32),
+		Size = UDim2.fromScale(0.645, 0.2),
+		TextSize = 28,
+		Parent = panel,
+		corner = 16,
+	}, colors.xpFill)
+	local setHatch = Widgets.actionButton({
+		Position = UDim2.fromScale(0.652, 0.77),
+		Size = UDim2.fromScale(0.645, 0.33),
+		TextSize = 44,
+		Parent = panel,
+		corner = 18,
+		shine = true,
+		stroke = 5,
 	}, function()
 		UIKit.invoke("HatchEgg")
 	end, "This resets your egg! Tap again")
+
+	local chances = UIKit.frame({ BackgroundTransparency = 1, LayoutOrder = 3, Parent = content, corner = 0 })
+	local odds: { Odds } = {}
+	for index = 1, MAX_POOL do
+		local root, paintOdds = Widgets.tile({
+			Position = UDim2.new((index - 1) / MAX_POOL, (index - 1) * 14 / MAX_POOL, 0, 0),
+			Size = UDim2.new(1 / MAX_POOL, -14 * (MAX_POOL - 1) / MAX_POOL, 1, 0),
+			Parent = chances,
+		}, colors.slotEmpty)
+		odds[index] = {
+			root = root,
+			paint = paintOdds,
+			chance = UIKit.label({
+				Position = UDim2.fromScale(0.04, 0.06),
+				Size = UDim2.fromScale(0.92, 0.5),
+				TextSize = 38,
+				Parent = root,
+				textStroke = 4,
+			}),
+			name = UIKit.label({
+				Position = UDim2.fromScale(0.04, 0.56),
+				Size = UDim2.fromScale(0.92, 0.36),
+				TextSize = 21,
+				Parent = root,
+			}),
+		}
+	end
+	UIKit.onLayout(function()
+		local small = UIKit.isSmall()
+		panel.Size = UDim2.new(1, 0, 0, if small then 158 else 226)
+		chances.Size = UDim2.new(1, 0, 0, if small then 68 else 86)
+	end)
 
 	return function()
 		local tier: number = math.clamp(ClientState.get("eggTier") or 1, 1, #GameConfig.Eggs)
@@ -69,58 +106,101 @@ local function startEgg(content: ScrollingFrame): () -> ()
 		local mutation: string = ClientState.get("eggMutation") or "Normal"
 		local egg = GameConfig.Eggs[tier]
 		local maxed = tier >= #GameConfig.Eggs
+		local look = RarityLook.egg(tier)
+		paint(Widgets.rarityOfRank(if look then look.rank else 1))
 		name.Text = egg.name
-		tierLabel.Text = `Tier {tier}/{#GameConfig.Eggs}   {mutation} mutation`
-		tierLabel.TextColor3 = Theme.mutation[mutation] or colors.text
-		xpLabel.Text = if maxed then "MAX TIER" else `{Format.number(xp)} / {Format.number(egg.xpRequired)} XP`
-		local progress = if maxed then 1 else math.clamp(xp / egg.xpRequired, 0, 1)
-		UIKit.tween(fill, 0.3, { Size = UDim2.fromScale(progress, 1) }, Enum.EasingStyle.Quad)
-		odds.Text = oddsText(tier)
+		tierLabel.Text = `Tier {tier}/{#GameConfig.Eggs}`
+		mutationTag.Visible = mutation ~= "Normal"
+		mutationTag.Text = mutation
+		mutationTag.BackgroundColor3 = Skin.mutation[mutation] or colors.magic
+		setXp(
+			if maxed then 1 else xp / egg.xpRequired,
+			if maxed then "MAX TIER" else `{Format.number(xp)} / {Format.number(egg.xpRequired)} XP to grow`
+		)
 		preview.show(tostring(tier), function(library)
 			return library.egg(tier)
 		end)
+
+		local pool = GameConfig.hatchPool(tier)
+		local total = 0
+		for _, entry in pool do
+			total += entry.weight
+		end
+		table.sort(pool, function(a, b)
+			return a.weight > b.weight
+		end)
+		for index, tile in odds do
+			local entry = pool[index]
+			tile.root.Visible = entry ~= nil
+			if entry then
+				local def = GameConfig.DinoById[entry.id]
+				tile.name.Text = def.name
+				tile.chance.Text = `{Format.number(math.round(entry.weight / total * 1000) / 10)}%`
+				tile.paint(Skin.rarity[def.rarity])
+			end
+		end
+
 		local penned = #(ClientState.get("dinos") or {})
 		local slots: number = ClientState.get("penSlots") or GameConfig.Pen.startSlots
 		if tier == 1 and xp <= 0 then
-			setHatch("Feed the egg first", colors.dig, false)
+			setHatch("Feed me first!", colors.disabled, true, "Dig up fossils and feed them to your egg!")
 		elseif penned >= slots then
-			setHatch("Pen is full", colors.dig, false)
+			setHatch("Pen is full", colors.disabled, true, "Your pen is full! Sell a dino or buy a slot in the Index.")
 		else
-			setHatch("Hatch", colors.dig, true)
+			setHatch("Hatch!", colors.dig, true)
 		end
 	end
 end
 
 local function startStash(content: ScrollingFrame): () -> ()
-	local bar, summary = ToolsModal.bar(content, 2, 0.34)
-	local function bulk(x: number, remote: string): ToolsModal.SetButton
-		return ToolsModal.actionButton({
+	local bar = Widgets.panel({ LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 74), Parent = content }, colors.panelLight)
+	UIKit.icon("bag", {
+		AnchorPoint = CENTER,
+		Position = UDim2.new(0, 40, 0.5, 0),
+		Rotation = -6,
+		Size = UDim2.fromOffset(88, 88),
+		Parent = bar,
+	})
+	local summary = UIKit.label({
+		Position = UDim2.fromOffset(86, 14),
+		Size = UDim2.new(0.38, -96, 1, -28),
+		TextSize = 32,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = bar,
+		textStroke = 3,
+	})
+	local function bulk(x: number, remote: string, icon: string): Widgets.SetButton
+		return Widgets.actionButton({
 			Position = UDim2.fromScale(x, 0.5),
-			Size = UDim2.new(0.32, -12, 0, 46),
-			TextSize = 20,
+			Size = UDim2.new(0.3, -8, 1, -18),
+			TextSize = 28,
 			Parent = bar,
+			icon = icon,
+			iconSize = 46,
 		}, function()
 			UIKit.invoke(remote, "ALL")
 		end)
 	end
-	local setFeedAll, setSellAll = bulk(0.5, "FeedEgg"), bulk(0.83, "SellItem")
-	local grid = ToolsModal.grid(content, 3, 300, 112)
+	local setFeedAll, setSellAll = bulk(0.535, "FeedEgg", "feed"), bulk(0.84, "SellItem", "sell")
+	local empty = Widgets.details({
+		LayoutOrder = 5,
+		Size = UDim2.new(1, 0, 0, 54),
+		Text = "Your stash is empty. Dig up fossils and carry them back to your base!",
+		TextColor3 = colors.textMuted,
+		TextSize = 24,
+		Parent = content,
+	})
+	local grid = Widgets.grid(content, 6, 205, 194)
 	local rows: { [string]: Frame } = {}
-	local multiplier = ToolsModal.cashMultiplier()
+	local multiplier = Widgets.cashMultiplier()
 
 	local function createRow(raw: any): Frame
 		local item: Types.LootItem = raw
-		local root = UIKit.frame({ Parent = grid })
-		UIKit.label({
-			BackgroundColor3 = Theme.mutation[item.mutation] or colors.slotEmpty,
-			BackgroundTransparency = 0,
-			Position = UDim2.fromOffset(10, 10),
-			Size = UDim2.fromOffset(44, 44),
-			Text = `Z{item.zone}`,
-			TextColor3 = Theme.mutationText[item.mutation] or colors.textDark,
+		local root = Widgets.tile({ Parent = grid }, Skin.mutation[item.mutation] or colors.slotEmpty)
+		UIKit.icon(if item.kind == "Amber" then "amber" else "fossil", {
+			Position = UDim2.fromOffset(4, 26),
+			Size = UDim2.fromOffset(94, 94),
 			Parent = root,
-			corner = 12,
-			textStroke = 0,
 		})
 		local words = {}
 		for _, word in { item.size, item.mutation } do
@@ -129,15 +209,33 @@ local function startStash(content: ScrollingFrame): () -> ()
 			end
 		end
 		table.insert(words, item.kind)
-		local title = ToolsModal.line(root, 64, 6, 26, 20)
-		title.Text = table.concat(words, " ")
-		local details = ToolsModal.details(root, 64, 32, 22)
-		details.Text = `+{Format.number(item.xp)} XP or {Format.cash(item.value * multiplier)}`
+		UIKit.label({
+			Position = UDim2.fromOffset(8, 6),
+			Size = UDim2.new(1, -16, 0, 28),
+			Text = table.concat(words, " "),
+			TextSize = 23,
+			ZIndex = 2,
+			Parent = root,
+			textStroke = 3,
+		})
+		local function value(y: number, text: string, color: Color3)
+			UIKit.label({
+				Position = UDim2.fromOffset(96, y),
+				Size = UDim2.new(1, -104, 0, 30),
+				Text = text,
+				TextColor3 = color,
+				TextSize = 24,
+				Parent = root,
+				textStroke = 3,
+			})
+		end
+		value(42, `+{Format.number(item.xp)} XP`, Color3.fromHex("#8DF3FF"))
+		value(76, Format.cash(item.value * multiplier), colors.cash)
 		local function action(x: number, remote: string, text: string, color: Color3)
-			local set = ToolsModal.actionButton({
-				Position = UDim2.new(x, 0, 1, -29),
-				Size = UDim2.new(0.5, -18, 0, 38),
-				TextSize = 19,
+			local set = Widgets.actionButton({
+				Position = UDim2.new(x, 0, 1, -36),
+				Size = UDim2.new(0.5, -14, 0, 50),
+				TextSize = 26,
 				Parent = root,
 			}, function()
 				UIKit.invoke(remote, item.uid)
@@ -151,73 +249,27 @@ local function startStash(content: ScrollingFrame): () -> ()
 
 	return function()
 		local stash: { Types.LootItem } = ClientState.get("stash") or {}
-		if multiplier ~= ToolsModal.cashMultiplier() then
-			multiplier = ToolsModal.cashMultiplier()
-			ToolsModal.syncRows(rows, {}, createRow)
+		if multiplier ~= Widgets.cashMultiplier() then
+			multiplier = Widgets.cashMultiplier()
+			Widgets.syncRows(rows, {}, createRow)
 		end
 		summary.Text = `Stash {#stash}/{GameConfig.Stash.capacity}`
 		setFeedAll("Feed All", colors.success, #stash > 0)
 		setSellAll("Sell All", colors.dig, #stash > 0)
-		ToolsModal.syncRows(rows, stash, createRow)
+		empty.Visible = #stash == 0
+		grid.Visible = #stash > 0
+		Widgets.syncRows(rows, stash, createRow)
 	end
-end
-
-local function startDaily()
-	local _, content = UIKit.modal("Daily", "Daily Reward")
-	ToolsModal.list(content)
-	local grid = ToolsModal.grid(content, 1, 118, 112)
-	local cards: { { border: UIStroke, state: TextLabel } } = {}
-	for day, reward in GameConfig.Daily do
-		local root = UIKit.frame({ LayoutOrder = day, Parent = grid })
-		local function centred(y: number, height: number, textSize: number, text: string): TextLabel
-			return UIKit.label({
-				Position = UDim2.fromOffset(6, y),
-				Size = UDim2.new(1, -12, 0, height),
-				Text = text,
-				TextSize = textSize,
-				Parent = root,
-			})
-		end
-		centred(8, 26, 20, `Day {day}`)
-		local amount = centred(38, 34, 26, Format.cash(reward.cash))
-		amount.TextColor3 = colors.cash
-		cards[day] = { border = root:FindFirstChild("Border") :: UIStroke, state = centred(78, 24, 16, "") }
-	end
-	local bar, status = ToolsModal.bar(content, 2, 0.5)
-	local setClaim = ToolsModal.actionButton({
-		Position = UDim2.fromScale(0.76, 0.5),
-		Size = UDim2.new(0.45, 0, 0, 46),
-		Parent = bar,
-	}, function()
-		UIKit.invoke("ClaimDaily")
-	end)
-	ToolsModal.watch("Daily", { "dailyLastDay", "dailyStreak" }, function()
-		local daily = ShopModal.daily()
-		for day, card in cards do
-			local done = day < daily.day or (day == daily.day and daily.claimed)
-			card.state.Text = if done then "Claimed" elseif day == daily.day then "Today" else ""
-			card.border.Color = if done
-				then colors.success
-				elseif day == daily.day then colors.warning
-				else colors.outline
-		end
-		status.Text = if daily.claimed then `Next in {Format.time(daily.resetIn)}` else `Day {daily.day} is ready!`
-		setClaim(
-			if daily.claimed then "Claimed" else `Claim {Format.cash(daily.cash)}`,
-			colors.success,
-			not daily.claimed
-		)
-	end, true)
 end
 
 function IncubatorModal.start()
 	local _, content = UIKit.modal("Incubator", "Incubator")
-	ToolsModal.list(content)
+	Widgets.list(content)
 	local renderEgg = startEgg(content)
+	Widgets.heading(content, 2, "What can hatch", "egg")
 	local renderStash = startStash(content)
-	ToolsModal.watch("Incubator", { "eggTier", "eggXp", "eggMutation", "dinos", "penSlots" }, renderEgg)
-	ToolsModal.watch("Incubator", { "stash", "rebirths" }, renderStash)
-	startDaily()
+	Widgets.watch("Incubator", { "eggTier", "eggXp", "eggMutation", "dinos", "penSlots" }, renderEgg)
+	Widgets.watch("Incubator", { "stash", "rebirths" }, renderStash)
 end
 
 return IncubatorModal

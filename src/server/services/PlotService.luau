@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.GameConfig)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
+local WorldLabel = require(Shared.WorldLabel)
 local DataService = require(script.Parent.DataService)
 
 type ActionResult = Types.ActionResult
@@ -50,20 +51,7 @@ local function createSignLabel(sign: BasePart, face: Enum.NormalId)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 50
 
-	local label = Instance.new("TextLabel")
-	label.Name = "OwnerLabel"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextScaled = true
-	label.Parent = gui
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 4
-	stroke.Color = Color3.fromRGB(45, 30, 20)
-	stroke.Parent = label
-
+	WorldLabel.text(gui, 0, 1, "", WorldLabel.colors.text).Name = "OwnerLabel"
 	gui.Parent = sign
 end
 

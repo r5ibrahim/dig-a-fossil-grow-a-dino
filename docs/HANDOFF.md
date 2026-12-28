@@ -5,7 +5,7 @@ For the Claude chat that continues this on a computer with a working monitor and
 ## State
 
 - The game code is complete and plays without any imported models: everything has a part-built version.
-- Not done yet: the game is **not published**, and **no Blender model has been uploaded** to Roblox.
+- Since then the game was published and the whole map was rebuilt. This page is history; the current state is in [map-rebuild/WHATS-LEFT.md](map-rebuild/WHATS-LEFT.md).
 - `assets/models/` holds every model as `.glb` and `.fbx`. Use one format, not both.
 
 ## What the user asked for

@@ -3,23 +3,34 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Format = require(Shared:WaitForChild("Format"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
-local ToolsModal = require(script.Parent:WaitForChild("ToolsModal"))
+local RarityLook = require(Shared:WaitForChild("RarityLook"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Widgets = require(script.Parent:WaitForChild("Widgets"))
 
 local MountsModal = {}
 
+local TRAIL_RARITY = { Amber = "Uncommon", Lava = "Rare", Rainbow = "Epic", Galaxy = "Mythic" }
+
 local function details(def: any): string
-	local text = `{def.speedMult}x speed, {def.strengthMult}x strength`
-	return if def.rebirths > 0 then `{text}, {def.rebirths}+ rebirths` else text
+	return `x{def.speedMult} Speed\nx{def.strengthMult} Strength`
+end
+
+function MountsModal.mountColor(def: any): Color3
+	local look = RarityLook.mount(def.id)
+	return Widgets.rarityOfRank(if look then look.rank else 1)
+end
+
+function MountsModal.trailColor(def: any): Color3
+	return Skin.rarity[TRAIL_RARITY[def.id] or "Common"]
 end
 
 function MountsModal.start()
 	local _, content = UIKit.modal("Mounts", "Mounts & Trails")
-	ToolsModal.list(content)
-	ToolsModal.heading(content, 1, "Mounts")
-	local renderMounts = ToolsModal.shelf(content, 2, {
+	Widgets.list(content)
+	Widgets.heading(content, 1, "Mounts", "footprint")
+	local renderMounts = Widgets.shelf(content, 2, {
 		defs = GameConfig.Mounts,
 		owned = "ownedMounts",
 		equipped = "equippedMount",
@@ -27,15 +38,13 @@ function MountsModal.start()
 		equip = "EquipMount",
 		removable = true,
 		details = details,
-		colors = function()
-			return { UIKit.Theme.colors.slotEmpty }
-		end,
+		color = MountsModal.mountColor,
 		build = function(library, def)
-			return library.dino(def.archetype, def.color, def.accent)
+			return library.dino(def.archetype, def.color, def.accent, "Mount_" .. def.id)
 		end,
 	})
-	ToolsModal.heading(content, 3, "Trails")
-	local renderTrails = ToolsModal.shelf(content, 4, {
+	Widgets.heading(content, 3, "Trails", "sparkle")
+	local renderTrails = Widgets.shelf(content, 4, {
 		defs = GameConfig.Trails,
 		owned = "ownedTrails",
 		equipped = "equippedTrail",
@@ -43,30 +52,16 @@ function MountsModal.start()
 		equip = "EquipTrail",
 		removable = true,
 		details = details,
-		colors = function(def)
+		color = MountsModal.trailColor,
+		swatch = function(def)
 			return def.colors
 		end,
 	})
 	local keys = { "cash", "rebirths", "ownedMounts", "equippedMount", "ownedTrails", "equippedTrail" }
-	ToolsModal.watch("Mounts", keys, function()
+	Widgets.watch("Mounts", keys, function()
 		renderMounts()
 		renderTrails()
 	end)
-end
-
--- Shop summary: how many are owned and the next one to buy.
-function MountsModal.summary(defs: { any }, owned: { [string]: boolean }): string
-	local count = 0
-	local nextDef: any = nil
-	for _, def in defs do
-		if owned[def.id] or def.cost == 0 then
-			count += 1
-		elseif not nextDef then
-			nextDef = def
-		end
-	end
-	local upcoming = if nextDef then `Next: {nextDef.name}, {Format.cash(nextDef.cost)}` else "You own them all!"
-	return `{count}/{#defs} owned\n{upcoming}`
 end
 
 return MountsModal
