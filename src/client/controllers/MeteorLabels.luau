@@ -57,6 +57,12 @@ local function refresh(camera: Camera, zones: Instance)
 			end
 			local dx = gui.Size.X.Scale * focal / point.Z / 2
 			local dy = gui.Size.Y.Scale * focal / point.Z / 2
+			local content = gui:FindFirstChild("Content")
+			local cap = content and content:FindFirstChildOfClass("UISizeConstraint")
+			if cap then
+				dx = math.min(dx, cap.MaxSize.X / 2)
+				dy = math.min(dy, cap.MaxSize.Y / 2)
+			end
 			for _, rect in boards do
 				if
 					point.X + dx >= rect.Min.X

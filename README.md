@@ -50,6 +50,7 @@ lune run tools/checks/world/layout_test.luau real 50
 lune run tools/checks/world/smoke.luau full
 lune run tools/checks/effects/test_logic.luau
 lune run tools/checks/effects/smoke.luau
+lune run tools/checks/ui/meteor_labels.luau
 ```
 
 See [map notes](docs/map-rebuild/WHATS-LEFT.md) for the joined map renders and the known stage 9 grid warning. These checks do not run Roblox Studio.
@@ -80,7 +81,7 @@ See [map notes](docs/map-rebuild/WHATS-LEFT.md) for the joined map renders and t
 
 1. In [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes), select **Server & Clients**, choose **2** and press **F7**.
 2. Have A carry loot in Amber Meadow. B hits A with the club and picks up the drop. Have B cross the Safe Line and confirm the item appears only in B's stash. Try hitting A inside the hub and confirm the loot already in the stash stays safe.
-3. B places a bear trap within 60 studs outside the Safe Line. A walks onto it with fresh loot and should stop and drop it. Repeat with a tar trap after cooldown. A should slow down and keep the loot.
+3. B stands 10 studs outside the Safe Line (allowed range 4–60) and taps Trap to equip, then again to place a bear trap. A walks onto it with fresh loot and should stop and drop it. Use Switch and repeat with a tar trap after 8 seconds. A should slow down and keep the loot.
 4. Five minutes after server start, both players attack the boss in Amber Meadow. Have each deal at least 40 damage and finish within four minutes. Compare the health bars and check both players receive cash and loot. A full stash causes an automatic sale. Meteor Rex is random.
 
 ## Project layout

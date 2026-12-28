@@ -87,4 +87,15 @@ rock.Position = v(0, -10, -30)
 expect(false, "new frame")
 board.Parent = nil
 expect(true, "banner streamed out")
-print("Meteor labels: 10 checks passed")
+board.Parent = zone
+local content = r.Instance.new("Frame")
+content.Name = "Content"
+content.Parent = gui
+local cap = r.Instance.new("UISizeConstraint")
+cap.MaxSize = r.Vector2.new(180, 43.2)
+cap.Parent = content
+rock.Position = v(8, -10, -10)
+expect(true, "uncapped label would hide early")
+rock.Position = v(7, -10, -10)
+expect(false, "capped label overlaps")
+print("Meteor labels: 12 checks passed")
